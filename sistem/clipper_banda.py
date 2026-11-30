@@ -15,7 +15,7 @@
 import json, os, re, shutil, subprocess, time
 
 from clipper_analiza import plan, plan_live, pregateste, pregateste_live
-from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, citeste_json, creator_al, creatori, durata, eveniment, verifica_fisier,
+from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, cfg, citeste_json, creator_al, creatori, durata, eveniment, retrage_mesaj, verifica_fisier,
                            jos_prioritate, jurnal, ore_minute, scrie_json, trimite, trimite_video)
 
 AICI = os.path.dirname(os.path.abspath(__file__))
@@ -26,7 +26,7 @@ ASTEPTARE_ANALIZA = 3 * 3600
 ASTEPTARE_LIVE_LA_FINAL = 30 * 60                       # după live, o cerere live fără răspuns se mai așteaptă atât
 INTERVAL_LIVE = 60                                      # cât de des se uită după o bucată nouă de 5 minute, în timpul live-ului
 PASTRARE_CLIPURI_ZILE = 7
-STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat')
+STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat', 'pierdut')
 ETAPE_LIVE = ('inregistrare', 'pauza')
 
 
@@ -159,6 +159,7 @@ class Banda:
                 except Exception as e:
                     jurnal(f'după {g["fel"]} a dat eroare: {type(e).__name__}: {e}')
         if not self.doar_folder:
+            self.clipuri_pierdute()
             self.decizii()
             self.intrebari()
             self.propuneri()
@@ -187,7 +188,8 @@ class Banda:
                 p, probleme = plan(folder)
                 if probleme:
                     jurnal(f'{f}: analiza are probleme: {probleme}')
-                self.seteaza(folder, etapa='analizat' if p['clipuri'] else 'gata', analizat_la=time.time())
+                self.seteaza(folder, etapa='analizat' if p['clipuri'] else ('trimis' if self.asteapta_decizii(folder) else 'gata'),
+                             analizat_la=time.time())
                 eveniment(f'🧠 analiza de după live: {len([c for c in p["clipuri"] if c["fel"] == "apel"])} apeluri de tăiat')
                 if not p['clipuri'] and not self.stare_live(folder).get('apeluri'):
                     trimite(f'ℹ️ Live-ul @{s.get("cont")} din {f[:10]}: analiza n-a găsit niciun apel de tăiat.')
@@ -462,6 +464,11 @@ class Banda:
         self.seteaza(folder, etapa='trimis' if trimise else 'gata', trimis_la=time.time())
         self.sterge_brut_dupa_taiere(folder)
 
+    @staticmethod
+    def asteapta_decizii(folder):
+        """Clipurile sesiunii care încă așteaptă butonul tău (fișierele lor stau în folderul sesiunii)."""
+        return [k for k, r in citeste_json(REGISTRU).items() if r.get('folder') == folder and r.get('stare') in ('trimis', 'rerandare')]
+
     def sterge_brut_dupa_taiere(self, folder):
         """La creatorii cu momente, înregistrarea brută nu mai trebuie după tăierea de după live (clipurile sunt
         fișiere separate, iar momentele nu se renumerotează): se șterge imediat, ca să nu se adune zeci de GB pe seară."""
@@ -623,6 +630,22 @@ class Banda:
                 shutil.rmtree(dosar, ignore_errors=True)      # postat de 2 zile: fișierul nu mai trebuie
         scrie_json(REGISTRU, reg)
 
+    def clipuri_pierdute(self):
+        """Un clip care așteaptă decizia, dar al cărui fișier nu mai există: mesajul lui iese de pe Telegram."""
+        reg = citeste_json(REGISTRU)
+        pierdute = []
+        for ident, r in reg.items():
+            if r.get('stare') != 'trimis':
+                continue
+            rez = citeste_json(os.path.join(r.get('folder', ''), 'clipuri.json')).get(r.get('cid'), {})
+            if not os.path.isdir(r.get('folder', '')) or not rez.get('fisier') or not os.path.exists(rez['fisier']):
+                r['stare'] = 'pierdut'
+                retrage_mesaj(r.get('mesaj_id'), 'Nu mai e valabil')
+                pierdute.append(ident)
+        if pierdute:
+            scrie_json(REGISTRU, reg)
+            jurnal(f'clipuri fără fișier, scoase de pe Telegram: {pierdute}')
+
     # -------------------------------------------------------------- întrebări pentru Lucian, cu variante (butoane pe Telegram)
     def intrebari(self):
         """intrebari/<id>.json {intrebare, variante: [...], stare: noua}: pleacă pe Telegram cu un buton pe variantă;
@@ -654,7 +677,7 @@ class Banda:
             c['postare_automata_ceruta'] = f"{time.strftime('%Y-%m-%d %H:%M')} — Lucian a ales pe Telegram: {q.get('raspuns')}"
             scrie_json(cale, c)
             os.chmod(cale, 0o600)
-            self.c = c
+            self.c = cfg()                                # cu valorile implicite, nu doar ce scrie în fișier
             trimite(f"👍 Am trecut pe: {q.get('raspuns')}. Se aplică de la următorul clip.", sunet=False)
             jurnal(f'postare automată: {mod}')
 
@@ -708,10 +731,13 @@ class Banda:
             if self.stare_live(folder).get('de_taiat'):
                 continue
             varsta = acum - s.get('creat', acum)
-            if s.get('etapa') == 'gata':
+            if s.get('etapa') == 'gata' and self.asteapta_decizii(folder):   # plasă de siguranță: nu ștergem clipuri nedecise
+                self.seteaza(folder, etapa='trimis')
+                jurnal(f'{f}: marcată „gata”, dar are clipuri care așteaptă decizia; o păstrez')
+            elif s.get('etapa') == 'gata':
                 jurnal(f'{f}: toate clipurile au decizie; șterg înregistrarea')
                 shutil.rmtree(folder, ignore_errors=True)
-            elif varsta > self.c['pastrare_zile'] * 86400 and s.get('etapa') != 'trimis':
+            elif varsta > self.c['pastrare_zile'] * 86400 and s.get('etapa') != 'trimis' and not self.asteapta_decizii(folder):
                 jurnal(f'{f}: a depășit {self.c["pastrare_zile"]} zile fără clipuri trimise; o șterg')
                 shutil.rmtree(folder, ignore_errors=True)
             elif varsta > self.c['pastrare_zile'] * 86400 and not s.get('brut_sters'):
@@ -724,6 +750,7 @@ class Banda:
                 for r in reg.values():
                     if r.get('folder') == folder and r.get('stare') == 'trimis':
                         r['stare'] = 'expirat'
+                        retrage_mesaj(r.get('mesaj_id'), 'Expirat (7 zile)')
                 scrie_json(REGISTRU, reg)
                 jurnal(f'{f}: 7 zile fără decizie; șterg clipurile rămase')
                 shutil.rmtree(folder, ignore_errors=True)

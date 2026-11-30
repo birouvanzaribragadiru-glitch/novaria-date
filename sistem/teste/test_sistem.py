@@ -185,6 +185,15 @@ qq = json.load(open(os.path.join(CLIP, 'intrebari', 'postare.json'))); pp = json
 verifica(qq['stare'] == 'raspunsa' and qq['raspuns'] == 'Hibrid' and qq['raspuns_index'] == 0 and pp['stare'] == 'aprobata'
          and any('✔️ Hibrid' in c.get('reply_markup', '') for m_, c in trimise if m_ == 'editMessageReplyMarkup'),
          'butonul unei întrebări scrie răspunsul (doar din chatul lui Lucian, o singură dată); „Fă-o” aprobă propunerea')
+# 13e. un buton apăsat pentru un clip deja decis / pierdut nu mai face nimic (nu se postează de două ori) și mesajul iese
+json.dump({'vechi-1': {'stare': 'postat'}, 'pierdut-1': {'stare': 'pierdut'}, 'nou-1': {'stare': 'trimis'}}, open(os.path.join(CLIP, 'clipuri.json'), 'w'))
+asculta_cu([cb(40, 42, 'clip:p:vechi-1', 120), cb(41, 42, 'clip:p:pierdut-1', 121), cb(42, 42, 'clip:p:nou-1', 122)])
+verifica(not os.path.exists(os.path.join(dec, 'vechi-1.json')) and not os.path.exists(os.path.join(dec, 'pierdut-1.json'))
+         and os.path.exists(os.path.join(dec, 'nou-1.json'))
+         and any(m_ == 'deleteMessage' and str(c.get('message_id')) == '121' for m_, c in trimise)
+         and any(m_ == 'answerCallbackQuery' and 'deja postat' in c.get('text', '') for m_, c in trimise),
+         'buton pe un clip deja postat sau pierdut: nicio decizie nouă, „e deja postat”, mesajul pierdut se șterge')
+os.remove(os.path.join(CLIP, 'clipuri.json'))
 # 14. panoul
 threading.Thread(target=lambda: s.ThreadingHTTPServer(('127.0.0.1', 18790), s.Panou).serve_forever(), daemon=True).start(); time.sleep(0.3)
 seteaza(**{'ro.lucian.cryptoradar': {'exit': 1}}); s.tura(T0 + 11 * 3600)

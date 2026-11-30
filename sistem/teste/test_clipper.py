@@ -548,4 +548,22 @@ verifica(vio['scor_minim'] == 9 and vio['momente_max'] == 2, 'reglajul nu iese d
 stricat = os.path.join(DATE, 'stricat.mp4'); open(stricat, 'wb').write(b'nu e video' * 100)
 verifica(comun.verifica_fisier(stricat) is not None, 'un fișier video stricat e prins înainte să plece la postare')
 
+# 24. o sesiune cu clipuri care încă așteaptă decizia nu se șterge, chiar dacă analiza de după live n-a mai găsit nimic
+retrase = []
+banda.retrage_mesaj = lambda mid, motiv='': retrase.append(mid) or True
+fg2 = os.path.join(comun.LIVE, '2026-12-08_20-00_cont_v'); os.makedirs(os.path.join(fg2, 'clipuri'))
+comun.scrie_json(os.path.join(fg2, 'sesiune.json'), {'etapa': 'gata', 'cont': 'cont_v', 'creat': time.time()})
+cp = os.path.join(fg2, 'clipuri', 'moment01.mp4'); open(cp, 'wb').write(b'x')
+comun.scrie_json(os.path.join(fg2, 'clipuri.json'), {'moment01': {'fisier': cp}})
+reg = comun.citeste_json(banda.REGISTRU); reg['astept-1'] = {'folder': fg2, 'cid': 'moment01', 'stare': 'trimis', 'mesaj_id': 501}
+comun.scrie_json(banda.REGISTRU, reg)
+ba.curata()
+verifica(os.path.isdir(fg2) and comun.citeste_json(os.path.join(fg2, 'sesiune.json'))['etapa'] == 'trimis',
+         'o sesiune „gata” cu un clip care încă așteaptă butonul tău NU se șterge (rămâne „trimis”)')
+# 25. un clip care așteaptă, dar al cărui fișier a dispărut, își pierde mesajul de pe Telegram și nu mai poate fi aprobat
+os.remove(cp)
+ba.clipuri_pierdute()
+verifica(comun.citeste_json(banda.REGISTRU)['astept-1']['stare'] == 'pierdut' and 501 in retrase,
+         'clipul fără fișier e scos de pe Telegram și nu se mai poate posta')
+
 print(f'\n{reusite} verificări trecute')

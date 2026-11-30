@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.28'
+VERSIUNE = '1.29'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -406,6 +406,17 @@ def decizie_clip(cb):
         telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', '')})
         return None
     decizie = 'posteaza' if parti[1] == 'p' else 'arunca'
+    try:
+        r = json.load(open(os.path.join(CLIPPER, 'clipuri.json'), encoding='utf-8')).get(parti[2]) or {}
+    except (OSError, ValueError):
+        r = {'stare': 'trimis'}                           # registrul nu se poate citi: lasă clipperul să decidă
+    if r.get('stare') != 'trimis':                        # decis deja, înlocuit, pierdut sau expirat
+        stare = {'aprobat': 'e deja aprobat', 'postat': 'e deja postat', 'programat': 'se publică deja',
+                 'aruncat': 'a fost aruncat'}.get(r.get('stare'), 'nu mai e valabil')
+        telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': f'Clipul {stare}.', 'show_alert': 'true'})
+        if r.get('stare') not in ('aprobat', 'postat', 'programat'):
+            telegram('deleteMessage', {'chat_id': CFG.get('telegram_chat_id', ''), 'message_id': m.get('message_id', '')})
+        return None
     dosar = os.path.join(CLIPPER, 'decizii')
     os.makedirs(dosar, exist_ok=True)
     tmp = os.path.join(dosar, parti[2] + '.tmp')

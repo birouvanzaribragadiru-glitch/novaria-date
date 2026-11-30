@@ -1,10 +1,10 @@
 {
- "versiune": "1.28",
- "noutati": "Clipurile sunt verificate după editare (un fișier stricat se reface), iar un clip nu mai poate fi editat de două ori deodată.",
+ "versiune": "1.29",
+ "noutati": "Reparat: o sesiune cu clipuri care așteaptă decizia nu se mai șterge. Mesajele nevalabile ies de pe Telegram, iar butoanele nu mai permit nimic de două ori.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "c00300f7a61eabc8a3b9763c59ced00f2dde3a12e3111f162d23e8adb992f399"
+   "sha256": "c98c02c48c601f2201c66e966a3e1411a47e8162fc8ca8e5a5b7a66adbc5e63d"
   },
   {
    "nume": "clipper.py",
@@ -12,7 +12,7 @@
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "047c6f171121557431cc6276cd528ab3b746ae98fced4dfc78c1c0e4ef056868"
+   "sha256": "a729843ca8c436a6bff421e7492a323a3f10ba118c01c8107991a88cc8e0caf0"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -36,7 +36,7 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "9bcda40e9e867c91cd1227f2e603dd01d506a4a8026f5ed1e51eb79e18188e54"
+   "sha256": "6d85a01da24c8202cacf1df7c68c85f9a02a10605eb0596c00a54165f30972c8"
   },
   {
    "nume": "clipper_panou.py",

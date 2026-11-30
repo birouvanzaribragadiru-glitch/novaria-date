@@ -56,6 +56,8 @@
 
 **v1.28 (1 dec., ~01:50):** fiecare clip editat e verificat prin decodare (început și sfârșit) și refăcut o dată dacă iese stricat; un clip nu poate fi editat de două procese deodată (lacăt pe clip). Cauza: Ep. 4 partea 1 a fost scrisă de două editări simultane la comutarea supraveghetorului (video stricat, iar copia de Telegram cu zgomot în loc de sunet). 79 + 57 de teste.
 
+**v1.29 (1 dec., ~02:00) — incident și reparație:** la 01:45, sesiunea Mioarei a fost marcată „gata” (analiza de după live n-a găsit apeluri noi) și curățenia a șters folderul, deși Ep. 3, Ep. 4 (3 părți) și momentul 3 încă așteptau decizia: s-au pierdut, cu înregistrarea. Acum: o sesiune cu clipuri nedecise nu mai e niciodată „gata” și nu se șterge (plasă dublă); un clip fără fișier își pierde mesajul de pe Telegram; botul refuză butoanele pentru clipuri deja decise, postate, pierdute sau expirate (nimic de două ori) și șterge mesajele nevalabile. Ep. 2 în 3 părți de ~8,5 min a fost acceptat de TikTok. 81 + 58 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

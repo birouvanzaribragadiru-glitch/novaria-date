@@ -164,6 +164,19 @@ def _curl_telegram(metoda, campuri, fisiere=None, timeout=60):
         return None
 
 
+def retrage_mesaj(mesaj_id, motiv='nu mai e valabil'):
+    """Scoate de pe Telegram mesajul unui clip care nu mai e valabil (înlocuit, pierdut, expirat), ca să nu poată fi
+    postat din greșeală. Dacă Telegram nu-l mai lasă șters (mai vechi de 48 h), îi ia butoanele."""
+    if not mesaj_id:
+        return False
+    r = _curl_telegram('deleteMessage', {'message_id': str(mesaj_id)})
+    if r and r.get('ok'):
+        return True
+    r = _curl_telegram('editMessageReplyMarkup', {'message_id': str(mesaj_id), 'reply_markup': json.dumps(
+        {'inline_keyboard': [[{'text': f'⚠️ {motiv}', 'callback_data': 'clip:x:-'}]]}, ensure_ascii=False)})
+    return bool(r and r.get('ok'))
+
+
 def liniste():
     a, b = cfg_sistem().get('liniste', [23, 7])
     h = datetime.now().hour
