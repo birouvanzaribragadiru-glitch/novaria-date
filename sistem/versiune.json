@@ -1,10 +1,10 @@
 {
- "versiune": "1.11",
- "noutati": "Mai mulți creatori deodată (fiecare cu seria și contul lui). Niciun clip nu se mai sare: vine cu avertisment și decizi tu. Clipurile pe Telegram nu mai apar turtite.",
+ "versiune": "1.12",
+ "noutati": "Clipurile lungi ajung și ele pe Telegram (copie mică doar pentru previzualizare).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "bec3858676fcc0caae4d79d892601458f9be00653728f146368830f3e03c0192"
+   "sha256": "a69a663fe39f0dbc7b589c7c679112d39f6dc71f682e611724d8c9c27d8b89e5"
   },
   {
    "nume": "clipper.py",
@@ -12,7 +12,7 @@
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "721ffd5c26037583a14ae66f52ce127d87f0c3b1e2c4ffd253c24f9e5d1b9eb1"
+   "sha256": "a0fc0cd7dc8448d120e40b664f0eb6303610d6a15db1f8939925300ef534ccc4"
   },
   {
    "nume": "clipper_inregistreaza.py",

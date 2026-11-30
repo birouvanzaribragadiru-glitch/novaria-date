@@ -186,6 +186,20 @@ def trimite_video(cale, text, butoane=None, coperta=None, sunet=True):
     if butoane:
         campuri['reply_markup'] = json.dumps({'inline_keyboard': [[{'text': t, 'callback_data': d} for t, d in rand] for rand in butoane]})
     dim, lung = info_video(cale), durata(cale)
+    mic = None
+    if os.path.getsize(cale) > 48 * 1024 ** 2 and lung:  # botul primește cel mult 50 MB: o copie mai mică, doar de văzut
+        mic = cale + '.mic.mp4'
+        kbps = max(110, int(44 * 8192 / lung) - 64)
+        try:
+            subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', cale, '-vf', f"scale=-2:{640 if kbps < 700 else 960}",
+                            '-c:v', 'h264_videotoolbox', '-b:v', f'{kbps}k', '-maxrate', f'{int(kbps * 1.2)}k', '-c:a', 'aac', '-b:a', '64k',
+                            '-movflags', '+faststart', mic], capture_output=True, timeout=3600)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        if os.path.exists(mic) and os.path.getsize(mic) < 49 * 1024 ** 2:
+            cale, dim = mic, info_video(mic)
+            text = text + '\n\n(Previzualizare la calitate mică, ca să încapă pe Telegram; pe TikTok pleacă la calitate maximă.)'
+            campuri['caption'] = text[:1024]
     if dim:
         campuri.update(width=str(dim[0]), height=str(dim[1]))
     if lung:
@@ -202,8 +216,9 @@ def trimite_video(cale, text, butoane=None, coperta=None, sunet=True):
     try:
         r = _curl_telegram('sendVideo', campuri, fis, timeout=600)
     finally:
-        if os.path.exists(mini):
-            os.remove(mini)
+        for x in (mini, mic):
+            if x and os.path.exists(x):
+                os.remove(x)
     if not (r and r.get('ok')):
         jurnal(f'Telegram n-a primit clipul {os.path.basename(cale)} — ' + str((r or {}).get('description', 'fără răspuns')))
         return None
