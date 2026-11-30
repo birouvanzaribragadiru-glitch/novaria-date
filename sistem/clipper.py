@@ -9,13 +9,47 @@ import os, re, shutil, signal, subprocess, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_banda import Banda  # noqa: E402
-from clipper_comun import (ACASA, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER, STARE,  # noqa: E402
+from clipper_comun import (ACASA, DATE, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER, STARE,  # noqa: E402
                            cfg, citeste_json, creator_al, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json, trimite)
 
-VERSIUNE_CLIPPER = '1.1'
+VERSIUNE_CLIPPER = '1.2'
 PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
 AICI = os.path.dirname(os.path.abspath(__file__))
 ALERTA_REPETATA = 6 * 3600
+ACTIVE = os.path.join(DATE, 'inregistrari_active.json')   # PID-urile înregistrărilor, ca să le preia supraveghetorul nou
+
+
+class Adoptat:
+    """Un proces pornit de supraveghetorul de dinainte de o repornire (recorder, chat, caffeinate), preluat din mers.
+    Seamănă cu subprocess.Popen cât îi trebuie benzii: poll, send_signal, terminate, returncode."""
+    def __init__(self, pid):
+        self.pid, self.returncode = int(pid), None
+
+    def poll(self):
+        if self.returncode is None:
+            try:
+                os.kill(self.pid, 0)
+            except ProcessLookupError:
+                self.returncode = 0
+            except PermissionError:
+                pass
+        return self.returncode
+
+    def send_signal(self, sig):
+        try:
+            os.kill(self.pid, sig)
+        except ProcessLookupError:
+            pass
+
+    def terminate(self):
+        self.send_signal(signal.SIGTERM)
+
+
+def comanda(pid):
+    try:
+        return subprocess.run(['/bin/ps', '-p', str(pid), '-o', 'command='], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ''
 
 
 class Clipper(Banda):
@@ -136,13 +170,15 @@ class Clipper(Banda):
         scrie_json(os.path.join(folder, 'sesiune.json'), s)
         jur = open(os.path.join(folder, 'inregistrare.log'), 'a')
         env = dict(os.environ, PATH=os.path.join(ACASA, 'bin') + ':/usr/bin:/bin:/usr/sbin:/sbin', PYTHONUNBUFFERED='1')
+        # în sesiunea lor proprie: dacă supraveghetorul se repornește (cod nou), înregistrarea merge mai departe
         proc = subprocess.Popen([PYTHON, os.path.join(AICI, 'clipper_inregistreaza.py'), cont, folder] + ([self.camere[cont]] if self.camere.get(cont) else []),
-                                stdout=jur, stderr=subprocess.STDOUT, cwd=folder, env=env)
+                                stdout=jur, stderr=subprocess.STDOUT, cwd=folder, env=env, start_new_session=True)
         chat = subprocess.Popen([PYTHON, os.path.join(AICI, 'clipper_chat.py'), cont, folder],
                                 stdout=subprocess.DEVNULL, stderr=open(os.path.join(folder, 'chat.log'), 'a'),
-                                cwd=folder, env=env)
-        cafea = subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(proc.pid)])   # Mac-ul nu adoarme cât înregistrăm
+                                cwd=folder, env=env, start_new_session=True)
+        cafea = subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(proc.pid)], start_new_session=True)   # Mac-ul nu adoarme
         self.inreg[cont] = {'proc': proc, 'chat': chat, 'cafea': cafea, 'folder': folder, 'de_la': time.time()}
+        self.salveaza_active()
         jurnal(f'@{cont} e live: {"reiau" if reluare else "pornesc"} înregistrarea în {folder}')
         eveniment(f'🔴 @{cont} {"a revenit live: reiau" if reluare else "e live: pornesc"} înregistrarea')
         if not reluare:
@@ -171,6 +207,7 @@ class Clipper(Banda):
                 if r[p].poll() is None:
                     r[p].terminate()
             del self.inreg[cont]
+            self.salveaza_active()
             if time.time() - r['de_la'] < 90 and r['proc'].returncode != 0:
                 self.esuat[cont] = time.time()            # a picat imediat: nu-l mai pornim în buclă
                 jurnal(f'@{cont}: recorderul a picat imediat (de ex. live privat, cere cont logat); reîncerc peste 30 min')
@@ -281,12 +318,27 @@ class Clipper(Banda):
                              for c, r in self.inreg.items()}})
         scrie_json(STARE, self.stare)
 
+    # -------------------------------------------------------------- înregistrările care supraviețuiesc unei reporniri
+    def salveaza_active(self):
+        scrie_json(ACTIVE, {c: {'rec': r['proc'].pid, 'chat': r['chat'].pid, 'cafea': r['cafea'].pid,
+                                'folder': r['folder'], 'de_la': r['de_la']} for c, r in self.inreg.items()})
+
+    def preia_active(self):
+        """După o repornire: înregistrările încă vii (pornite de supraveghetorul de dinainte) se preiau, nu se opresc."""
+        for cont, x in citeste_json(ACTIVE).items():
+            if 'clipper_inregistreaza.py' in comanda(x.get('rec', 0)) and cont in comanda(x['rec']):
+                self.inreg[cont] = {'proc': Adoptat(x['rec']), 'chat': Adoptat(x['chat']), 'cafea': Adoptat(x['cafea']),
+                                    'folder': x['folder'], 'de_la': x.get('de_la', time.time())}
+                jurnal(f'@{cont}: preiau înregistrarea în curs (pornită înainte de repornire)')
+        self.salveaza_active()
+
     # -------------------------------------------------------------- repornire după actualizare
     def amprenta_cod(self):
         return {f: os.path.getmtime(os.path.join(AICI, f)) for f in os.listdir(AICI) if f.startswith('clipper') and f.endswith('.py')}
 
     def liber_de_treaba(self):
-        return not self.inreg and not self.greu
+        """Se poate reporni pentru cod nou: nimic greu în lucru. Înregistrările merg mai departe și le preia cel nou."""
+        return not self.greu
 
     def tura(self, completa=True):
         self.c = cfg()
@@ -301,10 +353,12 @@ class Clipper(Banda):
 
     def ruleaza(self):
         jurnal(f'clipper v{VERSIUNE_CLIPPER} pornit; urmăresc: ' + ', '.join('@' + c for c in self.c['conturi']))
+        self.preia_active()
+        preluate = {os.path.basename(r['folder']) for r in self.inreg.values()}
         for f in os.listdir(LIVE):                        # o înregistrare întreruptă de o repornire trece la încheiere
             s_cale = os.path.join(LIVE, f, 'sesiune.json')
             s = citeste_json(s_cale)
-            if s.get('etapa') == 'inregistrare':
+            if s.get('etapa') == 'inregistrare' and f not in preluate:
                 s.update({'etapa': 'pauza', 'oprit': time.time()})
                 scrie_json(s_cale, s)
         self.reia_intrerupte()
@@ -318,7 +372,9 @@ class Clipper(Banda):
             except Exception as e:
                 jurnal(f'tura a dat eroare: {type(e).__name__}: {e}')
             if self.amprenta_cod() != self.cod_la_pornire and self.liber_de_treaba():
-                jurnal('cod nou (actualizare automată): repornesc')
+                jurnal('cod nou (actualizare automată): repornesc; înregistrările în curs merg mai departe'
+                       + (f' ({", ".join("@" + c for c in self.inreg)})' if self.inreg else ''))
+                self.salveaza_active()
                 sys.exit(0)                               # launchd mă pornește din nou cu codul nou
             time.sleep(PAS_BANDA)
 

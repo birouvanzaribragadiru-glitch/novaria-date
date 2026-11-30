@@ -428,4 +428,16 @@ ba.muta_la_publicare(banda.id_clip(fv, 'moment01'), rv)
 verifica(rv['stare'] == 'eroare_publicare' and not os.path.exists(os.path.join(banda.PUBLICARE, banda.id_clip(fv, 'moment01'))),
          'și dacă ar ajunge cumva la coadă, fără acord nu se postează')
 
+# 18. o repornire a supraveghetorului (cod nou) nu oprește înregistrările: le preia din mers
+import subprocess, signal  # noqa: E402
+import clipper  # noqa: E402
+dorm = subprocess.Popen(['/bin/sleep', '30'], start_new_session=True)
+ad = clipper.Adoptat(dorm.pid)
+verifica(ad.poll() is None and os.getpgid(dorm.pid) != os.getpgid(0), 'înregistrarea are sesiunea ei (launchd n-o oprește odată cu supraveghetorul) și e văzută vie')
+ad.terminate(); dorm.wait()
+verifica(ad.poll() == 0, 'când procesul preluat se termină, supraveghetorul vede asta')
+cl = clipper.Clipper.__new__(clipper.Clipper)
+cl.inreg, cl.greu = {'x': {}}, None
+verifica(cl.liber_de_treaba(), 'cu înregistrări în curs, dar nimic greu în lucru, se poate reporni pentru cod nou')
+
 print(f'\n{reusite} verificări trecute')

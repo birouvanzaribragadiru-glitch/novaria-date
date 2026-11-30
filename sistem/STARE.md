@@ -42,6 +42,8 @@
 
 **v1.19 (1 dec., ~00:45):** pagina devine „Romanian Legends”, cu clipuri din live-urile mai multor creatori (profilurile în configurația locală). Creatorii fără apeluri au formatul „momente”: Mac-ul triază local, gratis, ferestrele cu cel mai mult interes (vârfuri în chat și cadouri, cuvinte-semnal ca „minți”, „ceartă”, „plâng”) și doar pe ele i le trimite lui Claude, o dată la 30 de minute de live (cost mic). Momentele au `tip` (ceartă, gafă, dezvăluire, reacție la cadou…) după `ghid_viral.md` (cercetare vidIQ). Postarea unui creator e blocată până își dă acordul (`acord` în profil). O dată pe săptămână, sarcina Claude compară statisticile postărilor și rescrie „Ce a mers la noi” în ghid. Cel mult 6 înregistrări simultan. 65 + 56 de teste.
 
+**v1.21 (1 dec., ~01:00):** supraveghetorul ia codul nou oricând nu editează nimic, chiar dacă înregistrează: recorderul, chatul și caffeinate pornesc în sesiunea lor (nu le oprește launchd), PID-urile stau în `inregistrari_active.json`, iar supraveghetorul nou le preia din mers (`Adoptat`). Plist-ul are și `AbandonProcessGroup`. Un live care nu se poate înregistra (privat) nu mai e reîncercat în buclă (30 min pauză). Toți cei 13 creatori au acord (confirmat de Lucian). 68 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

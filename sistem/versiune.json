@@ -1,14 +1,14 @@
 {
- "versiune": "1.20",
- "noutati": "Un live care nu se poate înregistra (privat, cere cont logat) nu mai e reîncercat în buclă: pauză 30 de minute.",
+ "versiune": "1.21",
+ "noutati": "Actualizările se aplică și în timpul live-urilor, fără să oprească înregistrările.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "b75969b01861bf29f68c62076ec9c625a69a938d5c4e8c6ffbfc42e9d87ec18c"
+   "sha256": "60a9262b8680324096a957fbb9ca3f584e9bcb7453cd88203ad5cf61ba0a1da7"
   },
   {
    "nume": "clipper.py",
-   "sha256": "d9f759a3217e8f57beb03a7ed1c73a7d860ca9bb9040e26ec7f0868422143ee8"
+   "sha256": "dfee0f6298628ad05b26d6485ad520f9f862556bd230eae353f9f78ab23b46ff"
   },
   {
    "nume": "clipper_comun.py",
