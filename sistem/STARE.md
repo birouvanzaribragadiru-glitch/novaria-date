@@ -32,6 +32,8 @@
 
 **v1.11 (1 dec., 00:00):** mai mulți creatori (profiluri în configurația locală, câte o serie și un cont de postare pe creator; 2–3 live-uri simultan merg cu clipuri pe parcurs). Niciun clip nu se mai sare: ce era „nesigur” vine cu avertisment și decide Lucian. Clipurile pe Telegram au dimensiuni și miniatură (nu mai apar turtite). Ajutorul live preia și apăsările din Telegram (supraveghetorul vechi nu le prelua). 49 + 56 de teste.
 
+**v1.13 (1 dec., 00:15):** calitate: fluxul live TikTok e doar 640×1280 la ~0,6 Mbps (spectator nelogat); clipurile ies 1080×1920 cu mărire Lanczos + accentuare ușoară, cadrele native (25/s, fără sacadare), ~10 Mbps. Semnătura seriei („MIOARA SHOW”, discretă, pe tot clipul) și numele seriei mereu în descriere + `#mioarashow`. Transcrierea sare golurile fără sunet (în 30 nov. TikTok a sărit timpul cu 2 h 19 min). Costuri: sarcina Claude rulează pe Sonnet 5.5; ghidul SEO se reface la 30 de zile.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

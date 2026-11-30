@@ -30,10 +30,19 @@ STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'expirat', 'eroare_publicare', '
 ETAPE_LIVE = ('inregistrare', 'pauza')
 
 
-def text_postare(clip, nr):
-    tags = ' '.join(h if h.startswith('#') else '#' + h for h in clip.get('hashtaguri', []) if h.strip('#'))
+def text_postare(clip, nr, marca=None):
+    """Textul de pe TikTok. Numele seriei (de ex. „Mioara Show”) apare mereu în descriere și ca hashtag: e cuvântul cheie
+    pe care nu-l ocupă nimeni (cercetarea SEO din 30 nov.)."""
+    taguri = [h if h.startswith('#') else '#' + h for h in clip.get('hashtaguri', []) if h.strip('#')]
+    descriere = clip.get('descriere', '')
+    if marca:
+        if marca.lower() not in (descriere + clip.get('titlu', '')).lower():
+            descriere = f'{marca} 📞 {descriere}'.strip()
+        tag = '#' + re.sub(r'[^a-z0-9]', '', marca.lower())
+        if tag not in [t.lower() for t in taguri]:
+            taguri.insert(1 if taguri else 0, tag)
     prefix = f'Ep. {nr} · ' if nr else ''
-    return f"{prefix}{clip.get('titlu', '')}\n\n{clip.get('descriere', '')}\n\n{tags}".strip()
+    return f"{prefix}{clip.get('titlu', '')}\n\n{descriere}\n\n{' '.join(taguri)}".strip()
 
 
 def id_clip(folder, cid):
@@ -350,7 +359,7 @@ class Banda:
             detalii += '\n⚠️ Are peste 10 minute: TikTok poate refuza postarea prin aplicație.'
         if clip.get('avertisment'):
             cap += f"\n⚠️ De verificat înainte să postezi: {clip['avertisment']}"
-        text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None)
+        text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None, cr.get('marca') or cr.get('nume'))
         reg = citeste_json(REGISTRU)
         if self.automat() and not clip.get('avertisment'):  # un clip cu avertisment așteaptă mereu decizia ta
             text = (f"{cap}\n{detalii}\n\n🚀 Se postează singur pe @{cr.get('cont_postare')} la următoarea rulare "
@@ -467,7 +476,7 @@ class Banda:
             'id': ident, 'stare': 'aprobat', 'aprobat_la': time.time(),
             'aprobat_de': 'automat (postare automată cerută de Lucian)' if automat else 'Lucian, cu butonul din Telegram',
             'creator': cr.get('id'), 'cont': cr.get('cont_postare') or self.c.get('cont_postare'),
-            'titlu': clip.get('titlu'), 'episod': nr, 'text': text_postare(clip, nr),
+            'titlu': clip.get('titlu'), 'episod': nr, 'text': text_postare(clip, nr, cr.get('marca') or cr.get('nume')),
             'secunda_coperta': rez.get('secunda_coperta', 1.0), 'durata': rez.get('durata'),
             'fisier': os.path.join(dosar, 'clip.mp4')})
         for k in ('telegram', 'coperta'):

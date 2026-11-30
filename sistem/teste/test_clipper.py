@@ -105,6 +105,12 @@ verifica([(s['start'], s['text']) for s in r['segmente']] == [(10, 'unu'), (1190
 # 7. textul postării și identificatorul butoanelor
 verifica(banda.text_postare({'titlu': 'Dorel îi cere mâna 💍', 'descriere': 'Ce a urmat…', 'hashtaguri': ['mioara', '#farsa']}, 12)
          == 'Ep. 12 · Dorel îi cere mâna 💍\n\nCe a urmat…\n\n#mioara #farsa', 'textul TikTok: numărul episodului, titlul, descrierea, hashtagurile')
+tm = banda.text_postare({'titlu': 'Dorel îi cere mâna 💍', 'descriere': 'Farsă la telefon.', 'hashtaguri': ['#mioara', '#farsa']}, 3, 'Mioara Show')
+verifica(tm == 'Ep. 3 · Dorel îi cere mâna 💍\n\nMioara Show 📞 Farsă la telefon.\n\n#mioara #mioarashow #farsa',
+         'numele seriei apare mereu în descriere și ca hashtag (#mioarashow), fără să se dubleze')
+verifica('Mioara Show 📞 Mioara' not in banda.text_postare({'titlu': 'x', 'descriere': 'În Mioara Show, Dorel...', 'hashtaguri': ['#mioarashow']}, 1, 'Mioara Show')
+         and banda.text_postare({'titlu': 'x', 'descriere': 'În Mioara Show', 'hashtaguri': ['#mioarashow']}, 1, 'Mioara Show').count('#mioarashow') == 1,
+         'dacă descrierea are deja „Mioara Show” și hashtagul, nu se mai adaugă')
 i = banda.id_clip('/x/live/2026-11-30_21-04_contul_creatorului', 'apel03')
 verifica(i == '202611302104-apel03' and len(f'clip:p:{i}') <= 64, 'id-ul clipului încape în butonul Telegram (≤ 64 de octeți)')
 

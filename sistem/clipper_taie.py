@@ -13,7 +13,7 @@ import json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_analiza import cronologie_live, cuvinte, norm  # noqa: E402
-from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, durata, jurnal, progres,  # noqa: E402
+from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, creator_al, durata, jurnal, progres,  # noqa: E402
                            scrie_json)
 
 L, H = 1080, 1920
@@ -107,6 +107,29 @@ def deseneaza_titlu(titlu, eticheta, cale):
                 x += font.getlength(f)
         y += inalt_rand
     img.save(cale)
+
+
+def deseneaza_marca(text, cale):
+    """Semnătura discretă a seriei („MIOARA SHOW”), pe tot clipul: o vede omul și o citește TikTok la căutare."""
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype(FONT_TITLU, 40)
+    t = text.upper()
+    w = int(font.getlength(t)) + 16
+    img = Image.new('RGBA', (w, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.text((8, 6), t, font=font, fill=(255, 255, 255, 190), stroke_width=3, stroke_fill=(0, 0, 0, 150))
+    img.save(cale)
+
+
+def fps_sursa(cale):
+    """Cadrele pe secundă ale fluxului (live-urile TikTok au 25): le păstrăm, ca mișcarea să nu sacadeze."""
+    try:
+        r = subprocess.run([FFMPEG, '-hide_banner', '-i', cale], capture_output=True, text=True, timeout=60)
+        m = re.search(r'Video:.*?(\d+(?:\.\d+)?) tbr', r.stderr)
+        f = float(m.group(1)) if m else 30
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        f = 30
+    return int(round(f)) if 23 <= f <= 31 else 30
 
 
 # ------------------------------------------------------------------ ce păstrăm din sursă
@@ -225,8 +248,9 @@ def sursa_video(folder, clip):
     return os.path.join(folder, 'brut.mp4'), 0.0
 
 
-def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None):
+def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None):
     brut, decalaj_sursa = sursa_video(folder, clip)
+    FPS = fps_sursa(brut)
     if lista is None:
         lista = cuvinte(citeste_json(os.path.join(folder, 'transcriere.json')))
     out_dir = os.path.join(folder, 'clipuri')
@@ -277,11 +301,12 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None):
     sel = expr_intre(principal, s0)
     # TikTok schimbă rezoluția în timpul live-ului (432×864 ↔ 640×1280): fiecare intrare se aduce întâi la 1080×1920,
     # ca lipirea hook + apel să aibă mereu aceeași mărime (cu -reinit_filter 0, scale se adaptează singur la schimbare)
-    vert = f'scale={L}:{H}:force_original_aspect_ratio=increase,crop={L}:{H},setsar=1'
-    graf = [f"[0:v]{vert},fps=30,format=yuv420p,select='{sel}',setpts=N/(30*TB)[vm]"] + sunet(0, s0, s1 - s0, 'm') + \
+    # mărire Lanczos + o ușoară accentuare: fluxul live are doar 640×1280, așa arată cât mai curat la 1080×1920
+    vert = f'scale={L}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={L}:{H},setsar=1,unsharp=5:5:0.45:3:3:0'
+    graf = [f"[0:v]{vert},fps={FPS},format=yuv420p,select='{sel}',setpts=N/({FPS}*TB)[vm]"] + sunet(0, s0, s1 - s0, 'm') + \
            [f"[bm]aselect='{sel}',asetpts=N/SR/TB[amn]"]
     if hook:
-        graf += [f'[1:v]{vert},fps=30,format=yuv420p,setpts=PTS-STARTPTS[vh]'] + sunet(1, hook[0], lung_hook, 'h') + \
+        graf += [f'[1:v]{vert},fps={FPS},format=yuv420p,setpts=PTS-STARTPTS[vh]'] + sunet(1, hook[0], lung_hook, 'h') + \
                 ['[bh]asetpts=PTS-STARTPTS[ah]', '[vh][ah][vm][amn]concat=n=2:v=1:a=1[vc][ac]']
     else:
         graf += ['[vm]null[vc]', '[amn]anull[ac]']
@@ -289,9 +314,15 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None):
     if subtitrari:
         fundal += f",subtitles='{ass}':fontsdir='{FONTURI}'"
     titlu_in = 2 if hook else 1
+    marca_png = os.path.join(out_dir, nume + '_marca.png') if marca else None
+    if marca_png:
+        deseneaza_marca(marca, marca_png)
     graf += [fundal + '[vs]',
              # titlul: o singură imagine, decodată o dată și ținută pe ecran doar primele secunde
-             f"[vs][{titlu_in}:v]overlay=0:0:eof_action=repeat:enable='between(t,0,{durata_titlu:.2f})'[vout]",
+             f"[vs][{titlu_in}:v]overlay=0:0:eof_action=repeat:enable='between(t,0,{durata_titlu:.2f})'" + ('[vt]' if marca_png else '[vout]')]
+    if marca_png:                                         # semnătura seriei, discretă, în stânga, pe tot clipul
+        graf += [f'[vt][{titlu_in + 1}:v]overlay=36:600:eof_action=repeat[vout]']
+    graf += [
              '[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]']
     graf_cale = os.path.join(out_dir, nume + '.graf')
     open(graf_cale, 'w').write(';\n'.join(graf))
@@ -303,9 +334,9 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None):
         intrari += ['-hwaccel', 'videotoolbox', '-reinit_filter', '0', '-ss', f'{hook[0] - ds:.3f}', '-to', f'{hook[1] - ds:.3f}', '-i', brut]
     progres(fel='editare', text=clip.get('titlu') or clip.get('prenume') or '', total=round(total, 1), episod=nr_episod)
     cmd = [FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-progress', PROGRES_FFMPEG] + intrari + [
-           '-i', titlu_png, '-/filter_complex', graf_cale, '-map', '[vout]', '-map', '[aout]',
-           '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', '8M', '-maxrate', '10M', '-profile:v', 'high',
-           '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final]
+           '-i', titlu_png] + (['-i', marca_png] if marca_png else []) + ['-/filter_complex', graf_cale, '-map', '[vout]', '-map', '[aout]',
+           '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', '10M', '-maxrate', '14M', '-bufsize', '20M', '-profile:v', 'high',
+           '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError('ffmpeg: ' + r.stderr[-1500:])
@@ -319,15 +350,23 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None):
     subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', final, '-vf', 'scale=720:1280',
                     '-c:v', 'h264_videotoolbox', '-b:v', f'{min(kbps, 2500)}k', '-c:a', 'aac', '-b:a', '96k',
                     '-movflags', '+faststart', previzualizare], capture_output=True)
-    for f in (graf_cale, titlu_png):
-        os.remove(f)
+    for f in (graf_cale, titlu_png, marca_png):
+        if f and os.path.exists(f):
+            os.remove(f)
     return {'fisier': final, 'telegram': previzualizare, 'coperta': coperta, 'durata': round(lung, 1),
             'durata_sursa': round(clip['end'] - clip['start'], 1), 'bipuri': len(bipuri), 'nr_episod': nr_episod,
             'secunda_coperta': 1.0}
 
 
+def marca_pentru(folder):
+    s = citeste_json(os.path.join(folder, 'sesiune.json'))
+    p = creator_al(cont=s.get('cont'), ident=s.get('creator'))
+    return p.get('marca') or p.get('nume')
+
+
 def main():
     folder = sys.argv[1]
+    marca = marca_pentru(folder)
     if len(sys.argv) > 3 and sys.argv[2] == '--plan':          # în timpul live-ului: un clip, cu cuvintele din transcrierea live
         plan = citeste_json(os.path.join(folder, sys.argv[3]))
         cid = sys.argv[4]
@@ -343,7 +382,7 @@ def main():
             else:
                 try:
                     rez[cid] = dict(randeaza(folder, clip, nr if clip['fel'] == 'apel' else None,
-                                             cfg().get('subtitrari', True), lista), clip=clip)
+                                             cfg().get('subtitrari', True), lista, marca), clip=clip)
                 except Exception as e:
                     rez[cid] = {'eroare': str(e)[-800:], 'clip': clip}
                     jurnal(f'tăierea {cid} din {folder} a dat eroare: {str(e)[-300:]}')
@@ -372,7 +411,7 @@ def main():
             continue
         episod = nr if (doar and nr) else (urmatorul if clip['fel'] == 'apel' else None)
         try:
-            r = randeaza(folder, clip, episod, cfg().get('subtitrari', True))
+            r = randeaza(folder, clip, episod, cfg().get('subtitrari', True), marca=marca)
             rez[cid] = dict(r, clip=clip)
             if clip['fel'] == 'apel' and not doar:
                 urmatorul += 1

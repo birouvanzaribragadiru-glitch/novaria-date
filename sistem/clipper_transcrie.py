@@ -84,7 +84,8 @@ def transcrie_interval(cale, de_la, pana_la=None, model=MODEL, doar_complete=Fal
         progres(fel='transcriere_live' if doar_complete else 'transcriere', de_la=round(t), pana_la=round(sf),
                 total=round(pana_la) if pana_la else None)
         noi = []
-        for seg in whisper(a, model).get('segments', []):
+        liniste = float(abs(a).max()) < 0.003            # gol în flux (TikTok a sărit timpul): nimic de transcris
+        for seg in ([] if liniste else whisper(a, model).get('segments', [])):
             if not curata_segment(seg):
                 continue
             cuv = [{'w': w['word'].strip(), 's': round(a0 + w['start'], 2), 'e': round(a0 + w['end'], 2),

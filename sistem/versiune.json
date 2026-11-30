@@ -1,10 +1,10 @@
 {
- "versiune": "1.12",
- "noutati": "Clipurile lungi ajung și ele pe Telegram (copie mică doar pentru previzualizare).",
+ "versiune": "1.13",
+ "noutati": "Clipuri 1080p mai clare (cadre native, Lanczos, 10 Mbps), semnătura „Mioara Show” pe imagine și în descriere; transcrierea sare golurile; sarcina Claude pe Sonnet (cost mic).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "a69a663fe39f0dbc7b589c7c679112d39f6dc71f682e611724d8c9c27d8b89e5"
+   "sha256": "7c280d219f99add67cfab34a0582af6817a7c0c7eb5eca22e345e50f76748979"
   },
   {
    "nume": "clipper.py",
@@ -24,7 +24,7 @@
   },
   {
    "nume": "clipper_transcrie.py",
-   "sha256": "dc6650c10e397484b2e6437ebb1067c392d7058e2f53e53331b23fe46788a817"
+   "sha256": "42ed9c6d019bab50d52e8177d6f74a47b5dd28f47ca427dabd53a1dea2ada647"
   },
   {
    "nume": "clipper_analiza.py",
@@ -32,11 +32,11 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "2ca89b162215ac215b895cfb8c697dbaf551b56ead88b295d1523ea4a7ef9eb1"
+   "sha256": "af54d6c544fec5d18e537fb54f42a9093832f55d3993717631796686f8b182f9"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "db2b959670d11cc6dbd7708779ec9e21f9549f227a76b58c3f5bb738e37042b1"
+   "sha256": "bd8c6d8b5310aeab29e6702e45be7d649e58b4ea8c6a32fa89f53104dfc30968"
   },
   {
    "nume": "clipper_panou.py",
@@ -44,7 +44,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "7fd23ae4adec48366544c358a149dd6e0daf04bf259cc0157b2207662bccf053"
+   "sha256": "da17c34fcd2c3fdba48522737a0c263e85185d7a19ee39fec92b56a9d57b87ab"
   }
  ]
 }
