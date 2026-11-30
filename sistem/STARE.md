@@ -30,6 +30,8 @@
 - Erorile de editare apar pe Telegram pe înțeles; detaliile tehnice stau în jurnal.
 - Profilul @mioarashowfp (poză, nume, bio): TikTok refuză salvarea din browserul de pe Mac mini („A survenit o eroare”, și doar pentru bio), deci se pune din aplicație.
 
+**v1.11 (1 dec., 00:00):** mai mulți creatori (profiluri în configurația locală, câte o serie și un cont de postare pe creator; 2–3 live-uri simultan merg cu clipuri pe parcurs). Niciun clip nu se mai sare: ce era „nesigur” vine cu avertisment și decide Lucian. Clipurile pe Telegram au dimensiuni și miniatură (nu mai apar turtite). Ajutorul live preia și apăsările din Telegram (supraveghetorul vechi nu le prelua). 49 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

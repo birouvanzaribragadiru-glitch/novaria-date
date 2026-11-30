@@ -10,7 +10,7 @@ import os, re, shutil, signal, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_banda import Banda  # noqa: E402
 from clipper_comun import (ACASA, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER, STARE,  # noqa: E402
-                           cfg, citeste_json, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json, trimite)
+                           cfg, citeste_json, creator_al, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json, trimite)
 
 VERSIUNE_CLIPPER = '1.1'
 PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
@@ -126,8 +126,9 @@ class Clipper(Banda):
         if not folder:
             folder = os.path.join(LIVE, time.strftime('%Y-%m-%d_%H-%M_') + cont)
             os.makedirs(folder, exist_ok=True)
+        cr = creator_al(cont, c=self.c)
         s = citeste_json(os.path.join(folder, 'sesiune.json')) or {'cont': cont, 'creat': time.time()}
-        s.update({'etapa': 'inregistrare', 'oprit': None, 'anuntat': True})
+        s.update({'etapa': 'inregistrare', 'oprit': None, 'anuntat': True, 'creator': cr.get('id'), 'creator_nume': cr.get('nume')})
         scrie_json(os.path.join(folder, 'sesiune.json'), s)
         jur = open(os.path.join(folder, 'inregistrare.log'), 'a')
         env = dict(os.environ, PATH=os.path.join(ACASA, 'bin') + ':/usr/bin:/bin:/usr/sbin:/sbin', PYTHONUNBUFFERED='1')
@@ -141,7 +142,7 @@ class Clipper(Banda):
         jurnal(f'@{cont} e live: {"reiau" if reluare else "pornesc"} înregistrarea în {folder}')
         eveniment(f'🔴 @{cont} {"a revenit live: reiau" if reluare else "e live: pornesc"} înregistrarea')
         if not reluare:
-            trimite(f'🔴 Mioara e live pe @{cont}. Înregistrez fluxul curat (fără chat pe imagine).'
+            trimite(f'🔴 {cr.get("nume") or "Creatorul"} e live pe @{cont}. Înregistrez fluxul curat (fără chat pe imagine).'
                     + (' Clipurile apelurilor încheiate vin pe parcurs, cât merge live-ul.' if self.c.get('postare_automata') else ''))
 
     def opreste(self, cont, motiv):

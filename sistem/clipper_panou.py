@@ -63,9 +63,10 @@ def inregistrare(folder, s, acum):
     cont = s.get('cont', '?')
     linii = []
     if s.get('etapa') == 'inregistrare':
-        linii.append(f'🔴 Înregistrez @{cont} din {ora(start)} ({durata_text(acum - start)}) · {gb:.1f} GB'.replace('.', ',', 1))
+        cine = f'{s["creator_nume"]} (@{cont})' if s.get('creator_nume') else f'@{cont}'
+        linii.append(f'🔴 Înregistrez {cine} din {ora(start)} ({durata_text(acum - start)}) · ' + f'{gb:.1f} GB'.replace('.', ','))
     else:
-        linii.append(f'⏸ Live-ul @{cont} s-a oprit la {ora(s.get("oprit"))}; aștept 10 min o reluare · {gb:.1f} GB'.replace('.', ',', 1))
+        linii.append(f'⏸ Live-ul @{cont} s-a oprit la {ora(s.get("oprit"))}; aștept 10 min o reluare · ' + f'{gb:.1f} GB'.replace('.', ','))
     # chatul: comentarii, diamante, privitori (doar numere)
     com = diam = priv = 0
     try:

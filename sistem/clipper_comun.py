@@ -40,8 +40,37 @@ def cfg():
         c.update(json.load(open(os.path.join(ACASA, 'config.json'), encoding='utf-8')))
     except (OSError, ValueError):
         pass
-    c['conturi'] = [x.strip().lstrip('@').lower() for x in c.get('conturi', []) if x.strip()]
+    if c.get('creatori'):                                # mai mulți creatori: se urmăresc conturile tuturor
+        c['conturi'] = [x for p in c['creatori'] for x in p.get('conturi', [])]
+    c['conturi'] = list(dict.fromkeys(x.strip().lstrip('@').lower() for x in c.get('conturi', []) if x.strip()))
     return c
+
+
+def creatori(c=None):
+    """Profilurile creatorilor: {id, nume, conturi, cont_postare, tiktok, format, seo}. O configurație veche, cu un singur
+    creator (conturi / cont_postare / tiktok direct în config), devine profilul „mioara”."""
+    c = c or cfg()
+    lista = c.get('creatori') or [{'id': 'mioara', 'nume': 'Mioara', 'conturi': c.get('conturi', []),
+                                   'cont_postare': c.get('cont_postare'), 'tiktok': c.get('tiktok') or {}}]
+    rez = []
+    for p in lista:
+        p = dict(p)
+        p['id'] = re.sub(r'[^a-z0-9_]', '', str(p.get('id') or p.get('nume') or 'creator').lower()) or 'creator'
+        p.setdefault('nume', p['id'])
+        p['conturi'] = [x.strip().lstrip('@').lower() for x in p.get('conturi', []) if x.strip()]
+        p.setdefault('tiktok', {})
+        p.setdefault('seo', os.path.join(ACASA, 'seo_tiktok.md' if p['id'] == 'mioara' else f"seo_{p['id']}.md"))
+        rez.append(p)
+    return rez
+
+
+def creator_al(cont=None, ident=None, c=None):
+    """Profilul creatorului după id sau după unul dintre conturile lui (implicit: primul profil)."""
+    lista = creatori(c)
+    for p in lista:
+        if (ident and p['id'] == ident) or (cont and cont.lstrip('@').lower() in p['conturi']):
+            return p
+    return lista[0] if lista else {}
 
 
 def cfg_sistem():

@@ -1,18 +1,18 @@
 {
- "versiune": "1.10",
- "noutati": "Clipurile ajung pe Telegram în format vertical corect (dimensiuni + miniatură), nu turtite ca pătrat.",
+ "versiune": "1.11",
+ "noutati": "Mai mulți creatori deodată (fiecare cu seria și contul lui). Niciun clip nu se mai sare: vine cu avertisment și decizi tu. Clipurile pe Telegram nu mai apar turtite.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "999e317579ef9afec8133b194c9e16f84c40c850a2397817cec952e92c388f23"
+   "sha256": "bec3858676fcc0caae4d79d892601458f9be00653728f146368830f3e03c0192"
   },
   {
    "nume": "clipper.py",
-   "sha256": "3015810f9701309e0ca023ce1b6fe3900e908783ffd04c015b5bd5018c3e88a7"
+   "sha256": "a5a35f2c8bf9e2b357d8bb8394d94be937be66b4c3baaef2feca8d9279197fb0"
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "17d7614348d48fe8453fb453aef7838096d7363b07c691cdb1a71edcbb9a3561"
+   "sha256": "721ffd5c26037583a14ae66f52ce127d87f0c3b1e2c4ffd253c24f9e5d1b9eb1"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -28,7 +28,7 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "ed961dd1ba022d19afd2e8bd46a32cf76af131f185af1a367c61a52031aaed05"
+   "sha256": "a82d057acb99acb5a3684e36c085e9ff38df1396f7b262d02e1382f5a2d6598d"
   },
   {
    "nume": "clipper_taie.py",
@@ -36,15 +36,15 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "c6d8995a588a505694324ebb78cb49a3061e6a35af81c0136f8dfe07799bf665"
+   "sha256": "db2b959670d11cc6dbd7708779ec9e21f9549f227a76b58c3f5bb738e37042b1"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "6d57f882d68fc1f4caeb54366b2b56ac35529ae8a2872b938006b5948a4c4094"
+   "sha256": "d62471c6c72a0ff5651e8437e81144ecc9c8646b1752e5be99866c156e030ecd"
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "b53826041e81ae033a98b3ea9f7a33875716a643e281f396087d98e62a6274ec"
+   "sha256": "7fd23ae4adec48366544c358a149dd6e0daf04bf259cc0157b2207662bccf053"
   }
  ]
 }

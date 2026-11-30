@@ -15,13 +15,13 @@
 import os, re, shutil, subprocess, time
 
 from clipper_analiza import plan, plan_live, pregateste, pregateste_live
-from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, citeste_json, eveniment, jos_prioritate, jurnal,
-                           ore_minute, scrie_json, trimite, trimite_video)
+from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, citeste_json, creator_al, creatori, eveniment,
+                           jos_prioritate, jurnal, ore_minute, scrie_json, trimite, trimite_video)
 
 AICI = os.path.dirname(os.path.abspath(__file__))
 REGISTRU = os.path.join(DATE, 'clipuri.json')           # id -> {folder, cid, stare, nr}
 PUBLICARE = os.path.join(DATE, 'de_publicat')
-EPISOADE = os.path.join(ACASA, 'episoade.json')         # doar contorul: {"urmatorul": N}
+EPISOADE = os.path.join(ACASA, 'episoade.json')         # doar contoarele: {"urmatorul": N (primul creator), "pe_creator": {id: N}}
 ASTEPTARE_ANALIZA = 3 * 3600
 ASTEPTARE_LIVE_LA_FINAL = 30 * 60                       # după live, o cerere live fără răspuns se mai așteaptă atât
 INTERVAL_LIVE = 60                                      # cât de des se uită după o bucată nouă de 5 minute, în timpul live-ului
@@ -187,26 +187,49 @@ class Banda:
         for f, folder, s in self.sesiuni():
             if s.get('etapa') == 'analizat' and not self.doar_folder:
                 self.seteaza(folder, etapa='taiere')
-                self.porneste_greu('taiere', [os.path.join(AICI, 'clipper_taie.py'), folder, '--de-la', str(self.numar_episod(rezerva=False))],
+                self.porneste_greu('taiere', [os.path.join(AICI, 'clipper_taie.py'), folder, '--de-la', str(self.numar_episod(rezerva=False, folder=folder))],
                                    folder)
                 return
 
-    # -------------------------------------------------------------- numerotarea episoadelor
-    def numar_episod(self, rezerva=True):
-        """Numărul următorului episod. Cu postare automată se rezervă pe loc (clipul pleacă singur);
-        altfel e provizoriu: ce așteaptă decizia ta e numărat ca și cum ar fi aprobat."""
-        urm = citeste_json(EPISOADE).get('urmatorul', 1)
-        if self.automat():
-            if rezerva:
-                scrie_json(EPISOADE, {'urmatorul': urm + 1})
-            return urm
-        return urm + sum(1 for r in citeste_json(REGISTRU).values() if r.get('stare') == 'trimis' and r.get('cid', '').startswith('apel'))
+    # -------------------------------------------------------------- creatorul și numerotarea episoadelor (fiecare creator are seria lui)
+    @staticmethod
+    def creator(folder):
+        s = citeste_json(os.path.join(folder, 'sesiune.json'))
+        return creator_al(cont=s.get('cont'), ident=s.get('creator'))
 
     @staticmethod
-    def elibereaza_numar(nr):
+    def implicit():
+        return (creatori() or [{'id': 'mioara'}])[0]['id']
+
+    def urmatorul(self, cr):
+        e = citeste_json(EPISOADE)
+        return e.get('urmatorul', 1) if cr == self.implicit() else (e.get('pe_creator') or {}).get(cr, 1)
+
+    def seteaza_urmatorul(self, cr, n):
+        e = citeste_json(EPISOADE)
+        if cr == self.implicit():
+            e['urmatorul'] = n
+        else:
+            e.setdefault('pe_creator', {})[cr] = n
+        scrie_json(EPISOADE, e)
+
+    def numar_episod(self, rezerva=True, folder=None):
+        """Numărul următorului episod al creatorului. Cu postare automată se rezervă pe loc (clipul pleacă singur);
+        altfel e provizoriu: ce așteaptă decizia ta e numărat ca și cum ar fi aprobat."""
+        cr = self.creator(folder)['id'] if folder else self.implicit()
+        urm = self.urmatorul(cr)
+        if self.automat():
+            if rezerva:
+                self.seteaza_urmatorul(cr, urm + 1)
+            return urm
+        return urm + sum(1 for r in citeste_json(REGISTRU).values() if r.get('stare') == 'trimis' and r.get('cid', '').startswith('apel')
+                         and r.get('creator', self.implicit()) == cr)
+
+    def elibereaza_numar(self, nr, cr=None):
         """Un episod rezervat care n-a mai ieșit (eroare, anulat): dacă e ultimul dat, numărul se refolosește."""
-        if nr and citeste_json(EPISOADE).get('urmatorul') == nr + 1:
-            scrie_json(EPISOADE, {'urmatorul': nr})
+        cr = cr or self.implicit()
+        if nr and self.urmatorul(cr) == nr + 1:
+            self.seteaza_urmatorul(cr, nr)
 
     # -------------------------------------------------------------- în timpul live-ului
     def aplica_analiza_live(self, folder, s):
@@ -239,7 +262,7 @@ class Banda:
         if not clip:
             self.stare_live(folder, de_taiat=L['de_taiat'][1:])
             return False
-        nr = self.numar_episod() if clip['fel'] == 'apel' else None
+        nr = self.numar_episod(folder=folder) if clip['fel'] == 'apel' else None
         x = dict(x, nr=nr)
         self.stare_live(folder, de_taiat=L['de_taiat'][1:], in_lucru=x)
         self.porneste_greu('taiere_live', [os.path.join(AICI, 'clipper_taie.py'), folder, '--plan', x['plan'], x['cid'], str(nr or '')],
@@ -279,7 +302,7 @@ class Banda:
                 sarite, erori = [], []
                 ok = self.livreaza(folder, s, clip, g['cid'], rez, sarite, erori)
                 if not ok and self.automat():
-                    self.elibereaza_numar(g.get('nr'))
+                    self.elibereaza_numar(g.get('nr'), self.creator(folder)['id'])
                 for x in sarite:
                     trimite(f'⏭ Sărit (protecția datelor): {x}')
                 for x in erori:
@@ -317,21 +340,24 @@ class Banda:
             return False
         ident = id_clip(folder, cid)
         nr = r.get('nr_episod')
+        cr = self.creator(folder)
         zi = f[8:10] + '.' + f[5:7]
         cap = (f"🎬 Ep. {nr} · " if clip['fel'] == 'apel' else '⚡ Moment · ') + (clip.get('titlu') or '')
-        detalii = f"⏱ {int(r['durata'] // 60)}:{int(r['durata'] % 60):02d} · {eticheta} · live @{s.get('cont')} din {zi}"
+        detalii = f"⏱ {int(r['durata'] // 60)}:{int(r['durata'] % 60):02d} · {eticheta} · {cr.get('nume')}, live @{s.get('cont')} din {zi}"
         if r.get('bipuri'):
             detalii += f" · 🔇 {r['bipuri']} {'bip' if r['bipuri'] == 1 else 'bipuri'}"
         if r['durata'] > 600:
             detalii += '\n⚠️ Are peste 10 minute: TikTok poate refuza postarea prin aplicație.'
+        if clip.get('avertisment'):
+            cap += f"\n⚠️ De verificat înainte să postezi: {clip['avertisment']}"
         text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None)
         reg = citeste_json(REGISTRU)
-        if self.automat():
-            text = (f"{cap}\n{detalii}\n\n🚀 Se postează singur pe @{self.c.get('cont_postare')} la următoarea rulare "
+        if self.automat() and not clip.get('avertisment'):  # un clip cu avertisment așteaptă mereu decizia ta
+            text = (f"{cap}\n{detalii}\n\n🚀 Se postează singur pe @{cr.get('cont_postare')} la următoarea rulare "
                     f"(cel mult ~10 min). Dacă nu vrei, apasă „Nu-l posta” până atunci.\n\nDescriere pe TikTok:\n{text_tiktok}")
             m = trimite_video(r['telegram'], text, butoane=[[('🚫 Nu-l posta', f'clip:n:{ident}')]], sunet=False)
             reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
-                          'mesaj_id': (m or {}).get('message_id')}
+                          'mesaj_id': (m or {}).get('message_id'), 'creator': cr['id']}
             scrie_json(REGISTRU, reg)
             self.muta_la_publicare(ident, reg[ident], automat=True)
             eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → în coada de postare')
@@ -342,7 +368,7 @@ class Banda:
             erori.append(f'{eticheta}: Telegram n-a primit clipul')
             return False
         reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
-                      'mesaj_id': m.get('message_id')}
+                      'mesaj_id': m.get('message_id'), 'creator': cr['id']}
         scrie_json(REGISTRU, reg)
         eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → pe Telegram, așteaptă decizia ta')
         return True
@@ -361,7 +387,8 @@ class Banda:
                 trimise += 1
                 nr_max = max(nr_max, r.get('nr_episod') or 0)
         if self.automat() and nr_max:                     # numerele folosite la tăiere sunt acum definitive
-            scrie_json(EPISOADE, {'urmatorul': max(citeste_json(EPISOADE).get('urmatorul', 1), nr_max + 1)})
+            cr = self.creator(folder)['id']
+            self.seteaza_urmatorul(cr, max(self.urmatorul(cr), nr_max + 1))
         live = len(self.stare_live(folder).get('apeluri', []))
         ce = 'în coada de postare' if self.automat() else 'trimise pentru aprobare'
         rezumat = [f"📦 Live-ul @{s.get('cont')} din {zi} ({ore_minute(s.get('durata'))}): {trimise} clipuri {ce} după live"
@@ -396,16 +423,17 @@ class Banda:
                 eveniment(f'🗑 aruncat clipul {ident}')
                 continue
             if r['cid'].startswith('apel'):
-                urm = citeste_json(EPISOADE).get('urmatorul', 1)
+                cr = r.get('creator') or self.implicit()
+                urm = self.urmatorul(cr)
                 if r.get('nr') != urm and os.path.exists(os.path.join(r['folder'], 'brut.mp4')):
                     # numerotarea rămâne la rând chiar dacă ai aruncat ceva înainte: refac clipul cu numărul corect
-                    scrie_json(EPISOADE, {'urmatorul': urm + 1})
+                    self.seteaza_urmatorul(cr, urm + 1)
                     r.update(stare='rerandare', nr=urm)
                     jurnal(f'clip {ident}: aprobat ca Ep. {urm}; îl refac cu numărul corect')
                     continue
                 # numărul de pe imagine rămâne (înregistrarea brută nu mai e, deci nu se poate reface)
                 r['nr'] = r.get('nr') or urm
-                scrie_json(EPISOADE, {'urmatorul': max(urm, r['nr']) + 1})
+                self.seteaza_urmatorul(cr, max(urm, r['nr']) + 1)
             self.muta_la_publicare(ident, r)
         if schimbat:
             scrie_json(REGISTRU, reg)
@@ -434,10 +462,12 @@ class Banda:
         os.makedirs(dosar, exist_ok=True)
         shutil.move(rez['fisier'], os.path.join(dosar, 'clip.mp4'))
         nr = r.get('nr') if r['cid'].startswith('apel') else None
+        cr = creator_al(ident=r.get('creator')) if r.get('creator') else self.creator(r['folder'])
         scrie_json(os.path.join(dosar, 'info.json'), {
             'id': ident, 'stare': 'aprobat', 'aprobat_la': time.time(),
             'aprobat_de': 'automat (postare automată cerută de Lucian)' if automat else 'Lucian, cu butonul din Telegram',
-            'cont': self.c.get('cont_postare'), 'titlu': clip.get('titlu'), 'episod': nr, 'text': text_postare(clip, nr),
+            'creator': cr.get('id'), 'cont': cr.get('cont_postare') or self.c.get('cont_postare'),
+            'titlu': clip.get('titlu'), 'episod': nr, 'text': text_postare(clip, nr),
             'secunda_coperta': rez.get('secunda_coperta', 1.0), 'durata': rez.get('durata'),
             'fisier': os.path.join(dosar, 'clip.mp4')})
         for k in ('telegram', 'coperta'):
@@ -475,7 +505,7 @@ class Banda:
             elif info.get('stare') == 'anulat':          # „Nu-l posta” din Telegram (îl scrie sistem.py)
                 if ident in reg:
                     reg[ident]['stare'] = 'anulat'
-                self.elibereaza_numar(info.get('episod'))
+                self.elibereaza_numar(info.get('episod'), info.get('creator'))
                 shutil.rmtree(dosar, ignore_errors=True)
                 jurnal(f'clip {ident}: anulat din Telegram')
                 eveniment(f'🚫 anulat {nume}')

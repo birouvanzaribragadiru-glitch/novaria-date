@@ -12,11 +12,12 @@
 #
 # Protecția celor sunați: prenumele și orașul rămân; numele de familie, telefonul, adresa exactă și locul de muncă
 # primesc bip și ies din subtitrări. Fiecare dată semnalată de analiză trebuie regăsită în cuvintele transcrierii;
-# dacă una nu se regăsește sigur, apelul întreg se sare. Peste asta, orice șir lung de cifre e bipuit automat.
+# dacă una nu se regăsește sigur (sau analiza nu e sigură), clipul se face oricum, dar cu un avertisment, și decide
+# Lucian pe Telegram (alegerea lui din 30 nov.: „lasă-le toate, decid eu”). Orice șir lung de cifre e bipuit automat.
 import difflib, json, os, re, sys, time, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clipper_comun import citeste_json, durata, scrie_json  # noqa: E402
+from clipper_comun import citeste_json, creator_al, durata, scrie_json  # noqa: E402
 
 PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
 MOMENTE_MAX = 3
@@ -100,6 +101,16 @@ def chat_pe_minut(folder, sesiune, de_la=0.0, pana_la=1e12):
 
 
 # ------------------------------------------------------------------ cererea de analiză
+def despre_creator(s):
+    """Rândurile din capul cererii care îi spun analizei despre ce creator și ce format e vorba."""
+    p = creator_al(cont=s.get('cont'), ident=s.get('creator'))
+    linii = [f"Creator: {p.get('nume')} (id `{p.get('id')}`) · clipurile se postează pe @{p.get('cont_postare')} · "
+             f"ghidul SEO: `{p.get('seo')}`"]
+    if p.get('format'):
+        linii.append(f"Formatul lui: {p['format']}")
+    return linii + ['']
+
+
 def deja_live(folder):
     """(de unde începe analiza de după live, rândurile despre ce s-a tăiat deja în timpul live-ului, momente rămase)"""
     L = citeste_json(os.path.join(folder, 'live_stare.json'))
@@ -117,7 +128,7 @@ def pregateste(folder):
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
     tr = citeste_json(os.path.join(folder, 'transcriere.json'))
     de_la, facute, momente = deja_live(folder)
-    linii = [f'# Live @{s.get("cont")} — {timp(tr.get("durata", 0))} înregistrate', '']
+    linii = [f'# Live @{s.get("cont")} — {timp(tr.get("durata", 0))} înregistrate', ''] + despre_creator(s)
     if facute:
         linii += [f'În timpul live-ului s-au tăiat deja apelurile de mai jos. NU le mai pune în analiză. '
                   f'Transcrierea de aici începe la secunda {de_la:.0f}, de unde n-a mai fost analizată. '
@@ -224,7 +235,7 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
         clipuri.append({'fel': 'apel', 'nr': i, 'start': a['start'], 'end': a['end'], 'prenume': a.get('prenume', ''),
                         'oras': a.get('oras'), 'actiune': a.get('actiune', ''), 'titlu': a.get('titlu', ''),
                         'hook': hook, 'dezvaluire': a.get('dezvaluire'), 'replici': a.get('replici', []),
-                        'bipuri': sorted(bipuri), 'sari': sar, 'descriere': a.get('descriere', ''),
+                        'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar, 'descriere': a.get('descriere', ''),
                         'hashtaguri': a.get('hashtaguri', [])})
     for j, m in enumerate(an.get('momente', [])[:momente_max], nr_moment):
         if not (interval_ok(m.get('start'), durata) and interval_ok(m.get('end'), durata) and 8 <= m['end'] - m['start'] <= 90):
@@ -241,11 +252,11 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
         for c in clipuri:
             if c['fel'] == 'apel' and c['start'] <= m['start'] <= c['end']:
                 bipuri += [b for b in c['bipuri'] if b[1] >= m['start'] and b[0] <= m['end']]
-                if c['sari']:
-                    sar = sar or c['sari']
+                if c.get('avertisment'):
+                    sar = sar or c['avertisment']
         bipuri += [[round(x - 0.12, 2), round(y + 0.12, 2)] for x, y in siruri_de_cifre(lista, m['start'], m['end'])]
         clipuri.append({'fel': 'moment', 'nr': j, 'start': m['start'], 'end': m['end'], 'prenume': m.get('prenume', ''),
-                        'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': sar,
+                        'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar,
                         'descriere': m.get('descriere', ''), 'hashtaguri': m.get('hashtaguri', [])})
     return clipuri, probleme
 
@@ -326,7 +337,7 @@ def pregateste_live(folder, minim=CERERE_LIVE_MINIM):
         return None
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
     nr = L.get('runde', 0) + 1
-    linii = [f'# Live @{s.get("cont")} ÎN CURS — cererea {nr}', '',
+    linii = [f'# Live @{s.get("cont")} ÎN CURS — cererea {nr}', ''] + despre_creator(s) + [
              f'Live-ul încă merge. E transcris până la secunda {pana:.0f} ({timp(pana)}). Rândurile de mai jos încep la '
              f'secunda {de_la:.0f}, unde s-a terminat analiza de data trecută.',
              f'Pune în `apeluri` DOAR apelurile care s-au încheiat sigur înainte de secunda {pana:.0f} (după ele urmează vorbă cu '

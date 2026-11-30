@@ -53,7 +53,7 @@ T2 = tr((200.0, 'numărul meu e zero șapte doi doi trei patru cinci șase'), (2
 s = an.siruri_de_cifre(an.cuvinte(T2), 190, 240)
 verifica(len(s) == 1 and s[0][0] == 201.2, 'un număr de telefon spus pe cifre → bipuit automat; „45 de ani” rămâne')
 
-# 4. planul: bipuri unde trebuie, apelul nesigur se sare
+# 4. planul: bipuri unde trebuie; apelul nesigur NU se sare, vine cu avertisment și decide Lucian
 f = tempfile.mkdtemp()
 comun.scrie_json(os.path.join(f, 'transcriere.json'), tr((10.0, 'alo bună sunt Mioara'), (14.0, 'mă cheamă Dorel Popescu'),
                                                          (40.0, 'vrei să fii soția mea'), (300.0, 'alo cine e'), (320.0, 'eu sunt Vasile de la primăria Brăila')))
@@ -67,8 +67,8 @@ comun.scrie_json(os.path.join(f, 'analiza.json'), {'apeluri': [
 p, probleme = an.plan(f)
 c = {(x['fel'], x['nr']): x for x in p['clipuri']}
 verifica(c[('apel', 1)]['bipuri'] and not c[('apel', 1)]['sari'], 'Dorel: numele de familie primește bip, apelul merge mai departe')
-verifica(c[('apel', 2)]['sari'] and 'nu găsesc' in c[('apel', 2)]['sari'], 'Vasile: locul de muncă nu se regăsește exact → apelul se sare (nu riscăm)')
-verifica(c[('apel', 3)]['sari'] == 'pare minor', 'apel marcat nesigur de analiză → se sare, cu motivul')
+verifica(not c[('apel', 2)]['sari'] and 'nu găsesc' in c[('apel', 2)]['avertisment'], 'Vasile: locul de muncă nu se regăsește exact → clipul se face, cu avertisment')
+verifica(not c[('apel', 3)]['sari'] and c[('apel', 3)]['avertisment'] == 'pare minor', 'apel marcat nesigur de analiză → se face, cu motivul ca avertisment')
 verifica(c[('moment', 1)]['bipuri'] == [] or all(b[0] >= 38 for b in c[('moment', 1)]['bipuri']), 'momentul din apelul lui Dorel moștenește doar bipurile din intervalul lui')
 
 # 5. subtitrările: cuvintele bipuite și cifrele nu apar scrise
@@ -281,6 +281,14 @@ verifica(not os.path.exists(os.path.join(banda.PUBLICARE, IA)) and comun.citeste
 
 sar, err = [], []
 ok = ba.livreaza(fl, {'cont': 'x'}, gclip, 'apel01', {'eroare': 'ffmpeg: [in#0/flv @ 0x1] Packet mismatch -45077 [Parsed_concat_26] Input link in0:v0'}, sar, err)
+video.clear()
+cw = dict(gclip, avertisment='pare minor')
+cale_w = os.path.join(fl, 'clipuri', 'w.mp4'); open(cale_w, 'wb').write(b'x'); open(cale_w + '.t', 'wb').write(b'x')
+comun.scrie_json(os.path.join(fl, 'clipuri.json'), {'apel05': {'fisier': cale_w, 'telegram': cale_w + '.t', 'durata': 60, 'nr_episod': 30, 'clip': cw}})
+ba.livreaza(fl, {'cont': 'x'}, cw, 'apel05', comun.citeste_json(os.path.join(fl, 'clipuri.json'))['apel05'], [], [])
+verifica('⚠️ De verificat' in video[-1][0] and video[-1][1][0][0][1].startswith('clip:p:')
+         and not os.path.exists(os.path.join(banda.PUBLICARE, banda.id_clip(fl, 'apel05'))),
+         'clipul cu avertisment vine cu „De verificat” și Postează / Aruncă, chiar cu postare automată: nu pleacă singur')
 verifica(not ok and err and 'ffmpeg' not in err[0] and 'Parsed_concat' not in err[0] and 'nu s-a postat nimic' in err[0],
          'pe Telegram, o editare eșuată se explică pe înțeles, fără textul tehnic al lui ffmpeg')
 
@@ -304,5 +312,28 @@ with contextlib.redirect_stdout(buf):
 verifica("DE_POSTAT ['" in buf.getvalue() and 'NIMIC' not in buf.getvalue() and comun.citeste_json(os.path.join(DATE, 'sarcina.json')).get('verificat'),
          'sarcina Claude vede ce e de postat, iar panoul știe când a verificat ultima dată')
 verifica('📤 De postat: 2 (Ep. 5, Ep. 12)' in panou.text_panou() and '🤖 Claude a verificat' in panou.text_panou(), 'panoul arată coada de postare și pe Claude')
+
+# 16. mai mulți creatori: conturile tuturor se urmăresc, fiecare are seria lui de episoade și contul lui de postare
+verifica(comun.creatori()[0]['id'] == 'mioara', 'configurație veche, fără „creatori” → un singur profil, „mioara”')
+comun.scrie_json(os.path.join(ACASA, 'config.json'), {'creatori': [
+    {'id': 'mioara', 'nume': 'Mioara', 'conturi': ['@Cont_A'], 'cont_postare': 'fan_a', 'tiktok': {'platformAccountId': 'A1'}},
+    {'id': 'gelu', 'nume': 'Gelu', 'conturi': ['cont_b', 'cont_c'], 'cont_postare': 'fan_b', 'format': 'Gelu răspunde la provocări din chat.'}]})
+verifica(comun.cfg()['conturi'] == ['cont_a', 'cont_b', 'cont_c'] and comun.creator_al('cont_c')['id'] == 'gelu'
+         and comun.creator_al('necunoscut')['id'] == 'mioara', 'se urmăresc conturile tuturor creatorilor; fiecare cont știe al cui e')
+fg = os.path.join(comun.LIVE, '2026-12-02_20-00_cont_b'); os.makedirs(os.path.join(fg, 'clipuri'))
+comun.scrie_json(os.path.join(fg, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'cont_b', 'creat': time.time()})
+comun.scrie_json(banda.EPISOADE, {'urmatorul': 20})
+verifica(ba.numar_episod(folder=fg) == 1 and ba.numar_episod(folder=fl) == 20 and ba.numar_episod(folder=fg) == 2
+         and comun.citeste_json(banda.EPISOADE) == {'urmatorul': 21, 'pe_creator': {'gelu': 3}},
+         'fiecare creator are numerotarea lui (Gelu Ep. 1, 2; Mioara continuă de la 20)')
+cale_g = os.path.join(fg, 'clipuri', 'apel01.mp4'); open(cale_g, 'wb').write(b'x')
+comun.scrie_json(os.path.join(fg, 'clipuri.json'), {'apel01': {'fisier': cale_g, 'nr_episod': 1, 'durata': 90, 'clip': {'fel': 'apel', 'titlu': 'Gelu', 'hashtaguri': []}}})
+IG = banda.id_clip(fg, 'apel01')
+ba.muta_la_publicare(IG, {'folder': fg, 'cid': 'apel01', 'nr': 1, 'creator': 'gelu'})
+ig = comun.citeste_json(os.path.join(banda.PUBLICARE, IG, 'info.json'))
+verifica(ig['creator'] == 'gelu' and ig['cont'] == 'fan_b', 'clipul lui Gelu merge pe contul de fan al lui Gelu, nu pe al Mioarei')
+comun.scrie_json(os.path.join(fg, 'transcriere.json'), {'durata': 100, 'segmente': tr((5, 'salut chat'))['segmente']})
+verifica('Creator: Gelu' in open(an.pregateste(fg), encoding='utf-8').read() and 'provocări din chat' in open(os.path.join(fg, 'cerere_analiza.md'), encoding='utf-8').read(),
+         'cererea de analiză spune al cui e live-ul și ce format are')
 
 print(f'\n{reusite} verificări trecute')
