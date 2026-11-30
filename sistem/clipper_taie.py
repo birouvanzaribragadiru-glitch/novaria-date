@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+# Clipperul TikTok — felia 3: tăierea și editarea clipurilor din plan_taiere.json.
+#   • un clip pe apel, cu tot arcul; primele ~3 s sunt momentul tare (hook) cu titlul și numărul episodului
+#   • 1–3 clipuri scurte de moment
+#   • vertical 9:16 (1080×1920), pauzele moarte scoase, bip peste datele private (ies și din subtitrări)
+#   • subtitrări mari, cuvânt cu cuvânt (dacă sunt pornite în config), copertă JPG și o copie mică pentru Telegram
+# Rulează cu prioritate mică (taskpolicy -b + nice). Encodare hardware Apple (h264_videotoolbox), deci CPU puțin.
+# Folosire: clipper_taie.py <folder> [id_clip [nr_episod]]
+import json, os, re, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clipper_analiza import cuvinte, norm  # noqa: E402
+from clipper_comun import ACASA, FFMPEG, cfg, citeste_json, durata, jurnal, scrie_json  # noqa: E402
+
+L, H = 1080, 1920
+PAUZA_MAX = 1.4          # pauzele mai lungi de atât se scurtează la PAUZA_RAMASA
+PAUZA_RAMASA = 0.35
+LINISTE_DEZVALUIRE = 5   # în jurul dezvăluirii nu se taie nimic (reacția e vizuală)
+TELEGRAM_MB = 45         # botul primește clipuri de cel mult 50 MB
+FONT_TITLU = '/System/Library/Fonts/Supplemental/Arial Black.ttf'
+FONT_EMOJI = '/System/Library/Fonts/Apple Color Emoji.ttc'
+FONTURI = os.path.join(ACASA, 'fonturi')
+
+
+# ------------------------------------------------------------------ titlul (PNG transparent, peste primele secunde)
+def e_emoji(ch):
+    o = ord(ch)
+    return o >= 0x1F000 or 0x2600 <= o <= 0x27BF or o in (0xFE0F, 0x200D, 0x2B50, 0x2764)
+
+
+def bucati(text):
+    """Text -> [(fragment, e_emoji)]"""
+    rez = []
+    for ch in text:
+        em = e_emoji(ch)
+        if rez and rez[-1][1] == em:
+            rez[-1] = (rez[-1][0] + ch, em)
+        else:
+            rez.append((ch, em))
+    return rez
+
+
+def deseneaza_titlu(titlu, eticheta, cale):
+    from PIL import Image, ImageDraw, ImageFont
+    marime = 78
+    font = ImageFont.truetype(FONT_TITLU, marime)
+    try:
+        font_e = ImageFont.truetype(FONT_EMOJI, 160)
+    except OSError:
+        font_e = None
+    latime_max = L - 160
+
+    def lat(fragment, em):
+        if em:
+            return int(marime * 1.15) * len([c for c in fragment if ord(c) not in (0xFE0F, 0x200D)]) if font_e else 0
+        return font.getlength(fragment)
+
+    # rânduri (împărțire pe cuvinte; emoji-ul rămâne lipit de cuvântul dinainte)
+    cuvinte_titlu = []
+    for cuv in titlu.split():
+        if cuvinte_titlu and all(e_emoji(ch) for ch in cuv):
+            cuvinte_titlu[-1] += ' ' + cuv
+        else:
+            cuvinte_titlu.append(cuv)
+    randuri, rand = [], ''
+    for cuv in cuvinte_titlu:
+        test = (rand + ' ' + cuv).strip()
+        if sum(lat(f, e) for f, e in bucati(test)) <= latime_max:
+            rand = test
+        else:
+            randuri.append(rand)
+            rand = cuv
+    if rand:
+        randuri.append(rand)
+    inalt_rand = int(marime * 1.22)
+    pad = 34
+    lat_cutie = int(max(sum(lat(f, e) for f, e in bucati(r)) for r in randuri)) + 2 * pad
+    inalt_cutie = inalt_rand * len(randuri) + 2 * pad
+    img = Image.new('RGBA', (L, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    x0, y0 = (L - lat_cutie) // 2, 300
+    d.rounded_rectangle([x0, y0, x0 + lat_cutie, y0 + inalt_cutie], radius=30, fill=(255, 255, 255, 245))
+    if eticheta:
+        fe = ImageFont.truetype(FONT_TITLU, 44)
+        le = int(fe.getlength(eticheta)) + 44
+        d.rounded_rectangle([x0 + 20, y0 - 38, x0 + 20 + le, y0 + 30], radius=22, fill=(235, 30, 70, 255))
+        d.text((x0 + 42, y0 - 32), eticheta, font=fe, fill=(255, 255, 255, 255))
+    y = y0 + pad
+    for r in randuri:
+        x = (L - sum(lat(f, e) for f, e in bucati(r))) / 2
+        for f, em in bucati(r):
+            if em:
+                if not font_e:
+                    continue
+                for ch in [c for c in f if ord(c) not in (0xFE0F, 0x200D)]:
+                    e_img = Image.new('RGBA', (180, 180), (0, 0, 0, 0))
+                    ImageDraw.Draw(e_img).text((0, 0), ch, font=font_e, embedded_color=True)
+                    e_img = e_img.crop(e_img.getbbox() or (0, 0, 1, 1)).resize((int(marime * 1.05), int(marime * 1.05)))
+                    img.alpha_composite(e_img, (int(x + marime * 0.05), int(y + marime * 0.08)))
+                    x += marime * 1.15
+            else:
+                d.text((x, y), f, font=font, fill=(20, 20, 24, 255))
+                x += font.getlength(f)
+        y += inalt_rand
+    img.save(cale)
+
+
+# ------------------------------------------------------------------ ce păstrăm din sursă
+def intervale_pastrate(lista, start, end, protejat=()):
+    """Bucățile cu vorbă din [start, end], cu pauzele lungi scurtate; zonele protejate rămân întregi."""
+    cuv = [c for c in lista if start <= c['s'] and c['e'] <= end]
+    if not cuv:
+        return [[start, end]]
+    insule = [[max(start, cuv[0]['s'] - 0.25), cuv[0]['e'] + 0.3]]
+    for c in cuv[1:]:
+        if c['s'] - insule[-1][1] <= PAUZA_MAX:
+            insule[-1][1] = c['e'] + 0.3
+        else:
+            insule[-1][1] += PAUZA_RAMASA / 2
+            insule.append([c['s'] - 0.25 - PAUZA_RAMASA / 2, c['e'] + 0.3])
+    insule[-1][1] = min(end, insule[-1][1])
+    for a, b in protejat:                                 # zona dezvăluirii: nicio tăietură
+        insule.append([max(start, a), min(end, b)])
+    insule.sort()
+    unite = [insule[0][:]]
+    for a, b in insule[1:]:
+        if a <= unite[-1][1] + 0.05:
+            unite[-1][1] = max(unite[-1][1], b)
+        else:
+            unite.append([a, b])
+    return [[round(a, 3), round(b, 3)] for a, b in unite if b - a > 0.2]
+
+
+def la_iesire(segmente):
+    """Funcție: secunda din sursă -> secunda din clipul final (None dacă a fost tăiată)."""
+    def f(t):
+        acum = 0.0
+        for a, b in segmente:
+            if a <= t <= b:
+                return acum + (t - a)
+            acum += b - a
+        return None
+    return f
+
+
+# ------------------------------------------------------------------ subtitrări ASS, cuvânt cu cuvânt
+def ass_timp(t):
+    t = max(0.0, t)
+    return f'{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}'
+
+
+def scrie_subtitrari(lista, segmente, bipuri, cale):
+    conv = la_iesire(segmente)
+    lin = []
+    for c in lista:
+        if not any(a - 0.05 <= c['s'] and c['e'] <= b + 0.05 for a, b in segmente):
+            continue
+        s, e = conv(c['s']), conv(c['e'])
+        if s is None or e is None:
+            continue
+        w = c['w']
+        if any(x <= (c['s'] + c['e']) / 2 <= y for x, y in bipuri):
+            w = '[bip]'
+        elif re.sub(r'\D', '', w) and len(re.sub(r'\D', '', w)) >= 3:
+            w = '[bip]'                                    # orice cifre rămase nu apar în scris
+        lin.append({'w': w, 's': s, 'e': max(e, s + 0.12)})
+    # comasează [bip]-urile consecutive
+    curat = []
+    for c in lin:
+        if curat and c['w'] == '[bip]' and curat[-1]['w'] == '[bip]':
+            curat[-1]['e'] = c['e']
+        else:
+            curat.append(c)
+    # grupuri de cel mult 3 cuvinte / 20 de caractere, fără să treacă peste o pauză
+    grupuri, g = [], []
+    for c in curat:
+        if g and (len(g) >= 3 or len(' '.join(x['w'] for x in g + [c])) > 17 or c['s'] - g[-1]['e'] > 0.7
+                  or g[-1]['w'][-1:] in '.?!'):
+            grupuri.append(g)
+            g = []
+        g.append(c)
+    if g:
+        grupuri.append(g)
+    ev = []
+    for k, g in enumerate(grupuri):
+        urm = grupuri[k + 1][0]['s'] if k + 1 < len(grupuri) else 1e9
+        for i, c in enumerate(g):
+            fin = g[i + 1]['s'] if i + 1 < len(g) else min(c['e'] + 0.25, urm)   # niciodată două rânduri deodată
+            text = ' '.join((r'{\c&H00E5FF&}' + x['w'].replace('{', '(').replace('}', ')') + r'{\c&HFFFFFF&}')
+                            if j == i else x['w'].replace('{', '(').replace('}', ')') for j, x in enumerate(g))
+            ev.append(f'Dialogue: 0,{ass_timp(c["s"])},{ass_timp(fin)},Sub,,0,0,0,,{text}')
+    antet = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {L}
+PlayResY: {H}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Arial Black,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,8,3,2,80,150,540,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    open(cale, 'w', encoding='utf-8').write(antet + '\n'.join(ev) + '\n')
+
+
+# ------------------------------------------------------------------ randarea unui clip
+def expr_intre(intervale, decalaj):
+    return '+'.join(f'between(t,{a - decalaj:.3f},{b - decalaj:.3f})' for a, b in intervale) or '0'
+
+
+def randeaza(folder, clip, nr_episod=None, subtitrari=True):
+    brut = os.path.join(folder, 'brut.mp4')
+    lista = cuvinte(citeste_json(os.path.join(folder, 'transcriere.json')))
+    out_dir = os.path.join(folder, 'clipuri')
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(FONTURI, exist_ok=True)
+    if not os.path.exists(os.path.join(FONTURI, 'Arial Black.ttf')):
+        import shutil
+        shutil.copy(FONT_TITLU, FONTURI)
+    nume = f"{clip['fel']}{clip['nr']:02d}_{norm(clip.get('prenume') or 'moment').replace(' ', '-')[:20] or 'x'}"
+    protejat = []
+    if clip.get('dezvaluire'):
+        protejat.append([clip['dezvaluire'] - LINISTE_DEZVALUIRE, clip['dezvaluire'] + LINISTE_DEZVALUIRE])
+    principal = intervale_pastrate(lista, clip['start'], clip['end'], protejat)
+    hook = clip.get('hook')
+    if hook and not (hook[1] - hook[0] >= 1.2):
+        hook = None
+    if hook:
+        hook = [max(0, hook[0]), min(hook[1], hook[0] + 4.5)]
+    segmente = ([hook] if hook else []) + principal          # ordinea din clipul final
+    s0 = max(0.0, principal[0][0] - 1)                        # intrarea principală: doar arcul apelului
+    s1 = principal[-1][1] + 1
+    bipuri = [b for b in clip.get('bipuri', []) if b[1] >= min(s0, hook[0] if hook else s0) and b[0] <= max(s1, hook[1] if hook else s1)]
+    lung_hook = (hook[1] - hook[0]) if hook else 0.0
+    total = sum(b - a for a, b in segmente)
+
+    titlu_png = os.path.join(out_dir, nume + '_titlu.png')
+    eticheta = f'EP. {nr_episod}' if (clip['fel'] == 'apel' and nr_episod) else ('MOMENTUL' if clip['fel'] == 'moment' else '')
+    deseneaza_titlu(clip.get('titlu') or clip.get('prenume') or '', eticheta, titlu_png)
+    durata_titlu = max(2.8, lung_hook + 0.4) if hook else 2.8
+
+    ass = os.path.join(out_dir, nume + '.ass')
+    if subtitrari:
+        scrie_subtitrari(lista, segmente, bipuri, ass)
+
+    def sunet(intrare, decalaj, lung, eticheta):
+        """Sunetul unei intrări cu bipurile puse: originalul tăcut + un ton de 1 kHz în intervalele private
+        (enable se evaluează pe cadre audio, nu pe eșantioane, deci e ieftin)."""
+        bip = expr_intre(bipuri, decalaj)
+        return [f"[{intrare}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0:enable='{bip}'[o{eticheta}]",
+                f"sine=frequency=1000:sample_rate=48000:duration={lung + 1:.2f},volume=0.2,"
+                f"aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0:enable='not({bip})'[s{eticheta}]",
+                f'[o{eticheta}][s{eticheta}]amix=inputs=2:normalize=0:duration=first[b{eticheta}]']
+
+    # Intrarea 0 = arcul apelului; intrarea 1 = momentul tare, citit separat din același fișier
+    # (dacă l-am lua din intrarea 0, ffmpeg ar ține în memorie tot apelul până ajunge la el).
+    sel = expr_intre(principal, s0)
+    graf = [f"[0:v]fps=30,format=yuv420p,select='{sel}',setpts=N/(30*TB)[vm]"] + sunet(0, s0, s1 - s0, 'm') + \
+           [f"[bm]aselect='{sel}',asetpts=N/SR/TB[amn]"]
+    if hook:
+        graf += ['[1:v]fps=30,format=yuv420p,setpts=PTS-STARTPTS[vh]'] + sunet(1, hook[0], lung_hook, 'h') + \
+                ['[bh]asetpts=PTS-STARTPTS[ah]', '[vh][ah][vm][amn]concat=n=2:v=1:a=1[vc][ac]']
+    else:
+        graf += ['[vm]null[vc]', '[amn]anull[ac]']
+    fundal = f'[vc]scale={L}:{H}:force_original_aspect_ratio=increase,crop={L}:{H},setsar=1'
+    if subtitrari:
+        fundal += f",subtitles='{ass}':fontsdir='{FONTURI}'"
+    titlu_in = 2 if hook else 1
+    graf += [fundal + '[vs]',
+             # titlul: o singură imagine, decodată o dată și ținută pe ecran doar primele secunde
+             f"[vs][{titlu_in}:v]overlay=0:0:eof_action=repeat:enable='between(t,0,{durata_titlu:.2f})'[vout]",
+             '[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]']
+    graf_cale = os.path.join(out_dir, nume + '.graf')
+    open(graf_cale, 'w').write(';\n'.join(graf))
+
+    final = os.path.join(out_dir, nume + '.mp4')
+    intrari = ['-hwaccel', 'videotoolbox', '-ss', f'{s0:.3f}', '-to', f'{s1:.3f}', '-i', brut]
+    if hook:
+        intrari += ['-hwaccel', 'videotoolbox', '-ss', f'{hook[0]:.3f}', '-to', f'{hook[1]:.3f}', '-i', brut]
+    cmd = [FFMPEG, '-hide_banner', '-loglevel', 'error', '-y'] + intrari + [
+           '-i', titlu_png, '-/filter_complex', graf_cale, '-map', '[vout]', '-map', '[aout]',
+           '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', '8M', '-maxrate', '10M', '-profile:v', 'high',
+           '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError('ffmpeg: ' + r.stderr[-1500:])
+
+    lung = durata(final) or total
+    coperta = os.path.join(out_dir, nume + '_coperta.jpg')
+    subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-ss', '1.0', '-i', final, '-frames:v', '1',
+                    '-q:v', '3', coperta], capture_output=True)
+    previzualizare = os.path.join(out_dir, nume + '_telegram.mp4')
+    kbps = max(500, int(TELEGRAM_MB * 8000 / max(lung, 1)) - 100)
+    subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', final, '-vf', 'scale=720:1280',
+                    '-c:v', 'h264_videotoolbox', '-b:v', f'{min(kbps, 2500)}k', '-c:a', 'aac', '-b:a', '96k',
+                    '-movflags', '+faststart', previzualizare], capture_output=True)
+    for f in (graf_cale, titlu_png):
+        os.remove(f)
+    return {'fisier': final, 'telegram': previzualizare, 'coperta': coperta, 'durata': round(lung, 1),
+            'durata_sursa': round(clip['end'] - clip['start'], 1), 'bipuri': len(bipuri), 'nr_episod': nr_episod,
+            'secunda_coperta': 1.0}
+
+
+def main():
+    folder = sys.argv[1]
+    plan = citeste_json(os.path.join(folder, 'plan_taiere.json'))
+    # clipper_taie.py <folder> --de-la N      toate clipurile; episoadele primesc provizoriu numerele N, N+1, ...
+    # clipper_taie.py <folder> <id_clip> <nr> doar un clip, cu numărul final (după aprobare)
+    doar, nr, urmatorul = None, None, citeste_json(os.path.join(ACASA, 'episoade.json')).get('urmatorul', 1)
+    if len(sys.argv) > 3 and sys.argv[2] == '--de-la':
+        urmatorul = int(sys.argv[3])
+    elif len(sys.argv) > 2:
+        doar = sys.argv[2]
+        nr = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else None
+    rez_cale = os.path.join(folder, 'clipuri.json')
+    rez = citeste_json(rez_cale)
+    for clip in plan.get('clipuri', []):
+        cid = f"{clip['fel']}{clip['nr']:02d}"
+        if doar and cid != doar:
+            continue
+        if clip.get('sari'):
+            rez[cid] = {'sarit': clip['sari'], 'clip': clip}
+            continue
+        episod = nr if (doar and nr) else (urmatorul if clip['fel'] == 'apel' else None)
+        try:
+            r = randeaza(folder, clip, episod, cfg().get('subtitrari', True))
+            rez[cid] = dict(r, clip=clip)
+            if clip['fel'] == 'apel' and not doar:
+                urmatorul += 1
+        except Exception as e:
+            rez[cid] = {'eroare': str(e)[-800:], 'clip': clip}
+            jurnal(f'tăierea {cid} din {folder} a dat eroare: {str(e)[-300:]}')
+        scrie_json(rez_cale, rez)
+    print(json.dumps({k: {x: v.get(x) for x in ('fisier', 'durata', 'bipuri', 'sarit', 'eroare')} for k, v in rez.items()},
+                     ensure_ascii=False, indent=1))
+
+
+if __name__ == '__main__':
+    main()

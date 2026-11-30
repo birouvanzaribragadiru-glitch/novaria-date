@@ -19,7 +19,8 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.4'
+VERSIUNE = '1.5'
+CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
 
@@ -305,16 +306,73 @@ def actualizeaza_si_reporneste():
         os._exit(0)                                       # launchd îl pornește din nou, prin porneste.py, cu versiunea nouă
 
 
+# ------------------------------------------------------------------ Clipperul TikTok: butoanele și /clipper
+# Clipperul (clipper.py, job separat) trimite clipurile cu butoanele Postează / Aruncă. Botul are un singur cititor
+# (agentul ăsta), așa că apăsarea se primește aici și se scrie ca fișier în ~/Movies/ClipperTikTok/decizii/<id>.json.
+ID_CLIP = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
+ETAPE = {'pauza': 'live-ul a căzut, aștept o eventuală reluare', 'inregistrat': 'aștept transcrierea',
+         'transcriere': 'se transcrie', 'asteapta_analiza': 'aștept analiza (sarcina Claude, o dată pe oră)',
+         'analizat': 'se taie clipurile', 'taiere': 'se taie clipurile', 'trimis': 'clipurile așteaptă decizia ta',
+         'eroare': 'a dat eroare (vezi jurnalul)', 'gata': 'gata'}
+
+
+def decizie_clip(cb):
+    """Un buton apăsat sub un clip. Întoarce 'posteaza' / 'arunca' sau None (buton străin sau deja folosit)."""
+    m = cb.get('message') or {}
+    if str((m.get('chat') or {}).get('id')) != str(CFG.get('telegram_chat_id')):
+        return None                                       # doar Lucian decide
+    parti = (cb.get('data') or '').split(':')
+    if len(parti) != 3 or parti[0] != 'clip' or parti[1] not in ('p', 'a') or not ID_CLIP.match(parti[2]):
+        telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', '')})
+        return None
+    decizie = 'posteaza' if parti[1] == 'p' else 'arunca'
+    dosar = os.path.join(CLIPPER, 'decizii')
+    os.makedirs(dosar, exist_ok=True)
+    tmp = os.path.join(dosar, parti[2] + '.tmp')
+    json.dump({'decizie': decizie, 'la': time.time(), 'mesaj_id': m.get('message_id')}, open(tmp, 'w', encoding='utf-8'))
+    os.replace(tmp, os.path.join(dosar, parti[2] + '.json'))
+    eticheta = '✅ Aprobat: se postează' if decizie == 'posteaza' else '🗑 Aruncat'
+    telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': eticheta})
+    telegram('editMessageReplyMarkup', {'chat_id': CFG.get('telegram_chat_id', ''), 'message_id': m.get('message_id', ''),
+                                        'reply_markup': json.dumps({'inline_keyboard': [[{'text': eticheta, 'callback_data': 'clip:x:' + parti[2]}]]}, ensure_ascii=False)})
+    jurnal(f'clip {parti[2]}: {decizie}')
+    return decizie
+
+
+def rezumat_clipper():
+    try:
+        st = json.load(open(os.path.join(CLIPPER, 'stare_clipper.json'), encoding='utf-8'))
+    except (OSError, ValueError):
+        return 'Clipperul TikTok nu rulează pe Mac mini (nu-i găsesc starea).'
+    inreg = st.get('inregistrari') or {}
+    linii = [f"🎬 Clipper TikTok v{st.get('versiune', '?')} — verificat la {ora(st.get('actualizat'))}, {st.get('gb_liberi', '?')} GB liberi"]
+    for c, r in sorted(inreg.items()):
+        linii.append(f"🔴 înregistrez @{c} din {ora(r.get('de_la'))} ({r.get('gb', 0)} GB până acum)")
+    for c, v in sorted((st.get('conturi') or {}).items()):
+        if c not in inreg:
+            linii.append(f"⚠️ @{c}: {str(v['eroare'])[:90]}" if v.get('eroare') else f"⚪️ @{c}: offline")
+    ses = [x for x in st.get('sesiuni', []) if x.get('etapa') not in ('inregistrare', 'gata')]
+    if ses:
+        linii += ['', 'În lucru:'] + [f"• {x.get('folder')}: {ETAPE.get(x.get('etapa'), x.get('etapa'))}" for x in ses]
+    return '\n'.join(linii)
+
+
 # ------------------------------------------------------------------ Telegram: /stare de oriunde
 def asculta():
     deplasare = 0
     while True:
-        r = telegram('getUpdates', {'timeout': 25, 'offset': deplasare, 'allowed_updates': '["message"]'}, timeout=35)
+        r = telegram('getUpdates', {'timeout': 25, 'offset': deplasare, 'allowed_updates': '["message","callback_query"]'}, timeout=35)
         if not r or not r.get('ok'):
             time.sleep(20)
             continue
         for u in r.get('result', []):
             deplasare = u['update_id'] + 1
+            if u.get('callback_query'):
+                try:
+                    decizie_clip(u['callback_query'])
+                except Exception as e:                    # un buton stricat nu oprește ascultarea
+                    jurnal(f'butonul clipului a dat eroare: {e}')
+                continue
             m = u.get('message') or {}
             if str((m.get('chat') or {}).get('id')) != str(CFG.get('telegram_chat_id')):
                 continue                                  # răspunde doar lui Lucian
@@ -330,10 +388,12 @@ def asculta():
                 trimite(f'Sistemul AI v{VERSIUNE}. Caut actualizări…', sunet=False)
                 actualizeaza_si_reporneste()
                 trimite('Nu e nimic nou.', sunet=False)
+            elif text.startswith('/clipper'):
+                trimite(rezumat_clipper(), sunet=False)
             elif text.startswith('/test'):
                 trimite('🔔 Test: așa arată o alarmă. Dacă ai auzit-o, alarmele merg.')
             elif text.startswith('/'):
-                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/test — trimite o alarmă de probă', sunet=False)
+                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/test — trimite o alarmă de probă', sunet=False)
 
 
 # ------------------------------------------------------------------ panoul (rețeaua locală, doar citire)

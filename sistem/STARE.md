@@ -1,31 +1,20 @@
-# Stare — 28 nov. 2026
+# Stare — 30 nov. 2026
 
-**Faza:** v1.3 instalată pe Mac mini pe 28 nov. (ultima instalare de mână): panou, alarme, raportul de la 07:30, actualizare automată. Felia 3 (ziarul zilei) e în sarcina programată Claude. v1.4 (doar textul raportului de pe Telegram, care anunță ziarul) e publicată ca primă actualizare automată reală: Lucian trebuie să primească „⬆️ s-a actualizat singur: v1.3 → v1.4” în cel mult o oră. Dacă nu vine, e de verificat actualizarea.
+**Faza:** Sistemul AI v1.5 instalat pe Mac mini (30 nov.), cu Clipperul TikTok pornit permanent. Banda anunțului Novaria e în skill-ul `banda-anunt` (vezi PLAN.md).
 
-**Versiunea 1.3 (de instalat o dată):**
-- **Actualizare automată.** O dată pe oră, și la cerere cu /versiune, agentul citește `versiune.json` din depozitul public novaria-date, folderul `sistem/`. Ia doar fișierele din listă, fiecare verificat cu SHA-256, iar codul trebuie să compileze. Nu se poate înlocui așa nici `config.json`, nici lansatorul. Agentul se repornește și anunță pe Telegram „⬆️ s-a actualizat singur” și ce e nou.
-- **Lansatorul `porneste.py`** (launchd îl pornește pe el, nu se actualizează singur). Dacă o versiune nouă cade de 3 ori la pornire, pune la loc fișierele vechi (`*.vechi`) și anunță. Versiunea respinsă nu mai e încercată.
-- **Raportul de la 07:30** pe Telegram, fără sunet: starea de acum, plus ce s-a stricat și ce și-a revenit de la raportul trecut, cu ora. Comanda /raport îl dă oricând. Primul raport vine a doua zi după instalare.
-- **Sarcina programată Claude** „Sistemul AI: raportul de dimineață”: zilnic la 06:59, notificare push, aprobare automată. Citește chaturile din ultimele 24 de ore și scrie ce s-a lucrat ieri, ce a rămas deschis și 3 idei. Fără e-mailuri. Prima rulare e pe 29 nov.
-
-**Verificat:**
-- 42 de teste de comportament trec (`teste/test_sistem.py`), cu macOS și Telegram simulate și un server local în locul GitHub-ului.
-- Actualizarea a fost testată pe toate cazurile: fișier corupt, cod cu greșeli, nume nepermise, lansatorul neatins, versiune bună instalată cu copie `.vechi`. Am testat și revenirea cu procese reale: versiunea stricată cade de 3 ori, iar a patra oară pornește cea veche.
-- Instalarea a fost rulată cap-coadă într-un „home” fals.
-
-**Bug reparat în v1.1:** chat ID-ul fusese salvat greșit (numele botului în loc de număr), așa că Telegram refuza mesajele fără să se vadă. Acum instalarea așteaptă /start, acceptă doar un ID numeric, trimite o probă și se oprește dacă proba nu ajunge. Panoul arată când alarmele nu ajung.
-
-**Feliile 4–9 (28 nov.):** felia 4 a fost sărită la cererea lui Lucian. Feliile 5–9 sunt în skill-ul `banda-anunt`, propus lui Lucian pentru salvare.
+**Clipperul TikTok (nou, 30 nov.):**
+- **Pândă + înregistrare:** merge permanent (`ro.lucian.clipper`); verifică la 90 s cele 4 conturi ale creatorului. Testat pe un live real: 2 min înregistrate, fluxul curat 720p, remux MP4, oprire curată, chatul salvat separat.
+- **Transcriere:** Whisper turbo pe MLX, prioritate de fundal: 7 min de audio în ~1 min, vârf de memorie 2,6 GB.
+- **Tăiere:** testată pe mostre reale: un apel de 7 min → 5:48 (pauze scoase), randat în ~2 min, cu hook, titlu + „EP. 1”, subtitrări, bip verificat (77% din sunet e tonul de 1 kHz în interval) și `[bip]` în subtitrări.
+- **Telegram:** sistem.py v1.5 primește butoanele Postează / Aruncă și răspunde la `/clipper`. 48 de teste trec (`test_sistem.py`), plus 21 pentru clipper (`test_clipper.py`).
 
 **Ce așteaptă după Lucian:**
-1. să confirme că a primit „⬆️ v1.3 → v1.4”;
-2. să salveze skill-ul `banda-anunt` din cardul din chat;
-3. să lege în vidIQ Instagram-ul, Pagina de Facebook și TikTok-ul Novaria, plus canalul de YouTube pe care merg reel-urile (acum e legat doar Ghidul Stoic);
-4. prima rulare a benzii pe o proprietate reală, pe MacBook, cu Lightroom și DaVinci deschise.
-
-**Următorul pas:** 29 nov.: verificăm raportul Claude (06:59, cu ziarul) și pe cel de pe Telegram (07:30); apoi prima bandă pe o proprietate.
+1. Sarcina programată Claude pentru analiză (și, dacă vrea, postare) n-a putut fi creată din chat: cere permisiunea lui.
+2. Contul TikTok @mioarashowfp de legat în vidIQ (autentificare) + setările TikTok (public, comentarii, muzică).
+3. Publicarea v1.5 în acest depozit: Mac mini-ul nu are acces de scriere la GitHub (autentificare o dată sau push de pe MacBook).
+4. Poza de profil, numele și bio pentru @mioarashowfp: gata în `~/Movies/ClipperTikTok/profil/`, de pus din aplicația TikTok.
 
 **Probleme deschise:**
-- Panoul se vede doar în rețeaua locală; de oriunde merge /stare în Telegram.
-- Dacă Mac mini-ul se oprește de tot (curent, internet), nu poate trimite alarmă. Veghea serverului Novaria anunță oricum când colectorul tace.
-- O versiune care pornește bine, dar cade mai târziu, nu e prinsă de lansator. Lucian ar observa lipsa raportului de la 07:30.
+- În apelurile video, fața bărbatului poate apărea în live; sistemul bipuiește datele, dar nu blurează fețe.
+- Panoul se vede doar în rețeaua locală; de oriunde merge /stare și /clipper în Telegram.
+- Dacă Mac mini-ul se oprește de tot (curent, internet), nu poate trimite alarmă.

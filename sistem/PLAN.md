@@ -15,3 +15,13 @@ Fiecare felie merge cap-coadă și se verifică singură. Se lucrează doar pe c
 | 7 | Reel | Pe tăietura lui Lucian din DaVinci: `virtual-staging` → aprobarea 2 → exporturile (YouTube 4K + Meta/TikTok 1080p 20 Mbps) | 5 | ✓ în `banda-anunt` |
 | 8 | Tur 360 | `egalizare-lumina` pe panorame → urcat împreună cu anunțul | 5 | ✓ în `banda-anunt` |
 | 9 | Publicare | `anunt-novaria` (novaria.ro + Storia, aprobarea 3) → `descrieri-reel-novaria` → vidIQ: o ciornă pentru IG, FB, TikTok, YouTube → aprobarea 4 → publicare | 6, 7, 8 | ✓ în `banda-anunt`; de legat conturile în vidIQ |
+
+## Clipperul TikTok (30 nov. 2026)
+
+| # | Felia | Ce face | Stare |
+|---|---|---|---|
+| C1 | Pândă + înregistrare | La 90 s verifică cele 4 conturi ale creatorului; înregistrează fluxul curat (remux MP4, fără re-encodare) + chatul ca date; lipește bucățile dacă live-ul cade și revine; disc: sub 30 GB nu pornește, alertă | ✓ testat pe un live real (30 nov.); rulează permanent |
+| C2 | Transcriere + apeluri | Whisper large-v3-turbo pe MLX, prioritate de fundal, plafon de memorie 2,5 GB (~7× mai repede decât durata); cererea de analiză; sarcina Claude împarte pe apeluri | ✓ transcriere testată; sarcina Claude de creat (cere permisiunea lui Lucian) |
+| C3 | Tăiere + editare | Clip pe apel cu hook + titlu + nr. episod, 1–3 momente; 9:16, pauze scoase, subtitrări cuvânt cu cuvânt, bip pe datele private (și [bip] în subtitrări), copertă, copie pentru Telegram | ✓ testat pe mostre reale |
+| C4 | Telegram | Clipurile cu Postează / Aruncă pe botul sistemului; decizia prin sistem.py v1.5; renumerotare la aprobare | ✓ testat (simulat); de văzut pe telefon |
+| C5 | Postare | Coada `de_publicat/`; vidIQ pe @mioarashowfp | de legat contul în vidIQ + setările TikTok + modul de postare (decide Lucian) |

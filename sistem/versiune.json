@@ -1,10 +1,46 @@
 {
- "versiune": "1.4",
- "noutati": "Raportul de la 07:30 anunță acum și ziarul zilei din mesajul Claude. (Prima actualizare automată.)",
+ "versiune": "1.5",
+ "noutati": "Clipperul TikTok: pândă și înregistrare live, transcriere, clipuri pe Telegram cu Postează / Aruncă; comanda /clipper.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "6c297f8a0daba3c833a0f4618ba4bc5ea9b8e76735ffcb7186cca89ef8685cbb"
+   "sha256": "ba31759c437f0d53389b45e6c586595c7d47dcf9b81fcd7ed54ca65fe39c3ed1"
+  },
+  {
+   "nume": "clipper.py",
+   "sha256": "56f6ba74272c4931315a86317559895c434b969d3a4e9e59863c8da3d478e753"
+  },
+  {
+   "nume": "clipper_comun.py",
+   "sha256": "352bef218984e6b9ec08772b2e9b3a53544779c221fce62204af96c6e61ddf76"
+  },
+  {
+   "nume": "clipper_inregistreaza.py",
+   "sha256": "d38871d5ed4bbad6ae68a7c28dd9e0af438cb2dd276edbd46862f32fbf0ed534"
+  },
+  {
+   "nume": "clipper_chat.py",
+   "sha256": "4a5b98f09bde280d9e48c7340854c0fc47724f8f885b73ebad00b5abf28addd3"
+  },
+  {
+   "nume": "clipper_transcrie.py",
+   "sha256": "dd2eeb2c72d61ef0c165fc64c545021cc513e2e7c31040b3f9b8103499282cee"
+  },
+  {
+   "nume": "clipper_analiza.py",
+   "sha256": "49cbfca91ae4486c77f4d812a77cfd19d0fb484450121bf635fcb9435b19550c"
+  },
+  {
+   "nume": "clipper_taie.py",
+   "sha256": "842d2b1dc956d844fc1ff0f6eeb880fee6cbce43b02bc83010c70033095728fc"
+  },
+  {
+   "nume": "clipper_banda.py",
+   "sha256": "5beb3f6e8f24fa745cb0d598b74ae595cb4d1bf22b4c5f1cf0b3b7b29ce542bd"
+  },
+  {
+   "nume": "clipper_sarcina.md",
+   "sha256": "d5fc347cd59849f632727435c9ddbf32b90923053b42d07cb11cdc864543586d"
   }
  ]
 }

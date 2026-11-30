@@ -6,6 +6,7 @@ AICI = os.path.dirname(os.path.abspath(__file__))
 COD = os.path.join(AICI, '..', 'sistem.py')
 FAKE = tempfile.mkdtemp()
 ACASA = tempfile.mkdtemp()
+CLIP = tempfile.mkdtemp()                                    # datele Clipperului TikTok (în loc de ~/Movies/ClipperTikTok)
 os.environ['FAKE'] = FAKE
 os.environ['SISTEM_ACASA'] = ACASA
 os.environ['PATH'] = os.path.join(AICI, 'bin') + ':' + os.environ['PATH']
@@ -21,7 +22,7 @@ def seteaza(**schimbari):
 seteaza()
 open(os.path.join(FAKE, 'boot.txt'), 'w').write('1764140000')
 open(os.path.join(FAKE, 'procese.txt'), 'w').write('Google Chrome\n')
-json.dump({'telegram_token': 'x', 'telegram_chat_id': '42', 'port': 18790, 'adresa': '127.0.0.1', 'prag_disc_gb': 1, 'liniste': [23, 7],
+json.dump({'telegram_token': 'x', 'telegram_chat_id': '42', 'port': 18790, 'clipper_date': CLIP, 'adresa': '127.0.0.1', 'prag_disc_gb': 1, 'liniste': [23, 7],
            'verificari': [
                {'id': 'cr', 'nume': 'CryptoRadar', 'fel': 'launchd', 'eticheta': 'ro.lucian.cryptoradar', 'permanent': True},
                {'id': 'st', 'nume': 'Novaria Studio', 'fel': 'launchd', 'eticheta': 'ro.novaria.studio', 'permanent': True},
@@ -114,6 +115,38 @@ s.telegram = tg_fals
 txt = [c for m, c in trimise if m == 'sendMessage']
 verifica(len(txt) == 1 and txt[0]['chat_id'] == '42' and txt[0]['text'].startswith('✅ Totul merge') and 'CryptoRadar' in txt[0]['text'],
          '/stare → rezumat doar pentru chatul lui Lucian, străinii sunt ignorați')
+# 13b. Clipperul TikTok: butoanele Postează / Aruncă și /clipper
+def asculta_cu(actualizari):
+    global raspunsuri
+    raspunsuri = iter([{'ok': True, 'result': actualizari}])
+    trimise.clear(); s.telegram = tg_ascultare
+    try: s.asculta()
+    except SystemExit: pass
+    s.telegram = tg_fals
+def cb(uid, chat, data, mid=77): return {'update_id': uid, 'callback_query': {'id': f'q{uid}', 'data': data, 'message': {'message_id': mid, 'chat': {'id': chat}}}}
+dec = os.path.join(CLIP, 'decizii')
+asculta_cu([cb(10, 999, 'clip:p:ep01abc')])
+verifica(not os.path.exists(os.path.join(dec, 'ep01abc.json')) and not trimise, 'buton apăsat din alt chat → ignorat, nicio decizie')
+asculta_cu([cb(11, 42, 'clip:p:ep01abc'), cb(12, 42, 'clip:a:mom02xyz', 78)])
+d1, d2 = json.load(open(os.path.join(dec, 'ep01abc.json'))), json.load(open(os.path.join(dec, 'mom02xyz.json')))
+verifica(d1['decizie'] == 'posteaza' and d1['mesaj_id'] == 77 and d2['decizie'] == 'arunca', 'Postează / Aruncă → decizia scrisă pentru clipper, cu mesajul')
+ed = [c for m, c in trimise if m == 'editMessageReplyMarkup']
+verifica(len(ed) == 2 and '✅ Aprobat' in ed[0]['reply_markup'] and '🗑 Aruncat' in ed[1]['reply_markup']
+         and any(m == 'answerCallbackQuery' and c.get('text') == '✅ Aprobat: se postează' for m, c in trimise),
+         'după apăsare, butoanele se înlocuiesc cu „✅ Aprobat” / „🗑 Aruncat” și Telegram confirmă')
+asculta_cu([cb(13, 42, 'clip:p:../../config'), cb(14, 42, 'clip:x:ep01abc')])
+verifica(sorted(os.listdir(dec)) == ['ep01abc.json', 'mom02xyz.json'] and not [1 for m, c in trimise if m == 'editMessageReplyMarkup'],
+         'id ciudat sau buton deja folosit → nicio decizie nouă, niciun fișier în afara folderului')
+asculta_cu([{'update_id': 15, 'message': {'chat': {'id': 42}, 'text': '/clipper'}}])
+verifica('nu rulează' in mesaje()[-1], '/clipper fără clipper pornit → spune clar că nu rulează')
+json.dump({'versiune': '0.1', 'actualizat': T0, 'gb_liberi': 95.2, 'inregistrari': {'cont_a': {'de_la': T0, 'gb': 1.2}},
+           'conturi': {'cont_a': {'live': True}, 'cont_b': {'live': False, 'eroare': None}, 'cont_c': {'eroare': 'TikRec indisponibil'}},
+           'sesiuni': [{'folder': '2026-11-30_21-00_cont_a', 'etapa': 'inregistrare'}, {'folder': '2026-11-29_22-10_cont_b', 'etapa': 'trimis'}]},
+          open(os.path.join(CLIP, 'stare_clipper.json'), 'w'))
+asculta_cu([{'update_id': 16, 'message': {'chat': {'id': 42}, 'text': '/clipper'}}])
+t = mesaje()[-1]
+verifica('🔴 înregistrez @cont_a' in t and '⚪️ @cont_b: offline' in t and '⚠️ @cont_c: TikRec' in t and 'așteaptă decizia ta' in t and '95.2 GB' in t,
+         '/clipper → ce înregistrează acum, conturile offline/cu eroare și ce așteaptă decizia')
 # 14. panoul
 threading.Thread(target=lambda: s.ThreadingHTTPServer(('127.0.0.1', 18790), s.Panou).serve_forever(), daemon=True).start(); time.sleep(0.3)
 seteaza(**{'ro.lucian.cryptoradar': {'exit': 1}}); s.tura(T0 + 11 * 3600)

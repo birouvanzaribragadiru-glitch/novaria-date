@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+# Clipperul TikTok — piese comune: căi, setări, jurnal, Telegram, disc, ffmpeg, starea sesiunilor.
+# Codul stă în ~/SistemAI (se actualizează singur cu Sistemul AI); tot ce e local și privat stă în afara depozitului:
+#   ~/ClipperTikTok/            mediul Python, ffmpeg, recorderul open-source, config.json (conturile urmărite), jurnalul
+#   ~/Movies/ClipperTikTok/     înregistrările și clipurile (se șterg singure)
+# Tokenul botului se citește din ~/SistemAI/config.json; nu se copiază nicăieri.
+import json, os, re, shutil, subprocess, time
+from datetime import datetime
+
+SISTEM = os.path.expanduser(os.environ.get('SISTEM_ACASA', '~/SistemAI'))
+ACASA = os.path.expanduser(os.environ.get('CLIPPER_ACASA', '~/ClipperTikTok'))
+DATE = os.path.expanduser(os.environ.get('CLIPPER_DATE', '~/Movies/ClipperTikTok'))
+LIVE = os.path.join(DATE, 'live')                   # un folder pe live: <data>_<cont>/
+DECIZII = os.path.join(DATE, 'decizii')             # butoanele din Telegram (le scrie sistem.py)
+JURNAL = os.path.join(ACASA, 'clipper.log')
+STARE = os.path.join(DATE, 'stare_clipper.json')    # o citește și sistem.py pentru /clipper
+FFMPEG = os.path.join(ACASA, 'bin', 'ffmpeg')
+PYTHON = os.path.join(ACASA, 'env', 'bin', 'python')
+RECORDER = os.path.join(ACASA, 'vendor', 'tiktok-live-recorder', 'src')
+
+IMPLICIT = {
+    'conturi': [],                 # conturile creatorului, fără @
+    'interval_secunde': 90,        # cât de des verifică dacă a intrat live
+    'prag_disc_gb': 30,            # sub atât nu pornește înregistrări noi și trimite alertă
+    'prag_oprire_gb': 12,          # sub atât oprește înregistrarea în curs (ca să nu sufoce celelalte sisteme)
+    'pastrare_zile': 3,            # înregistrarea brută se șterge cel târziu după atâtea zile
+    'pauza_reluare_minute': 10,    # dacă live-ul cade și revine în atâtea minute, e aceeași sesiune
+    'durata_minima_minute': 3,     # live-urile mai scurte se aruncă
+    'subtitrari': True,
+}
+
+
+def cfg():
+    c = dict(IMPLICIT)
+    try:
+        c.update(json.load(open(os.path.join(ACASA, 'config.json'), encoding='utf-8')))
+    except (OSError, ValueError):
+        pass
+    c['conturi'] = [x.strip().lstrip('@').lower() for x in c.get('conturi', []) if x.strip()]
+    return c
+
+
+def cfg_sistem():
+    try:
+        return json.load(open(os.path.join(SISTEM, 'config.json'), encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def jurnal(mesaj, cale=None):
+    cale = cale or JURNAL
+    try:
+        os.makedirs(os.path.dirname(cale), exist_ok=True)
+        if os.path.exists(cale) and os.path.getsize(cale) > 2_000_000:
+            os.replace(cale, cale + '.1')
+        with open(cale, 'a', encoding='utf-8') as f:
+            f.write(f'{datetime.now():%Y-%m-%d %H:%M:%S} {mesaj}\n')
+    except OSError:
+        pass
+
+
+def citeste_json(cale, implicit=None):
+    try:
+        return json.load(open(cale, encoding='utf-8'))
+    except (OSError, ValueError):
+        return {} if implicit is None else implicit
+
+
+def scrie_json(cale, date):
+    cale = os.path.abspath(cale)
+    os.makedirs(os.path.dirname(cale), exist_ok=True)
+    tmp = cale + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(date, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, cale)
+
+
+# ------------------------------------------------------------------ disc
+def gb_liberi(cale=None):
+    cale = cale or DATE
+    while not os.path.exists(cale):
+        cale = os.path.dirname(cale)
+    return shutil.disk_usage(cale).free / 1e9
+
+
+# ------------------------------------------------------------------ Telegram (curl: tokenul nu apare în lista de procese)
+def _curl_telegram(metoda, campuri, fisiere=None, timeout=60):
+    c = cfg_sistem()
+    token, chat = c.get('telegram_token'), c.get('telegram_chat_id')
+    if not token or not chat:
+        return None
+    args = ['/usr/bin/curl', '-s', '-m', str(timeout), '-K', '-']
+    campuri = dict(campuri)
+    campuri.setdefault('chat_id', chat)
+    for k, v in campuri.items():
+        args += ['--form-string', f'{k}={v}'] if fisiere else ['--data-urlencode', f'{k}={v}']
+    for k, cale in (fisiere or {}).items():
+        args += ['-F', f'{k}=@{cale}']
+    try:
+        r = subprocess.run(args, input=f'url = "https://api.telegram.org/bot{token}/{metoda}"\n',
+                           capture_output=True, text=True, timeout=timeout + 10)
+        return json.loads(r.stdout) if r.returncode == 0 and r.stdout else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+
+
+def liniste():
+    a, b = cfg_sistem().get('liniste', [23, 7])
+    h = datetime.now().hour
+    return h >= a or h < b
+
+
+def trimite(text, sunet=False, butoane=None):
+    """Mesaj pe botul Sistemului AI. butoane: [[(text, callback_data), ...], ...]"""
+    campuri = {'text': text, 'disable_notification': 'false' if (sunet and not liniste()) else 'true'}
+    if butoane:
+        campuri['reply_markup'] = json.dumps({'inline_keyboard': [[{'text': t, 'callback_data': d} for t, d in rand] for rand in butoane]})
+    r = _curl_telegram('sendMessage', campuri)
+    if not (r and r.get('ok')):
+        jurnal('Telegram n-a primit mesajul: ' + text.splitlines()[0] + ' — ' + str((r or {}).get('description', 'fără răspuns')))
+        return None
+    return r['result']
+
+
+def trimite_video(cale, text, butoane=None, coperta=None, sunet=True):
+    campuri = {'caption': text[:1024], 'supports_streaming': 'true',
+               'disable_notification': 'false' if (sunet and not liniste()) else 'true'}
+    if butoane:
+        campuri['reply_markup'] = json.dumps({'inline_keyboard': [[{'text': t, 'callback_data': d} for t, d in rand] for rand in butoane]})
+    fis = {'video': cale}
+    if coperta:
+        fis['thumbnail'] = coperta
+    r = _curl_telegram('sendVideo', campuri, fis, timeout=600)
+    if not (r and r.get('ok')):
+        jurnal(f'Telegram n-a primit clipul {os.path.basename(cale)} — ' + str((r or {}).get('description', 'fără răspuns')))
+        return None
+    return r['result']
+
+
+# ------------------------------------------------------------------ ffmpeg
+def durata(cale):
+    """Durata în secunde a unui fișier video (din antetul citit de ffmpeg), sau None."""
+    try:
+        r = subprocess.run([FFMPEG, '-hide_banner', '-i', cale], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r'Duration: (\d+):(\d+):(\d+(?:\.\d+)?)', r.stderr)
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else None
+
+
+def info_video(cale):
+    """(lățime, înălțime, fps) din primul flux video, sau None."""
+    try:
+        r = subprocess.run([FFMPEG, '-hide_banner', '-i', cale], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r'Video: .*?, (\d{2,5})x(\d{2,5})[ ,\[].*?(?:(\d+(?:\.\d+)?) fps|(\d+(?:\.\d+)?) tbr)', r.stderr)
+    if not m:
+        return None
+    return int(m.group(1)), int(m.group(2)), float(m.group(3) or m.group(4) or 30)
+
+
+def ore_minute(sec):
+    h, m = divmod(int(round((sec or 0) / 60)), 60)
+    return f'{h} h {m:02d} min' if h else f'{m} min'
+
+
+def jos_prioritate():
+    """Argumente care pornesc o comandă cu prioritate mică (nucleele eficiente, I/O lent), ca să nu încetinească Colectorul."""
+    return ['/usr/sbin/taskpolicy', '-b', '/usr/bin/nice', '-n', '15']
