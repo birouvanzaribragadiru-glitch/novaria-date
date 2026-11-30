@@ -14,6 +14,7 @@ import clipper_banda as banda  # noqa: E402
 import clipper_comun as comun  # noqa: E402
 import clipper_taie as taie  # noqa: E402
 
+banda.durata = lambda c: 100.0 if os.path.getsize(c) else None    # fișierele de probă sunt „întregi” dacă nu-s goale
 reusite = 0
 
 
@@ -170,6 +171,15 @@ verifica(info['stare'] == 'aprobat' and info['cont'] == 'mioarashowfp' and info[
 comun.scrie_json(os.path.join(comun.DECIZII, I1 + '.json'), {'decizie': 'posteaza'})
 b.decizii()
 verifica(comun.citeste_json(banda.REGISTRU)[I1]['stare'] == 'aruncat', 'un buton apăsat după decizie nu mai schimbă nimic')
+
+# 8b. un fișier neterminat (gol aici) nu intră în coada de postare
+fol3 = os.path.join(comun.LIVE, '2026-11-28_22-00_z'); os.makedirs(os.path.join(fol3, 'clipuri'))
+open(os.path.join(fol3, 'clipuri', 'apel01.mp4'), 'wb').close()
+comun.scrie_json(os.path.join(fol3, 'clipuri.json'), {'apel01': {'fisier': os.path.join(fol3, 'clipuri', 'apel01.mp4'), 'clip': {'fel': 'apel', 'titlu': 'Gol'}}})
+r3 = {'folder': fol3, 'cid': 'apel01', 'nr': 9}
+b.muta_la_publicare(banda.id_clip(fol3, 'apel01'), r3)
+verifica(r3['stare'] == 'eroare_publicare' and not os.path.exists(os.path.join(banda.PUBLICARE, banda.id_clip(fol3, 'apel01'))),
+         'un fișier video neterminat nu intră în coada de postare')
 
 # 9. rezultatul postării ajunge pe Telegram o singură dată
 info.update(stare='postat', link='https://www.tiktok.com/@mioarashowfp/video/9')

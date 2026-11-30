@@ -15,7 +15,7 @@
 import os, re, shutil, subprocess, time
 
 from clipper_analiza import plan, plan_live, pregateste, pregateste_live
-from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, citeste_json, creator_al, creatori, eveniment,
+from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, citeste_json, creator_al, creatori, durata, eveniment,
                            jos_prioritate, jurnal, ore_minute, scrie_json, trimite, trimite_video)
 
 AICI = os.path.dirname(os.path.abspath(__file__))
@@ -469,6 +469,11 @@ class Banda:
         if not rez.get('fisier') or not os.path.exists(rez['fisier']):
             r['stare'] = 'eroare_publicare'
             trimite(f'⚠️ Nu mai găsesc fișierul clipului „{clip.get("titlu", ident)}”, deci nu-l pot posta.')
+            return
+        if not durata(rez['fisier']):                     # fișier neterminat (o tăiere încă scria în el): nu-l postăm
+            r['stare'] = 'eroare_publicare'
+            jurnal(f'clip {ident}: fișierul nu e întreg ({rez["fisier"]}); nu intră în coada de postare')
+            trimite(f'⚠️ Fișierul clipului „{clip.get("titlu", ident)}” nu e întreg, deci nu l-am pus la postare. Îl refac și ți-l trimit din nou.')
             return
         dosar = os.path.join(PUBLICARE, ident)
         os.makedirs(dosar, exist_ok=True)
