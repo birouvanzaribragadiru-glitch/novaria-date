@@ -34,6 +34,8 @@
 
 **v1.13 (1 dec., 00:15):** calitate: fluxul live TikTok e doar 640×1280 la ~0,6 Mbps (spectator nelogat); clipurile ies 1080×1920 cu mărire Lanczos + accentuare ușoară, cadrele native (25/s, fără sacadare), ~10 Mbps. Semnătura seriei („MIOARA SHOW”, discretă, pe tot clipul) și numele seriei mereu în descriere + `#mioarashow`. Transcrierea sare golurile fără sunet (în 30 nov. TikTok a sărit timpul cu 2 h 19 min). Costuri: sarcina Claude rulează pe Sonnet 5.5; ghidul SEO se reface la 30 de zile.
 
+**v1.14 (1 dec., 00:15):** apelurile foarte lungi (30+ min, sute de pauze) nu mai cad la editare: cel mult 60 de bucăți pe clip, pauzele cele mai scurte rămân. Un clip deja trimis sau decis nu mai pleacă a doua oară dacă tăierea se dublează (de ex. la o repornire). 52 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

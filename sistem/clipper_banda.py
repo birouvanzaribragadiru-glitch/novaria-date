@@ -348,6 +348,9 @@ class Banda:
             eveniment(f'⚠️ {eticheta} n-a ieșit la editare')
             return False
         ident = id_clip(folder, cid)
+        if citeste_json(REGISTRU).get(ident, {}).get('stare') in ('trimis',) + STARI_FINALE:
+            jurnal(f'{ident}: e deja trimis / decis ({citeste_json(REGISTRU)[ident]["stare"]}); nu-l mai trimit o dată')
+            return True                                   # o tăiere dublată (repornire) nu trimite clipul a doua oară
         nr = r.get('nr_episod')
         cr = self.creator(folder)
         zi = f[8:10] + '.' + f[5:7]

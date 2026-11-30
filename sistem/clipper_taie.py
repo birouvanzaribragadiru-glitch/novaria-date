@@ -19,6 +19,7 @@ from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, cre
 L, H = 1080, 1920
 PAUZA_MAX = 1.4          # pauzele mai lungi de atât se scurtează la PAUZA_RAMASA
 PAUZA_RAMASA = 0.35
+MAX_BUCATI = 60          # cel mult atâtea bucăți păstrate într-un clip (limita practică a expresiei select din ffmpeg)
 LINISTE_DEZVALUIRE = 5   # în jurul dezvăluirii nu se taie nimic (reacția e vizuală)
 TELEGRAM_MB = 45         # botul primește clipuri de cel mult 50 MB
 FONT_TITLU = '/System/Library/Fonts/Supplemental/Arial Black.ttf'
@@ -155,7 +156,13 @@ def intervale_pastrate(lista, start, end, protejat=()):
             unite[-1][1] = max(unite[-1][1], b)
         else:
             unite.append([a, b])
-    return [[round(a, 3), round(b, 3)] for a, b in unite if b - a > 0.2]
+    unite = [[a, b] for a, b in unite if b - a > 0.2]
+    # ffmpeg nu poate selecta sute de bucăți într-o singură expresie (apelurile de 30 de minute cădeau):
+    # peste MAX_BUCATI, pauzele cele mai scurte rămân în clip, până încape
+    while len(unite) > MAX_BUCATI:
+        i = min(range(len(unite) - 1), key=lambda k: unite[k + 1][0] - unite[k][1])
+        unite[i:i + 2] = [[unite[i][0], unite[i + 1][1]]]
+    return [[round(a, 3), round(b, 3)] for a, b in unite]
 
 
 def la_iesire(segmente):

@@ -84,6 +84,10 @@ iv = taie.intervale_pastrate(L6, 0, 40)
 verifica(len(iv) == 3 and sum(b - a for a, b in iv) < 6, 'pauzele moarte de 9–19 s dispar din clip')
 iv = taie.intervale_pastrate(L6, 0, 40, protejat=[[8, 25]])
 verifica(any(a <= 8 and b >= 25 for a, b in iv), 'în jurul dezvăluirii nu se taie nimic (reacția e vizuală)')
+multe = [{'w': 'da', 's': k * 3.0, 'e': k * 3.0 + 0.4} for k in range(600)]          # un apel lung, cu 600 de pauze
+iv_l = taie.intervale_pastrate(multe, 0, 1800)
+verifica(len(iv_l) <= taie.MAX_BUCATI and iv_l[0][0] <= 0.1 and iv_l[-1][1] >= 1797,
+         'un apel de 30 de minute cu sute de pauze rămâne sub limita de bucăți a lui ffmpeg, cap-coadă')
 
 # 6b. transcrierea live + restul după live: timpii se potrivesc pe bucăți lipite, fără cuvinte dublate
 import clipper_transcrie as ct  # noqa: E402
