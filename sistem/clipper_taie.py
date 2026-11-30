@@ -5,12 +5,16 @@
 #   • vertical 9:16 (1080×1920), pauzele moarte scoase, bip peste datele private (ies și din subtitrări)
 #   • subtitrări mari, cuvânt cu cuvânt (dacă sunt pornite în config), copertă JPG și o copie mică pentru Telegram
 # Rulează cu prioritate mică (taskpolicy -b + nice). Encodare hardware Apple (h264_videotoolbox), deci CPU puțin.
-# Folosire: clipper_taie.py <folder> [id_clip [nr_episod]]
+# Folosire: clipper_taie.py <folder> --de-la N                     după live: tot plan_taiere.json
+#          clipper_taie.py <folder> <id_clip> <nr_episod>           un singur clip, renumerotat
+#          clipper_taie.py <folder> --plan <plan_live_K.json> <id_clip> [<nr_episod>]
+#                                     în timpul live-ului: un clip din bucata care încă se înregistrează
 import json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clipper_analiza import cuvinte, norm  # noqa: E402
-from clipper_comun import ACASA, FFMPEG, cfg, citeste_json, durata, jurnal, scrie_json  # noqa: E402
+from clipper_analiza import cronologie_live, cuvinte, norm  # noqa: E402
+from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, durata, jurnal, progres,  # noqa: E402
+                           scrie_json)
 
 L, H = 1080, 1920
 PAUZA_MAX = 1.4          # pauzele mai lungi de atât se scurtează la PAUZA_RAMASA
@@ -211,9 +215,20 @@ def expr_intre(intervale, decalaj):
     return '+'.join(f'between(t,{a - decalaj:.3f},{b - decalaj:.3f})' for a, b in intervale) or '0'
 
 
-def randeaza(folder, clip, nr_episod=None, subtitrari=True):
-    brut = os.path.join(folder, 'brut.mp4')
-    lista = cuvinte(citeste_json(os.path.join(folder, 'transcriere.json')))
+def sursa_video(folder, clip):
+    """(fișierul din care se taie, secunda din live la care începe). În timpul live-ului: bucata înregistrării
+    (chiar dacă încă se scrie); după live: brut.mp4, care are aceleași secunde ca live-ul."""
+    if clip.get('sursa'):
+        for f in (clip['sursa'] + '_flv.mp4', clip['sursa'] + '.mp4'):
+            if os.path.exists(os.path.join(folder, f)):
+                return os.path.join(folder, f), float(clip.get('decalaj') or 0)
+    return os.path.join(folder, 'brut.mp4'), 0.0
+
+
+def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None):
+    brut, decalaj_sursa = sursa_video(folder, clip)
+    if lista is None:
+        lista = cuvinte(citeste_json(os.path.join(folder, 'transcriere.json')))
     out_dir = os.path.join(folder, 'clipuri')
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(FONTURI, exist_ok=True)
@@ -279,10 +294,12 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True):
     open(graf_cale, 'w').write(';\n'.join(graf))
 
     final = os.path.join(out_dir, nume + '.mp4')
-    intrari = ['-hwaccel', 'videotoolbox', '-ss', f'{s0:.3f}', '-to', f'{s1:.3f}', '-i', brut]
+    ds = decalaj_sursa
+    intrari = ['-hwaccel', 'videotoolbox', '-ss', f'{s0 - ds:.3f}', '-to', f'{s1 - ds:.3f}', '-i', brut]
     if hook:
-        intrari += ['-hwaccel', 'videotoolbox', '-ss', f'{hook[0]:.3f}', '-to', f'{hook[1]:.3f}', '-i', brut]
-    cmd = [FFMPEG, '-hide_banner', '-loglevel', 'error', '-y'] + intrari + [
+        intrari += ['-hwaccel', 'videotoolbox', '-ss', f'{hook[0] - ds:.3f}', '-to', f'{hook[1] - ds:.3f}', '-i', brut]
+    progres(fel='editare', text=clip.get('titlu') or clip.get('prenume') or '', total=round(total, 1), episod=nr_episod)
+    cmd = [FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-progress', PROGRES_FFMPEG] + intrari + [
            '-i', titlu_png, '-/filter_complex', graf_cale, '-map', '[vout]', '-map', '[aout]',
            '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', '8M', '-maxrate', '10M', '-profile:v', 'high',
            '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final]
@@ -308,6 +325,30 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True):
 
 def main():
     folder = sys.argv[1]
+    if len(sys.argv) > 3 and sys.argv[2] == '--plan':          # în timpul live-ului: un clip, cu cuvintele din transcrierea live
+        plan = citeste_json(os.path.join(folder, sys.argv[3]))
+        cid = sys.argv[4]
+        nr = int(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5].isdigit() else None
+        lista = cuvinte({'segmente': cronologie_live(folder)['segmente']})
+        rez_cale = os.path.join(folder, 'clipuri.json')
+        for clip in plan.get('clipuri', []):
+            if f"{clip['fel']}{clip['nr']:02d}" != cid:
+                continue
+            rez = citeste_json(rez_cale)
+            if clip.get('sari'):
+                rez[cid] = {'sarit': clip['sari'], 'clip': clip}
+            else:
+                try:
+                    rez[cid] = dict(randeaza(folder, clip, nr if clip['fel'] == 'apel' else None,
+                                             cfg().get('subtitrari', True), lista), clip=clip)
+                except Exception as e:
+                    rez[cid] = {'eroare': str(e)[-800:], 'clip': clip}
+                    jurnal(f'tăierea {cid} din {folder} a dat eroare: {str(e)[-300:]}')
+                finally:
+                    progres()
+            scrie_json(rez_cale, rez)
+            print(json.dumps({x: rez[cid].get(x) for x in ('fisier', 'durata', 'bipuri', 'sarit', 'eroare')}, ensure_ascii=False))
+        return
     plan = citeste_json(os.path.join(folder, 'plan_taiere.json'))
     # clipper_taie.py <folder> --de-la N      toate clipurile; episoadele primesc provizoriu numerele N, N+1, ...
     # clipper_taie.py <folder> <id_clip> <nr> doar un clip, cu numărul final (după aprobare)
@@ -335,6 +376,7 @@ def main():
         except Exception as e:
             rez[cid] = {'eroare': str(e)[-800:], 'clip': clip}
             jurnal(f'tăierea {cid} din {folder} a dat eroare: {str(e)[-300:]}')
+        progres()
         scrie_json(rez_cale, rez)
     print(json.dumps({k: {x: v.get(x) for x in ('fisier', 'durata', 'bipuri', 'sarit', 'eroare')} for k, v in rez.items()},
                      ensure_ascii=False, indent=1))

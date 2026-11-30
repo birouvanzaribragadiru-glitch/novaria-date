@@ -168,4 +168,136 @@ b.publicari()
 b.publicari()
 verifica(len([m for m in mesaje if m.startswith('✅ Postat')]) == 1 and 'video/9' in mesaje[-1], 'postarea reușită se anunță o dată, cu linkul')
 
+# 10. în timpul live-ului: bucățile pe secundele live-ului întreg, transcrierea live mutată la locul ei
+fl = os.path.join(comun.LIVE, '2026-12-01_21-00_z'); os.makedirs(fl)
+comun.scrie_json(os.path.join(fl, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'contul_creatorului', 'creat': time.time()})
+for nume in ('TK_z_2026.12.01_21-00-00.mp4', 'TK_z_2026.12.01_21-30-00_flv.mp4'):     # o bucată încheiată + una care se scrie
+    open(os.path.join(fl, nume), 'wb').write(b'x')
+an.durata = lambda c: 1000.0
+cr0 = an.parti_live(fl)
+verifica([(p['stem'][-8:], p['decalaj'], p['in_curs']) for p in cr0] == [('21-00-00', 0.0, False), ('21-30-00', 1000.0, True)],
+         'bucățile live: a doua începe la secunda 1000 din live, ultima e cea care încă se înregistrează')
+fr = tr((20, 'Alo bună seara sunt Mioara'), (40, 'Mă numesc Gigel Popescu din Pitești'), (300, 'Pa pa'))['segmente']
+fr2 = tr((10, 'Alo cine e'), (100, 'Sunt Viorel'), (350, 'gata vorbim'))['segmente']
+comun.scrie_json(os.path.join(fl, 'transcriere_live.json'), {'parti': {'TK_z_2026.12.01_21-00-00': {'pana_la': 1000.0, 'segmente': fr},
+                                                                       'TK_z_2026.12.01_21-30-00': {'pana_la': 600.0, 'segmente': fr2}}})
+cr = an.cronologie_live(fl)
+verifica(cr['transcris_pana_la'] == 1600.0 and [s['start'] for s in cr['segmente']] == [20, 40, 300, 1010, 1100, 1350]
+         and cr['segmente'][3]['cuvinte'][0]['s'] == 1010.0, 'transcrierea live e pe secundele live-ului întreg (a doua bucată +1000 s)')
+verifica(an.sursa_pentru(cr['parti'], 1005, 1400)['decalaj'] == 1000.0 and an.sursa_pentru(cr['parti'], 900, 1100) is None,
+         'un apel se taie din bucata lui; unul care trece peste căderea live-ului nu se taie live')
+
+# 11. cererea de analiză live: doar după destule minute noi, una singură în așteptare
+cale = an.pregateste_live(fl)
+cer = open(cale, encoding='utf-8').read()
+L = comun.citeste_json(os.path.join(fl, 'live_stare.json'))
+verifica('ÎN CURS' in cer and '1100.0 | Sunt Viorel' in cer and L['cerere']['pana_la'] == 1600.0 and L['cerere']['nr'] == 1,
+         'cererea live are transcrierea până unde e transcris, cu secundele live-ului')
+verifica(an.pregateste_live(fl) is None, 'cât așteptăm răspunsul lui Claude nu se face altă cerere')
+
+# 12. analiza live: doar apelurile încheiate, bipuri, sursa = bucata; gata_pana_la avansează; numerotarea continuă
+comun.scrie_json(os.path.join(fl, 'analiza_live.json'), {
+    'apeluri': [{'start': 20, 'end': 310, 'prenume': 'Gigel', 'titlu': 'Gigel', 'hook': [300, 302], 'sigur': True,
+                 'date_personale': [{'fel': 'nume de familie', 'text': 'Popescu', 't': 40}]},
+                {'start': 1010, 'end': 1700, 'prenume': 'Viorel', 'titlu': 'Viorel'}],          # încă merge: nu intră
+    'momente': [{'start': 290, 'end': 305, 'titlu': 'Tare', 'scor': 9}, {'start': 30, 'end': 45, 'titlu': 'Slab', 'scor': 5}],
+    'gata_pana_la': 1005})
+cale_plan, clipuri, _p = an.plan_live(fl)
+L = comun.citeste_json(os.path.join(fl, 'live_stare.json'))
+g = [c for c in clipuri if c['fel'] == 'apel']
+verifica(len(g) == 1 and g[0]['prenume'] == 'Gigel' and g[0]['sursa'] == 'TK_z_2026.12.01_21-00-00' and g[0]['decalaj'] == 0.0
+         and any(a <= 41.6 <= b for a, b in g[0]['bipuri']), 'apelul încheiat intră, cu bip pe numele de familie, tăiat din prima bucată')
+verifica([c['titlu'] for c in clipuri if c['fel'] == 'moment'] == ['Tare'], 'în timpul live-ului doar momentele foarte tari (scor ≥ 8)')
+verifica(L['gata_pana_la'] == 1005 and L['cerere'] is None and L['runde'] == 1 and len(L['apeluri']) == 1
+         and not os.path.exists(os.path.join(fl, 'analiza_live.json')), 'analiza aplicată: următoarea cerere începe la 1005')
+comun.scrie_json(os.path.join(fl, 'transcriere_live.json'), {'parti': {'TK_z_2026.12.01_21-00-00': {'pana_la': 1000.0, 'segmente': fr},
+                 'TK_z_2026.12.01_21-30-00': {'pana_la': 900.0, 'segmente': fr2 + tr((700, 'pa Viorel'), (800, 'alo din nou'))['segmente']}}})
+cer2 = open(an.pregateste_live(fl), encoding='utf-8').read()
+verifica('20.0 | Alo bună seara' not in cer2 and '1100.0 | Sunt Viorel' in cer2 and 'Gigel (secundele 20–310)' in cer2,
+         'a doua cerere începe după ultimul apel tăiat și spune ce s-a tăiat deja')
+comun.scrie_json(os.path.join(fl, 'analiza_live.json'), {'apeluri': [{'start': 1010, 'end': 1705, 'prenume': 'Viorel', 'titlu': 'Viorel'}],
+                                                         'gata_pana_la': 1760})
+_c, cl2, _p = an.plan_live(fl)
+verifica(cl2[0]['nr'] == 2 and cl2[0]['decalaj'] == 1000.0, 'al doilea apel din live e apel02, tăiat din a doua bucată')
+
+# 13. după live: cererea finală are doar restul; apelurile deja tăiate nu se repetă
+comun.scrie_json(os.path.join(fl, 'sesiune.json'), {'etapa': 'asteapta_analiza', 'cont': 'contul_creatorului', 'creat': time.time(),
+                 'parti': [{'fisier': 'a.mp4'}, {'fisier': 'b.mp4'}]})
+comun.scrie_json(os.path.join(fl, 'transcriere.json'), {'durata': 2000, 'segmente': cr['segmente'] + tr((1800, 'alo cine e'), (1900, 'sunt Marian'))['segmente']})
+cf = open(an.pregateste(fl), encoding='utf-8').read()
+verifica('1900.0 | sunt Marian' in cf and '1100.0 | Sunt Viorel' not in cf and 'NU le mai pune' in cf and 'cel mult 2' in cf,
+         'cererea de după live începe unde s-a oprit analiza live și spune câte momente mai sunt')
+comun.scrie_json(os.path.join(fl, 'analiza.json'), {'apeluri': [{'start': 1010, 'end': 1705, 'prenume': 'Viorel'},
+                                                                {'start': 1800, 'end': 1950, 'prenume': 'Marian', 'titlu': 'Marian'}]})
+pf, _pr = an.plan(fl)
+verifica([(c['prenume'], c['nr']) for c in pf['clipuri']] == [('Marian', 3)], 'după live: Viorel (tăiat live) se sare, Marian devine apel03')
+
+# 14. postarea automată: numărul se rezervă la tăiere, clipul intră direct în coadă, „Nu-l posta” îl scoate
+pornite, video = [], []
+banda.trimite_video = lambda cale, text, butoane=None, **k: video.append((text, butoane)) or {'message_id': 7}
+
+
+class BA(banda.Banda):
+    c = {'cont_postare': 'mioarashowfp', 'pastrare_zile': 3, 'postare_automata': True}
+    inreg = {}
+
+    def porneste_greu(self, fel, args, folder, text='', **extra):
+        pornite.append((fel, args, text))
+
+
+ba = BA()
+comun.scrie_json(banda.EPISOADE, {'urmatorul': 10})
+L = comun.citeste_json(os.path.join(fl, 'live_stare.json'))
+comun.scrie_json(os.path.join(fl, 'live_stare.json'), dict(L, de_taiat=[{'plan': 'plan_live_1.json', 'cid': 'apel01'}]))
+verifica(ba.taie_urmatorul_live(fl) and pornite[-1][1][-1] == '10' and comun.citeste_json(banda.EPISOADE)['urmatorul'] == 11
+         and comun.citeste_json(os.path.join(fl, 'live_stare.json'))['in_lucru']['cid'] == 'apel01',
+         'postare automată: clipul din live primește Ep. 10 pe loc, contorul trece la 11')
+os.makedirs(os.path.join(fl, 'clipuri'), exist_ok=True)
+for x in ('apel01.mp4', 'apel01_t.mp4'):
+    open(os.path.join(fl, 'clipuri', x), 'wb').write(b'x')
+gclip = next(c for c in comun.citeste_json(cale_plan)['clipuri'] if c['fel'] == 'apel')
+comun.scrie_json(os.path.join(fl, 'clipuri.json'), {'apel01': {'fisier': os.path.join(fl, 'clipuri', 'apel01.mp4'), 'telegram': os.path.join(fl, 'clipuri', 'apel01_t.mp4'),
+                                                               'durata': 200, 'bipuri': 1, 'nr_episod': 10, 'clip': gclip}})
+
+
+class P:
+    returncode = 0
+    def poll(self): return 0
+
+
+ba.greu = {'proc': P(), 'fel': 'taiere_live', 'folder': fl, 'de_la': time.time(), 'cid': 'apel01', 'plan': 'plan_live_1.json', 'nr': 10}
+ba.banda()
+IA = banda.id_clip(fl, 'apel01')
+info = comun.citeste_json(os.path.join(banda.PUBLICARE, IA, 'info.json'))
+verifica(info.get('stare') == 'aprobat' and 'automat' in info['aprobat_de'] and info['text'].startswith('Ep. 10 ·')
+         and video[-1][1] == [[('🚫 Nu-l posta', 'clip:n:' + IA)]] and 'Se postează singur' in video[-1][0],
+         'clipul tăiat intră direct în coada de postare; pe Telegram vine cu „Nu-l posta”')
+verifica(comun.citeste_json(os.path.join(fl, 'live_stare.json'))['apeluri'][0].get('episod') == 10, 'live_stare ține minte episodul tăiat')
+info['stare'] = 'anulat'
+comun.scrie_json(os.path.join(banda.PUBLICARE, IA, 'info.json'), info)
+ba.publicari()
+verifica(not os.path.exists(os.path.join(banda.PUBLICARE, IA)) and comun.citeste_json(banda.EPISOADE)['urmatorul'] == 10,
+         '„Nu-l posta”: clipul iese din coadă, iar Ep. 10 se refolosește')
+
+# 15. panoul /acum: înregistrarea, editarea cu procent, coada de postare, ce face Claude
+import clipper_panou as panou  # noqa: E402
+panou.DATE, panou.LIVE = DATE, comun.LIVE
+comun.scrie_json(os.path.join(fl, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'contul_creatorului', 'creat': time.time()})
+comun.scrie_json(comun.PROGRES, {'fel': 'editare', 'text': 'Gigel', 'episod': 11, 'total': 100.0, 'la': time.time()})
+open(comun.PROGRES_FFMPEG, 'w').write('out_time_us=10000000\nprogress=continue\nout_time_us=45000000\n')
+open(os.path.join(fl, 'chat.jsonl'), 'w').write('{"w": 1, "tip": "com", "text": "hai"}\n{"w": 2, "tip": "cadou", "diamante": 99}\n')
+comun.eveniment('✂️ gata Ep. 11')
+t = panou.text_panou()
+verifica('🔴 Înregistrez @contul_creatorului' in t and 'editez Ep. 11 „Gigel” · 45%' in t and '💎 99 diamante' in t and '✂️ gata Ep. 11' in t,
+         'panoul /acum: live-ul înregistrat, editarea cu procent, chatul în cifre, ultimele întâmplări')
+os.makedirs(os.path.join(banda.PUBLICARE, 'x1'), exist_ok=True)
+comun.scrie_json(os.path.join(banda.PUBLICARE, 'x1', 'info.json'), {'stare': 'aprobat', 'episod': 12, 'titlu': 'Ionel'})
+import io, contextlib  # noqa: E402
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    panou.de_lucru()
+verifica("DE_POSTAT ['" in buf.getvalue() and 'NIMIC' not in buf.getvalue() and comun.citeste_json(os.path.join(DATE, 'sarcina.json')).get('verificat'),
+         'sarcina Claude vede ce e de postat, iar panoul știe când a verificat ultima dată')
+verifica('📤 De postat: 2 (Ep. 5, Ep. 12)' in panou.text_panou() and '🤖 Claude a verificat' in panou.text_panou(), 'panoul arată coada de postare și pe Claude')
+
 print(f'\n{reusite} verificări trecute')

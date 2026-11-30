@@ -1,26 +1,33 @@
 #!/usr/bin/env python3
-# Clipperul TikTok — banda de după live (feliile 2–5), parte din supraveghetor (clipper.py).
-# Etapele unei sesiuni (sesiune.json -> etapa):
-#   inregistrat -> transcriere -> asteapta_analiza -> analizat -> taiere -> trimis -> gata
+# Clipperul TikTok — banda (feliile 2–5), parte din supraveghetor (clipper.py).
+#
+# În timpul live-ului (etapa „inregistrare” / „pauza”):
+#   transcriere live la fiecare 5 minute înregistrate -> cerere_live.md (de la ultimul apel tăiat până unde e transcris)
+#   -> sarcina Claude (la 10 minute) scrie analiza_live.json cu apelurile deja încheiate
+#   -> fiecare apel se taie din bucata care încă se înregistrează, unul câte unul, și pleacă imediat:
+#      • postare automată (config „postare_automata”): direct în coada de postare + pe Telegram cu „🚫 Nu-l posta”
+#      • altfel: pe Telegram cu „✅ Postează / 🗑 Aruncă”
+# După live: inregistrat -> transcriere (refolosește ce s-a transcris live) -> asteapta_analiza (doar restul live-ului)
+#   -> analizat -> taiere -> trimis -> gata
 #   • transcrierea și tăierea rulează pe rând (una singură odată), cu prioritate mică
-#   • analiza o face sarcina programată Claude „Clipper TikTok” (o dată pe oră): scrie analiza.json lângă cerere
-#   • clipurile vin pe Telegram cu Postează / Aruncă; decizia o primește sistem.py și o lasă în decizii/<id>.json
-#   • aprobat -> de_publicat/<id>/ (clip.mp4 + info.json); sarcina Claude îl postează prin vidIQ și scrie rezultatul
+#   • coada de postare: de_publicat/<id>/ (clip.mp4 + info.json); sarcina Claude postează prin vidIQ și scrie rezultatul
 # Fără bază de date cu oamenii: registrul ține doar folderul și clipul, iar transcrierile pleacă odată cu înregistrarea.
 import os, re, shutil, subprocess, time
 
-from clipper_analiza import plan, pregateste
-from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, citeste_json, jos_prioritate, jurnal, ore_minute,
-                           scrie_json, trimite, trimite_video)
+from clipper_analiza import plan, plan_live, pregateste, pregateste_live
+from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, citeste_json, eveniment, jos_prioritate, jurnal,
+                           ore_minute, scrie_json, trimite, trimite_video)
 
 AICI = os.path.dirname(os.path.abspath(__file__))
 REGISTRU = os.path.join(DATE, 'clipuri.json')           # id -> {folder, cid, stare, nr}
 PUBLICARE = os.path.join(DATE, 'de_publicat')
 EPISOADE = os.path.join(ACASA, 'episoade.json')         # doar contorul: {"urmatorul": N}
 ASTEPTARE_ANALIZA = 3 * 3600
-INTERVAL_LIVE = 120                                     # cât de des se uită după o bucată nouă de 10 minute, în timpul live-ului
+ASTEPTARE_LIVE_LA_FINAL = 30 * 60                       # după live, o cerere live fără răspuns se mai așteaptă atât
+INTERVAL_LIVE = 60                                      # cât de des se uită după o bucată nouă de 5 minute, în timpul live-ului
 PASTRARE_CLIPURI_ZILE = 7
-STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'expirat', 'eroare_publicare')
+STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'expirat', 'eroare_publicare', 'anulat')
+ETAPE_LIVE = ('inregistrare', 'pauza')
 
 
 def text_postare(clip, nr):
@@ -33,14 +40,23 @@ def id_clip(folder, cid):
     return re.sub(r'\D', '', os.path.basename(folder))[:12] + '-' + cid
 
 
+def eticheta_clip(clip, nr=None):
+    if clip['fel'] == 'apel':
+        return (f'Ep. {nr} ' if nr else '') + f"„{clip.get('titlu') or clip.get('prenume') or '?'}”"
+    return f"momentul „{clip.get('titlu') or '?'}”"
+
+
 class Banda:
     greu = None                                           # lucrul greu în curs: {'proc', 'fel', 'folder', ...}
     ultima_live = {}                                      # folder -> ultima rulare a transcrierii live
+    doar_folder = None                                    # ajutorul temporar: doar pașii din timpul live-ului, doar aici
 
     # -------------------------------------------------------------- ajutoare
     def sesiuni(self):
         for f in sorted(os.listdir(LIVE)):
             folder = os.path.join(LIVE, f)
+            if self.doar_folder and folder != self.doar_folder:
+                continue
             s = citeste_json(os.path.join(folder, 'sesiune.json'))
             if s:
                 yield f, folder, s
@@ -53,13 +69,25 @@ class Banda:
         scrie_json(cale, s)
         return s
 
-    def porneste_greu(self, fel, args, folder, **extra):
+    @staticmethod
+    def stare_live(folder, **x):
+        cale = os.path.join(folder, 'live_stare.json')
+        L = citeste_json(cale)
+        if x:
+            L.update(x)
+            scrie_json(cale, L)
+        return L
+
+    def automat(self):
+        return bool(self.c.get('postare_automata'))
+
+    def porneste_greu(self, fel, args, folder, text='', **extra):
         env = dict(os.environ, PATH=os.path.join(ACASA, 'bin') + ':/usr/bin:/bin:/usr/sbin:/sbin', PYTHONUNBUFFERED='1',
                    HF_HOME=os.path.join(ACASA, 'modele'), HF_HUB_DISABLE_TELEMETRY='1')
         jur = open(os.path.join(folder, fel + '.log'), 'a')
         p = subprocess.Popen(jos_prioritate() + [PYTHON] + args, stdout=jur, stderr=subprocess.STDOUT, env=env, cwd=folder)
-        self.greu = dict(proc=p, fel=fel, folder=folder, de_la=time.time(), **extra)
-        jurnal(f'{os.path.basename(folder)}: pornesc {fel}')
+        self.greu = dict(proc=p, fel=fel, folder=folder, de_la=time.time(), text=text, **extra)
+        jurnal(f'{os.path.basename(folder)}: pornesc {fel} {text}'.rstrip())
 
     @staticmethod
     def ultima_linie(folder, fel):
@@ -76,6 +104,12 @@ class Banda:
                 self.seteaza(folder, etapa='inregistrat')
             elif s.get('etapa') == 'taiere':
                 self.seteaza(folder, etapa='analizat')
+            elif s.get('etapa') == 'asteapta_analiza' and not os.path.exists(os.path.join(folder, 'analiza.json')) \
+                    and os.path.exists(os.path.join(folder, 'cerere_analiza.md')):
+                pregateste(folder)                        # cererea scrisă de o versiune mai veche: doar ce n-a fost tăiat live
+            L = self.stare_live(folder)
+            if L.get('in_lucru'):                         # clipul tăiat live când s-a oprit supraveghetorul
+                self.stare_live(folder, de_taiat=[L['in_lucru']] + L.get('de_taiat', []), in_lucru=None)
         reg = citeste_json(REGISTRU)
         for r in reg.values():
             if r.get('stare') == 'rerandare_in_curs':
@@ -90,53 +124,127 @@ class Banda:
                 self.dupa_lucru(g)
             except Exception as e:
                 jurnal(f'după {g["fel"]} a dat eroare: {type(e).__name__}: {e}')
-        self.decizii()
+        if not self.doar_folder:
+            self.decizii()
         self.publicari()
         for f, folder, s in self.sesiuni():
             e = s.get('etapa')
-            if e == 'asteapta_analiza':
-                if os.path.exists(os.path.join(folder, 'analiza.json')):
-                    p, probleme = plan(folder)
-                    if probleme:
-                        jurnal(f'{f}: analiza are probleme: {probleme}')
-                    self.seteaza(folder, etapa='analizat' if p['clipuri'] else 'gata', analizat_la=time.time())
-                    if not p['clipuri']:
-                        trimite(f'ℹ️ Live-ul @{s.get("cont")} din {f[:10]}: analiza n-a găsit niciun apel de tăiat.')
-                elif time.time() - s.get('cerere_la', time.time()) > ASTEPTARE_ANALIZA and not s.get('alerta_analiza'):
-                    self.seteaza(folder, alerta_analiza=time.time())
-                    trimite(f'⏳ Live-ul @{s.get("cont")} e transcris de peste 3 ore, dar analiza n-a venit. '
-                            'E deschisă aplicația Claude pe Mac mini? Sarcina „Clipper TikTok” rulează o dată pe oră.', sunet=True)
+            if os.path.exists(os.path.join(folder, 'analiza_live.json')):
+                if os.path.exists(os.path.join(folder, 'cerere_analiza.md')):     # a venit după cererea finală: o cuprinde aceea
+                    os.replace(os.path.join(folder, 'analiza_live.json'), os.path.join(folder, 'analiza_live_tarzie.json'))
+                else:
+                    self.aplica_analiza_live(folder, s)
+            if e != 'asteapta_analiza' or self.doar_folder:
+                continue
+            if not os.path.exists(os.path.join(folder, 'cerere_analiza.md')):
+                L = self.stare_live(folder)
+                if L.get('cerere') and time.time() - L['cerere'].get('la', 0) < ASTEPTARE_LIVE_LA_FINAL:
+                    continue                              # încă așteptăm analiza live: cererea finală începe după ea
+                if L.get('cerere'):
+                    self.stare_live(folder, cerere=None)
+                    if os.path.exists(os.path.join(folder, 'cerere_live.md')):
+                        os.remove(os.path.join(folder, 'cerere_live.md'))
+                pregateste(folder)
+                self.seteaza(folder, cerere_la=time.time())
+                eveniment(f'🧠 am cerut analiza de după live (@{s.get("cont")})')
+            elif os.path.exists(os.path.join(folder, 'analiza.json')):
+                p, probleme = plan(folder)
+                if probleme:
+                    jurnal(f'{f}: analiza are probleme: {probleme}')
+                self.seteaza(folder, etapa='analizat' if p['clipuri'] else 'gata', analizat_la=time.time())
+                eveniment(f'🧠 analiza de după live: {len([c for c in p["clipuri"] if c["fel"] == "apel"])} apeluri de tăiat')
+                if not p['clipuri'] and not self.stare_live(folder).get('apeluri'):
+                    trimite(f'ℹ️ Live-ul @{s.get("cont")} din {f[:10]}: analiza n-a găsit niciun apel de tăiat.')
+            elif time.time() - s.get('cerere_la', time.time()) > ASTEPTARE_ANALIZA and not s.get('alerta_analiza'):
+                self.seteaza(folder, alerta_analiza=time.time())
+                trimite(f'⏳ Live-ul @{s.get("cont")} e transcris de peste 3 ore, dar analiza n-a venit. '
+                        'E deschisă aplicația Claude pe Mac mini? Sarcina „Clipper TikTok” rulează la 10 minute.', sunet=True)
         if self.greu:
             return
         reg = citeste_json(REGISTRU)
         for cid, r in reg.items():                        # întâi renumerotările (clipul aprobat așteaptă după ele)
+            if self.doar_folder:
+                break
             if r.get('stare') == 'rerandare' and os.path.exists(os.path.join(r['folder'], 'brut.mp4')):
                 r['stare'] = 'rerandare_in_curs'
                 scrie_json(REGISTRU, reg)
                 self.porneste_greu('rerandare', [os.path.join(AICI, 'clipper_taie.py'), r['folder'], r['cid'], str(r['nr'])],
-                                   r['folder'], id=cid)
+                                   r['folder'], id=cid, text=f"Ep. {r['nr']}")
+                return
+        for f, folder, s in self.sesiuni():                # clipurile găsite în timpul live-ului, unul câte unul
+            if self.taie_urmatorul_live(folder):
                 return
         for f, folder, s in self.sesiuni():
-            if s.get('etapa') == 'inregistrat':
+            if s.get('etapa') == 'inregistrat' and not self.doar_folder:
                 self.seteaza(folder, etapa='transcriere')
                 self.porneste_greu('transcriere', [os.path.join(AICI, 'clipper_transcrie.py'), folder], folder)
                 return
-        for f, folder, s in self.sesiuni():                # în timpul live-ului: bucățile de 10 minute deja înregistrate
-            if s.get('etapa') in ('inregistrare', 'pauza') and time.time() - self.ultima_live.get(folder, 0) > INTERVAL_LIVE:
+        for f, folder, s in self.sesiuni():                # în timpul live-ului: bucățile de 5 minute deja înregistrate
+            if s.get('etapa') in ETAPE_LIVE and time.time() - self.ultima_live.get(folder, 0) > INTERVAL_LIVE:
                 self.ultima_live[folder] = time.time()
                 self.porneste_greu('transcriere_live', [os.path.join(AICI, 'clipper_transcrie.py'), '--live', folder], folder)
                 return
         for f, folder, s in self.sesiuni():
-            if s.get('etapa') == 'analizat':
+            if s.get('etapa') == 'analizat' and not self.doar_folder:
                 self.seteaza(folder, etapa='taiere')
-                self.porneste_greu('taiere', [os.path.join(AICI, 'clipper_taie.py'), folder, '--de-la', str(self.urmatorul_provizoriu())],
+                self.porneste_greu('taiere', [os.path.join(AICI, 'clipper_taie.py'), folder, '--de-la', str(self.numar_episod(rezerva=False))],
                                    folder)
                 return
 
-    def urmatorul_provizoriu(self):
-        """Numărul pe care îl va primi primul episod nou dacă tot ce așteaptă acum decizia va fi aprobat."""
+    # -------------------------------------------------------------- numerotarea episoadelor
+    def numar_episod(self, rezerva=True):
+        """Numărul următorului episod. Cu postare automată se rezervă pe loc (clipul pleacă singur);
+        altfel e provizoriu: ce așteaptă decizia ta e numărat ca și cum ar fi aprobat."""
         urm = citeste_json(EPISOADE).get('urmatorul', 1)
+        if self.automat():
+            if rezerva:
+                scrie_json(EPISOADE, {'urmatorul': urm + 1})
+            return urm
         return urm + sum(1 for r in citeste_json(REGISTRU).values() if r.get('stare') == 'trimis' and r.get('cid', '').startswith('apel'))
+
+    @staticmethod
+    def elibereaza_numar(nr):
+        """Un episod rezervat care n-a mai ieșit (eroare, anulat): dacă e ultimul dat, numărul se refolosește."""
+        if nr and citeste_json(EPISOADE).get('urmatorul') == nr + 1:
+            scrie_json(EPISOADE, {'urmatorul': nr})
+
+    # -------------------------------------------------------------- în timpul live-ului
+    def aplica_analiza_live(self, folder, s):
+        cale, clipuri, probleme = plan_live(folder)
+        if probleme:
+            jurnal(f'{os.path.basename(folder)}: analiza live: {probleme}')
+        L = self.stare_live(folder)
+        apeluri = [c for c in clipuri if c['fel'] == 'apel']
+        eveniment(f'🧠 analiza live #{L.get("runde")}: {len(apeluri)} apeluri încheiate'
+                  + (f', {len(clipuri) - len(apeluri)} momente' if len(clipuri) > len(apeluri) else '')
+                  + f' (până la {int(L.get("gata_pana_la", 0) // 3600)}:{int(L.get("gata_pana_la", 0) % 3600 // 60):02d})')
+        de_taiat = list(L.get('de_taiat', []))
+        for c in clipuri:
+            cid = f"{c['fel']}{c['nr']:02d}"
+            if c.get('sari'):
+                trimite(f"⏭ Am sărit {'apelul cu ' + (c.get('prenume') or '?') if c['fel'] == 'apel' else 'un moment'} "
+                        f"(live @{s.get('cont')}): {c['sari']}")
+                eveniment(f"⏭ sărit {c.get('prenume') or c.get('titlu') or cid}: {c['sari'][:60]}")
+            else:
+                de_taiat.append({'plan': os.path.basename(cale), 'cid': cid})
+        self.stare_live(folder, de_taiat=de_taiat)
+
+    def taie_urmatorul_live(self, folder):
+        L = self.stare_live(folder)
+        if not L.get('de_taiat'):
+            return False
+        x = L['de_taiat'][0]
+        clip = next((c for c in citeste_json(os.path.join(folder, x['plan'])).get('clipuri', [])
+                     if f"{c['fel']}{c['nr']:02d}" == x['cid']), None)
+        if not clip:
+            self.stare_live(folder, de_taiat=L['de_taiat'][1:])
+            return False
+        nr = self.numar_episod() if clip['fel'] == 'apel' else None
+        x = dict(x, nr=nr)
+        self.stare_live(folder, de_taiat=L['de_taiat'][1:], in_lucru=x)
+        self.porneste_greu('taiere_live', [os.path.join(AICI, 'clipper_taie.py'), folder, '--plan', x['plan'], x['cid'], str(nr or '')],
+                           folder, text=eticheta_clip(clip, nr), cid=x['cid'], plan=x['plan'], nr=nr)
+        return True
 
     # -------------------------------------------------------------- după transcriere / tăiere / renumerotare
     def dupa_lucru(self, g):
@@ -146,6 +254,11 @@ class Banda:
         if g['fel'] == 'transcriere_live':
             if cod != 0:
                 jurnal(f'{f}: transcrierea live a dat eroare: {self.ultima_linie(folder, "transcriere_live")}')
+            elif pregateste_live(folder):
+                L = self.stare_live(folder)
+                c = L.get('cerere') or {}
+                eveniment(f'🧠 cerere de analiză live #{c.get("nr")} (până la {int(c.get("pana_la", 0) // 3600)}:'
+                          f'{int(c.get("pana_la", 0) % 3600 // 60):02d}); o ia Claude la următoarea rulare')
             return
         if g['fel'] == 'transcriere':
             tr = citeste_json(os.path.join(folder, 'transcriere.json'))
@@ -153,10 +266,30 @@ class Banda:
                 self.seteaza(folder, etapa='eroare', eroare='transcrierea a eșuat')
                 trimite(f'⚠️ Transcrierea live-ului @{s.get("cont")} ({f}) a eșuat: {self.ultima_linie(folder, "transcriere")}', sunet=True)
                 return
-            pregateste(folder)
-            self.seteaza(folder, etapa='asteapta_analiza', cerere_la=time.time())
+            self.seteaza(folder, etapa='asteapta_analiza')      # cererea o scrie banda, după ultima analiză live
             jurnal(f'{f}: transcris ({ore_minute(tr.get("din_live", 0))} deja din timpul live-ului, restul în '
-                   f'{ore_minute(time.time() - g["de_la"])}); cererea de analiză e gata')
+                   f'{ore_minute(time.time() - g["de_la"])})')
+            eveniment(f'📝 transcris tot live-ul @{s.get("cont")} ({ore_minute(tr.get("durata", 0))})')
+        elif g['fel'] == 'taiere_live':
+            self.stare_live(folder, in_lucru=None)
+            planul = citeste_json(os.path.join(folder, g['plan'])).get('clipuri', [])
+            clip = next((c for c in planul if f"{c['fel']}{c['nr']:02d}" == g['cid']), None)
+            rez = citeste_json(os.path.join(folder, 'clipuri.json')).get(g['cid']) or {}
+            if clip:
+                sarite, erori = [], []
+                ok = self.livreaza(folder, s, clip, g['cid'], rez, sarite, erori)
+                if not ok and self.automat():
+                    self.elibereaza_numar(g.get('nr'))
+                for x in sarite:
+                    trimite(f'⏭ Sărit (protecția datelor): {x}')
+                for x in erori:
+                    trimite(f'⚠️ Clipul n-a ieșit: {x}', sunet=True)
+                if ok and clip['fel'] == 'apel':          # numărul episodului, pentru cererea de după live
+                    L = self.stare_live(folder)
+                    for a in L.get('apeluri', []):
+                        if a.get('nr') == clip['nr']:
+                            a['episod'] = g.get('nr')
+                    self.stare_live(folder, apeluri=L.get('apeluri', []))
         elif g['fel'] == 'taiere':
             self.trimite_clipurile(folder, s, cod)
         elif g['fel'] == 'rerandare':
@@ -168,41 +301,69 @@ class Banda:
                 scrie_json(REGISTRU, reg)
                 self.muta_la_publicare(g['id'], r)
 
+    def livreaza(self, folder, s, clip, cid, r, sarite, erori):
+        """Un clip tăiat pleacă mai departe: în coada de postare (automat) sau pe Telegram pentru decizie. True dacă a plecat."""
+        f = os.path.basename(folder)
+        eticheta = f"apelul {clip['nr']} ({clip.get('prenume') or '?'})" if clip['fel'] == 'apel' else f"momentul {clip['nr']}"
+        if r.get('sarit'):
+            sarite.append(f'{eticheta}: {r["sarit"]}')
+            eveniment(f'⏭ sărit {eticheta}: {r["sarit"][:60]}')
+            return False
+        if not r.get('fisier') or r.get('eroare'):
+            erori.append(f'{eticheta}: {str(r.get("eroare") or "n-a ieșit nimic")[-160:]}')
+            eveniment(f'⚠️ {eticheta} n-a ieșit')
+            return False
+        ident = id_clip(folder, cid)
+        nr = r.get('nr_episod')
+        zi = f[8:10] + '.' + f[5:7]
+        cap = (f"🎬 Ep. {nr} · " if clip['fel'] == 'apel' else '⚡ Moment · ') + (clip.get('titlu') or '')
+        detalii = f"⏱ {int(r['durata'] // 60)}:{int(r['durata'] % 60):02d} · {eticheta} · live @{s.get('cont')} din {zi}"
+        if r.get('bipuri'):
+            detalii += f" · 🔇 {r['bipuri']} {'bip' if r['bipuri'] == 1 else 'bipuri'}"
+        if r['durata'] > 600:
+            detalii += '\n⚠️ Are peste 10 minute: TikTok poate refuza postarea prin aplicație.'
+        text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None)
+        reg = citeste_json(REGISTRU)
+        if self.automat():
+            text = (f"{cap}\n{detalii}\n\n🚀 Se postează singur pe @{self.c.get('cont_postare')} la următoarea rulare "
+                    f"(cel mult ~10 min). Dacă nu vrei, apasă „Nu-l posta” până atunci.\n\nDescriere pe TikTok:\n{text_tiktok}")
+            m = trimite_video(r['telegram'], text, butoane=[[('🚫 Nu-l posta', f'clip:n:{ident}')]], sunet=False)
+            reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
+                          'mesaj_id': (m or {}).get('message_id')}
+            scrie_json(REGISTRU, reg)
+            self.muta_la_publicare(ident, reg[ident], automat=True)
+            eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → în coada de postare')
+            return True
+        text = f"{cap}\n{detalii}\n\nDescriere pe TikTok:\n{text_tiktok}"
+        m = trimite_video(r['telegram'], text, butoane=[[('✅ Postează', f'clip:p:{ident}'), ('🗑 Aruncă', f'clip:a:{ident}')]])
+        if not m:
+            erori.append(f'{eticheta}: Telegram n-a primit clipul')
+            return False
+        reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
+                      'mesaj_id': m.get('message_id')}
+        scrie_json(REGISTRU, reg)
+        eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → pe Telegram, așteaptă decizia ta')
+        return True
+
     def trimite_clipurile(self, folder, s, cod):
         f = os.path.basename(folder)
         rez = citeste_json(os.path.join(folder, 'clipuri.json'))
         planul = citeste_json(os.path.join(folder, 'plan_taiere.json')).get('clipuri', [])
-        reg = citeste_json(REGISTRU)
         trimise, sarite, erori = 0, [], []
         zi = f[8:10] + '.' + f[5:7]
+        nr_max = 0
         for clip in planul:
             cid = f"{clip['fel']}{clip['nr']:02d}"
             r = rez.get(cid) or {}
-            eticheta = f"apelul {clip['nr']} ({clip.get('prenume') or '?'})" if clip['fel'] == 'apel' else f"momentul {clip['nr']}"
-            if r.get('sarit'):
-                sarite.append(f'{eticheta}: {r["sarit"]}')
-                continue
-            if not r.get('fisier') or r.get('eroare'):
-                erori.append(f'{eticheta}: {str(r.get("eroare") or "n-a ieșit nimic")[-160:]}')
-                continue
-            ident = id_clip(folder, cid)
-            nr = r.get('nr_episod')
-            cap = (f"🎬 Ep. {nr} · " if clip['fel'] == 'apel' else '⚡ Moment · ') + (clip.get('titlu') or '')
-            detalii = f"⏱ {int(r['durata'] // 60)}:{int(r['durata'] % 60):02d} · {eticheta} · live @{s.get('cont')} din {zi}"
-            if r.get('bipuri'):
-                detalii += f" · 🔇 {r['bipuri']} {'bip' if r['bipuri'] == 1 else 'bipuri'}"
-            if r['durata'] > 600:
-                detalii += '\n⚠️ Are peste 10 minute: TikTok poate refuza postarea prin aplicație.'
-            text = f"{cap}\n{detalii}\n\nDescriere pe TikTok:\n{text_postare(clip, nr if clip['fel'] == 'apel' else None)}"
-            m = trimite_video(r['telegram'], text, butoane=[[('✅ Postează', f'clip:p:{ident}'), ('🗑 Aruncă', f'clip:a:{ident}')]])
-            if m:
+            if self.livreaza(folder, s, clip, cid, r, sarite, erori):
                 trimise += 1
-                reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
-                              'mesaj_id': m.get('message_id')}
-                scrie_json(REGISTRU, reg)
-            else:
-                erori.append(f'{eticheta}: Telegram n-a primit clipul')
-        rezumat = [f"📦 Live-ul @{s.get('cont')} din {zi} ({ore_minute(s.get('durata'))}): {trimise} clipuri trimise pentru aprobare."]
+                nr_max = max(nr_max, r.get('nr_episod') or 0)
+        if self.automat() and nr_max:                     # numerele folosite la tăiere sunt acum definitive
+            scrie_json(EPISOADE, {'urmatorul': max(citeste_json(EPISOADE).get('urmatorul', 1), nr_max + 1)})
+        live = len(self.stare_live(folder).get('apeluri', []))
+        ce = 'în coada de postare' if self.automat() else 'trimise pentru aprobare'
+        rezumat = [f"📦 Live-ul @{s.get('cont')} din {zi} ({ore_minute(s.get('durata'))}): {trimise} clipuri {ce} după live"
+                   + (f" (plus {live} apeluri tăiate deja în timpul live-ului)." if live else '.')]
         if sarite:
             rezumat += ['', '⏭ Sărite (protecția datelor):'] + ['• ' + x for x in sarite]
         if erori:
@@ -210,7 +371,7 @@ class Banda:
         trimite('\n'.join(rezumat), sunet=False)
         self.seteaza(folder, etapa='trimis' if trimise else 'gata', trimis_la=time.time())
 
-    # -------------------------------------------------------------- deciziile din Telegram
+    # -------------------------------------------------------------- deciziile din Telegram (când postarea nu e automată)
     def decizii(self):
         reg = citeste_json(REGISTRU)
         schimbat = False
@@ -230,6 +391,7 @@ class Banda:
                 r['stare'] = 'aruncat'
                 self.sterge_clip(r)
                 jurnal(f'clip {ident}: aruncat')
+                eveniment(f'🗑 aruncat clipul {ident}')
                 continue
             if r['cid'].startswith('apel'):
                 urm = citeste_json(EPISOADE).get('urmatorul', 1)
@@ -259,7 +421,7 @@ class Banda:
             if rez.get(k) and os.path.exists(rez[k]):
                 os.remove(rez[k])
 
-    def muta_la_publicare(self, ident, r):
+    def muta_la_publicare(self, ident, r, automat=False):
         rez = citeste_json(os.path.join(r['folder'], 'clipuri.json')).get(r['cid'], {})
         clip = rez.get('clip') or {}
         if not rez.get('fisier') or not os.path.exists(rez['fisier']):
@@ -271,8 +433,9 @@ class Banda:
         shutil.move(rez['fisier'], os.path.join(dosar, 'clip.mp4'))
         nr = r.get('nr') if r['cid'].startswith('apel') else None
         scrie_json(os.path.join(dosar, 'info.json'), {
-            'id': ident, 'stare': 'aprobat', 'aprobat_la': time.time(), 'cont': self.c.get('cont_postare'),
-            'titlu': clip.get('titlu'), 'episod': nr, 'text': text_postare(clip, nr),
+            'id': ident, 'stare': 'aprobat', 'aprobat_la': time.time(),
+            'aprobat_de': 'automat (postare automată cerută de Lucian)' if automat else 'Lucian, cu butonul din Telegram',
+            'cont': self.c.get('cont_postare'), 'titlu': clip.get('titlu'), 'episod': nr, 'text': text_postare(clip, nr),
             'secunda_coperta': rez.get('secunda_coperta', 1.0), 'durata': rez.get('durata'),
             'fisier': os.path.join(dosar, 'clip.mp4')})
         for k in ('telegram', 'coperta'):
@@ -282,7 +445,7 @@ class Banda:
         reg = citeste_json(REGISTRU)
         reg[ident] = r
         scrie_json(REGISTRU, reg)
-        jurnal(f'clip {ident}: aprobat, în coada de postare')
+        jurnal(f'clip {ident}: {"automat" if automat else "aprobat"}, în coada de postare')
 
     # -------------------------------------------------------------- rezultatul postărilor (scris de sarcina Claude)
     def publicari(self):
@@ -294,16 +457,26 @@ class Banda:
             info = citeste_json(os.path.join(dosar, 'info.json'))
             if not info:
                 continue
+            nume = (f"Ep. {info['episod']} " if info.get('episod') else '') + f"„{info.get('titlu')}”"
             if info.get('stare') == 'postat' and not info.get('anuntat'):
                 info['anuntat'] = time.time()
                 scrie_json(os.path.join(dosar, 'info.json'), info)
                 if ident in reg:
                     reg[ident]['stare'] = 'postat'
-                trimite(f"✅ Postat pe TikTok @{info.get('cont')}: {info.get('titlu')}" + (f"\n{info['link']}" if info.get('link') else ''))
+                trimite(f"✅ Postat pe TikTok @{info.get('cont')}: {nume}" + (f"\n{info['link']}" if info.get('link') else ''))
+                eveniment(f'✅ postat {nume}')
             elif info.get('stare') == 'eroare' and not info.get('anuntat'):
                 info['anuntat'] = time.time()
                 scrie_json(os.path.join(dosar, 'info.json'), info)
-                trimite(f"⚠️ N-am putut posta „{info.get('titlu')}”: {info.get('eroare', 'motiv necunoscut')}", sunet=True)
+                trimite(f"⚠️ N-am putut posta {nume}: {info.get('eroare', 'motiv necunoscut')}", sunet=True)
+                eveniment(f'⚠️ n-a mers postarea {nume}')
+            elif info.get('stare') == 'anulat':          # „Nu-l posta” din Telegram (îl scrie sistem.py)
+                if ident in reg:
+                    reg[ident]['stare'] = 'anulat'
+                self.elibereaza_numar(info.get('episod'))
+                shutil.rmtree(dosar, ignore_errors=True)
+                jurnal(f'clip {ident}: anulat din Telegram')
+                eveniment(f'🚫 anulat {nume}')
             elif info.get('stare') == 'postat' and time.time() - info.get('anuntat', time.time()) > 2 * 86400:
                 shutil.rmtree(dosar, ignore_errors=True)      # postat de 2 zile: fișierul nu mai trebuie
         scrie_json(REGISTRU, reg)
@@ -315,9 +488,11 @@ class Banda:
         acum = time.time()
         reg = citeste_json(REGISTRU)
         for f, folder, s in list(self.sesiuni()):
-            if s.get('etapa') in ('inregistrare', 'pauza') or folder in [r['folder'] for r in self.inreg.values()]:
+            if s.get('etapa') in ETAPE_LIVE or folder in [r['folder'] for r in self.inreg.values()]:
                 continue
             if self.greu and self.greu['folder'] == folder:
+                continue
+            if self.stare_live(folder).get('de_taiat'):
                 continue
             varsta = acum - s.get('creat', acum)
             if s.get('etapa') == 'gata':

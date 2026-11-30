@@ -1,18 +1,27 @@
 #!/usr/bin/env python3
-# Clipperul TikTok — felia 2: din transcriere + chat se face cererea de analiză, iar răspunsul (analiza.json,
-# scris de sarcina programată Claude „Clipper TikTok”) se verifică și devine planul de tăiere.
+# Clipperul TikTok — felia 2: din transcriere + chat se face cererea de analiză, iar răspunsul (scris de sarcina
+# programată Claude „Clipper TikTok”) se verifică și devine planul de tăiere.
 #
-#   pregateste(folder)  -> cerere_analiza.md   (transcrierea compactă, cu secunde, + activitatea din chat pe minut)
-#   plan(folder)        -> plan_taiere.json    (apelurile și momentele de tăiat, cu intervalele exacte de bip)
+# În timpul live-ului (la fiecare ~5 minute transcrise):
+#   pregateste_live(folder) -> cerere_live.md      transcrierea de la ultimul apel tăiat până la cât e transcris acum
+#   plan_live(folder)       -> plan_live_<n>.json  apelurile deja încheiate, tăiate din bucata care încă se înregistrează
+#   Progresul stă în live_stare.json: până unde s-a analizat (gata_pana_la), cererea în așteptare, ce s-a tăiat.
+# După live:
+#   pregateste(folder)  -> cerere_analiza.md   doar ce n-a fost analizat în timpul live-ului (+ chatul pe minut)
+#   plan(folder)        -> plan_taiere.json    apelurile și momentele rămase, cu intervalele exacte de bip
 #
 # Protecția celor sunați: prenumele și orașul rămân; numele de familie, telefonul, adresa exactă și locul de muncă
 # primesc bip și ies din subtitrări. Fiecare dată semnalată de analiză trebuie regăsită în cuvintele transcrierii;
 # dacă una nu se regăsește sigur, apelul întreg se sare. Peste asta, orice șir lung de cifre e bipuit automat.
-import difflib, json, os, re, sys, unicodedata
+import difflib, json, os, re, sys, time, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clipper_comun import citeste_json, scrie_json  # noqa: E402
+from clipper_comun import citeste_json, durata, scrie_json  # noqa: E402
 
+PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
+MOMENTE_MAX = 3
+SCOR_MOMENT_LIVE = 8          # în timpul live-ului se taie doar momentele foarte tari (scor 8–10)
+CERERE_LIVE_MINIM = 240       # o cerere nouă de analiză după cel puțin atâtea secunde transcrise în plus
 FELURI_PRIVATE = {'nume de familie', 'telefon', 'adresa', 'loc de munca', 'alt identificator'}
 
 
@@ -61,7 +70,7 @@ def ora_la_video(sesiune):
     return f
 
 
-def chat_pe_minut(folder, sesiune):
+def chat_pe_minut(folder, sesiune, de_la=0.0, pana_la=1e12):
     conv = ora_la_video(sesiune)
     minute = {}
     try:
@@ -74,7 +83,7 @@ def chat_pe_minut(folder, sesiune):
         except ValueError:
             continue
         t = conv(e.get('w', 0))
-        if t is None:
+        if t is None or not (de_la <= t < pana_la):
             continue
         m = minute.setdefault(int(t // 60), {'com': 0, 'diamante': 0, 'like': 0, 'privitori': 0, 'exemple': []})
         if e['tip'] == 'com':
@@ -91,15 +100,35 @@ def chat_pe_minut(folder, sesiune):
 
 
 # ------------------------------------------------------------------ cererea de analiză
+def deja_live(folder):
+    """(de unde începe analiza de după live, rândurile despre ce s-a tăiat deja în timpul live-ului, momente rămase)"""
+    L = citeste_json(os.path.join(folder, 'live_stare.json'))
+    if not L.get('runde'):
+        return 0.0, [], MOMENTE_MAX
+    s = citeste_json(os.path.join(folder, 'sesiune.json'))
+    intact = len(s.get('parti') or []) == L.get('nr_parti', 1)     # lipirea bucăților a mers: aceleași secunde
+    de_la = L.get('gata_pana_la', 0.0) if intact else 0.0
+    linii = [f'- Ep. {a.get("episod") or "?"}: {a.get("prenume") or "?"} (secundele {a["start"]:.0f}–{a["end"]:.0f})'
+             for a in L.get('apeluri', [])]
+    return de_la, linii, max(0, MOMENTE_MAX - L.get('momente', 0))
+
+
 def pregateste(folder):
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
     tr = citeste_json(os.path.join(folder, 'transcriere.json'))
-    linii = [f'# Live @{s.get("cont")} — {timp(tr.get("durata", 0))} înregistrate', '',
-             'Transcriere automată (Whisper, română; are greșeli de auz). Fiecare rând: secunda de început | text.', '']
+    de_la, facute, momente = deja_live(folder)
+    linii = [f'# Live @{s.get("cont")} — {timp(tr.get("durata", 0))} înregistrate', '']
+    if facute:
+        linii += [f'În timpul live-ului s-au tăiat deja apelurile de mai jos. NU le mai pune în analiză. '
+                  f'Transcrierea de aici începe la secunda {de_la:.0f}, de unde n-a mai fost analizată. '
+                  f'Momente scurte: cel mult {momente} (restul s-au tăiat deja).', ''] + facute + ['']
+    linii += ['Transcriere automată (Whisper, română; are greșeli de auz). Fiecare rând: secunda de început | text.', '']
     for seg in tr.get('segmente', []):
+        if seg['start'] < de_la - 1:
+            continue
         text = re.sub(r' -(?=\w)', '-', seg['text'])
         linii.append(f'{seg["start"]:.1f} | {text}')
-    chat = chat_pe_minut(folder, s)
+    chat = chat_pe_minut(folder, s, max(0.0, de_la - 60))
     if chat:
         linii += ['', '# Chat și cadouri pe minut (date, nu apar pe imagine)', '',
                   'minut | comentarii | diamante | like-uri | privitori | exemple de comentarii']
@@ -165,14 +194,16 @@ def interval_ok(x, durata):
     return isinstance(x, (int, float)) and 0 <= x <= durata + 1
 
 
-def plan(folder):
-    """Citește analiza.json, o verifică și scrie plan_taiere.json. Întoarce (plan, probleme)."""
-    tr = citeste_json(os.path.join(folder, 'transcriere.json'))
-    an = citeste_json(os.path.join(folder, 'analiza.json'))
+def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0):
+    """Verifică o analiză față de transcriere: (clipuri, probleme). Numerotarea apelurilor începe la nr_apel;
+    apelurile care încep înainte de `de_la` (deja tăiate în timpul live-ului) se lasă deoparte."""
     durata = tr.get('durata', 0)
     lista = cuvinte(tr)
     probleme, clipuri = [], []
-    for i, a in enumerate(an.get('apeluri', []), 1):
+    apeluri = [a for a in an.get('apeluri', []) if not (isinstance(a.get('start'), (int, float)) and a['start'] < de_la - 30)]
+    if len(apeluri) < len(an.get('apeluri', [])):
+        probleme.append(f'{len(an["apeluri"]) - len(apeluri)} apeluri erau deja tăiate în timpul live-ului; le-am sărit')
+    for i, a in enumerate(apeluri, nr_apel):
         eticheta = f'apelul {i} ({a.get("prenume", "?")})'
         if not (interval_ok(a.get('start'), durata) and interval_ok(a.get('end'), durata) and a['end'] - a['start'] >= 20):
             probleme.append(f'{eticheta}: interval greșit')
@@ -195,7 +226,7 @@ def plan(folder):
                         'hook': hook, 'dezvaluire': a.get('dezvaluire'), 'replici': a.get('replici', []),
                         'bipuri': sorted(bipuri), 'sari': sar, 'descriere': a.get('descriere', ''),
                         'hashtaguri': a.get('hashtaguri', [])})
-    for j, m in enumerate(an.get('momente', [])[:3], 1):
+    for j, m in enumerate(an.get('momente', [])[:momente_max], nr_moment):
         if not (interval_ok(m.get('start'), durata) and interval_ok(m.get('end'), durata) and 8 <= m['end'] - m['start'] <= 90):
             probleme.append(f'momentul {j}: interval greșit')
             continue
@@ -216,9 +247,163 @@ def plan(folder):
         clipuri.append({'fel': 'moment', 'nr': j, 'start': m['start'], 'end': m['end'], 'prenume': m.get('prenume', ''),
                         'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': sar,
                         'descriere': m.get('descriere', ''), 'hashtaguri': m.get('hashtaguri', [])})
+    return clipuri, probleme
+
+
+def plan(folder):
+    """Citește analiza.json (de după live), o verifică și scrie plan_taiere.json. Întoarce (plan, probleme)."""
+    tr = citeste_json(os.path.join(folder, 'transcriere.json'))
+    an = citeste_json(os.path.join(folder, 'analiza.json'))
+    L = citeste_json(os.path.join(folder, 'live_stare.json'))
+    de_la, _f, momente = deja_live(folder)
+    clipuri, probleme = planifica(tr, an, len(L.get('apeluri', [])) + 1, L.get('momente', 0) + 1, momente, de_la)
     p = {'clipuri': clipuri, 'probleme': probleme}
     scrie_json(os.path.join(folder, 'plan_taiere.json'), p)
     return p, probleme
+
+
+# ------------------------------------------------------------------ în timpul live-ului
+def parti_live(folder):
+    """Bucățile înregistrate până acum, în ordine: [{stem, fisier, start, decalaj, durata, in_curs}].
+    `decalaj` = secunda din live (și din viitorul brut.mp4) la care începe bucata."""
+    fis = {}
+    for f in sorted(os.listdir(folder)):
+        m = PARTE.match(f)
+        if m:
+            stem = re.sub(r'(_flv)?\.mp4$', '', f)
+            if m.group(7) or stem not in fis:                 # bucata care încă se scrie (_flv) are întâietate
+                fis[stem] = (f, m)
+    rez, decalaj = [], 0.0
+    stems = sorted(fis)
+    for i, stem in enumerate(stems):
+        f, m = fis[stem]
+        start = time.mktime(time.strptime('-'.join(m.groups()[:6]), '%Y-%m-%d-%H-%M-%S'))
+        in_curs = bool(m.group(7)) and i == len(stems) - 1
+        d = None if in_curs else durata(os.path.join(folder, f))
+        if d is None:
+            d = max(0.0, time.time() - start)
+        rez.append({'stem': stem, 'fisier': f, 'start': start, 'decalaj': round(decalaj, 2), 'durata': round(d, 2), 'in_curs': in_curs})
+        decalaj += d
+    return rez
+
+
+def cronologie_live(folder):
+    """Transcrierea live, pe secundele live-ului întreg: {parti, segmente, transcris_pana_la}."""
+    parti = parti_live(folder)
+    tl = citeste_json(os.path.join(folder, 'transcriere_live.json')).get('parti') or {}
+    segmente, pana = [], 0.0
+    for p in parti:
+        st = tl.get(p['stem']) or {}
+        cu = p['decalaj']
+        for x in st.get('segmente', []):
+            segmente.append(dict(x, start=round(x['start'] + cu, 2), end=round(x['end'] + cu, 2),
+                                 cuvinte=[dict(c, s=round(c['s'] + cu, 2), e=round(c['e'] + cu, 2)) for c in x['cuvinte']]))
+        if st.get('pana_la'):
+            if p['in_curs']:                              # durata bucății în curs e doar estimată după ceas
+                p['durata'] = max(p['durata'], float(st['pana_la']))
+            pana = cu + min(float(st['pana_la']), p['durata'])
+    segmente.sort(key=lambda x: x['start'])
+    return {'parti': parti, 'segmente': segmente, 'transcris_pana_la': round(pana, 1)}
+
+
+def sursa_pentru(parti, a, b):
+    """Bucata care conține tot intervalul [a, b] din live, sau None dacă intervalul trece peste o cădere."""
+    for p in parti:
+        if p['decalaj'] - 0.5 <= a and b <= p['decalaj'] + p['durata'] + 0.5:
+            return p
+    return None
+
+
+def pregateste_live(folder, minim=CERERE_LIVE_MINIM):
+    """Dacă s-au transcris destule secunde noi și nu așteptăm deja un răspuns: scrie cerere_live.md. Întoarce calea sau None."""
+    cale_L = os.path.join(folder, 'live_stare.json')
+    L = citeste_json(cale_L)
+    if L.get('cerere') or os.path.exists(os.path.join(folder, 'cerere_analiza.md')):
+        return None
+    cr = cronologie_live(folder)
+    de_la, pana = L.get('gata_pana_la', 0.0), cr['transcris_pana_la']
+    if pana - de_la < minim:
+        return None
+    s = citeste_json(os.path.join(folder, 'sesiune.json'))
+    nr = L.get('runde', 0) + 1
+    linii = [f'# Live @{s.get("cont")} ÎN CURS — cererea {nr}', '',
+             f'Live-ul încă merge. E transcris până la secunda {pana:.0f} ({timp(pana)}). Rândurile de mai jos încep la '
+             f'secunda {de_la:.0f}, unde s-a terminat analiza de data trecută.',
+             f'Pune în `apeluri` DOAR apelurile care s-au încheiat sigur înainte de secunda {pana:.0f} (după ele urmează vorbă cu '
+             'chatul sau alt apel). Un apel care încă merge la final NU intră: îl primești întreg data viitoare.',
+             f'`gata_pana_la` = secunda până la care ai terminat: începutul apelului neterminat de la final, altfel ~{pana:.0f}.',
+             f'Momente scurte (`momente`, cu `scor` 1–10): doar cele foarte tari, cel mult {max(0, MOMENTE_MAX - L.get("momente", 0))}.']
+    if L.get('apeluri'):
+        linii += ['', 'Deja tăiate în cererile trecute (nu le repeta):'] + [
+            f'- {a.get("prenume") or "?"} (secundele {a["start"]:.0f}–{a["end"]:.0f})' for a in L['apeluri']]
+    linii += ['', 'Transcriere automată (Whisper, română; are greșeli de auz). Fiecare rând: secunda de început | text.', '']
+    n = 0
+    for seg in cr['segmente']:
+        if de_la - 1 <= seg['start'] < pana:
+            linii.append(f'{seg["start"]:.1f} | ' + re.sub(r' -(?=\w)', '-', seg['text']))
+            n += 1
+    if not n:
+        L['gata_pana_la'] = pana                          # doar liniște: nu deranjăm analiza
+        scrie_json(cale_L, L)
+        return None
+    chat = chat_pe_minut(folder, {'parti': cr['parti']}, de_la, pana)
+    if chat:
+        linii += ['', '# Chat și cadouri pe minut (date, nu apar pe imagine)', '',
+                  'minut | comentarii | diamante | like-uri | privitori | exemple de comentarii']
+        linii += [f'{m["minut"]} | {m["com"]} | {m["diamante"]} | {m["like"]} | {m["privitori"]} | '
+                  + ' ¦ '.join(x.replace('|', '/') for x in m['exemple']) for m in chat]
+    cale = os.path.join(folder, 'cerere_live.md')
+    open(cale + '.tmp', 'w', encoding='utf-8').write('\n'.join(linii) + '\n')
+    os.replace(cale + '.tmp', cale)
+    L.update(cerere={'nr': nr, 'de_la': de_la, 'pana_la': pana, 'la': time.time()}, nr_parti=len(cr['parti']))
+    scrie_json(cale_L, L)
+    return cale
+
+
+def plan_live(folder):
+    """Aplică analiza_live.json: (calea planului sau None, clipuri, probleme). Avansează gata_pana_la."""
+    cale_L = os.path.join(folder, 'live_stare.json')
+    L = citeste_json(cale_L)
+    cerere = L.get('cerere') or {}
+    an = citeste_json(os.path.join(folder, 'analiza_live.json'))
+    nr = cerere.get('nr') or L.get('runde', 0) + 1
+    for x in ('analiza_live.json', 'cerere_live.md'):       # păstrate pentru verificare, pleacă odată cu înregistrarea
+        if os.path.exists(os.path.join(folder, x)):
+            os.replace(os.path.join(folder, x), os.path.join(folder, x.replace('live', f'live_{nr}')))
+    de_la, pana = cerere.get('de_la', L.get('gata_pana_la', 0.0)), cerere.get('pana_la', 0.0)
+    cr = cronologie_live(folder)
+    tr = {'durata': cr['transcris_pana_la'], 'segmente': cr['segmente']}
+    apeluri = [a for a in an.get('apeluri', []) if isinstance(a.get('end'), (int, float)) and a['end'] <= pana + 5]
+    gata = an.get('gata_pana_la')
+    if not isinstance(gata, (int, float)) or not (de_la <= gata <= pana + 1):
+        gata = max([de_la] + [a['end'] for a in apeluri])
+    # un apel care trece peste o cădere a live-ului se taie după live, din brut.mp4
+    for a in sorted(apeluri, key=lambda a: a.get('start', 0)):
+        if isinstance(a.get('start'), (int, float)) and not sursa_pentru(cr['parti'], a['start'] - 1, a['end'] + 1):
+            gata = min(gata, a['start'] - 1)
+    apeluri = [a for a in apeluri if isinstance(a.get('start'), (int, float)) and a['end'] <= gata + 1]
+    momente = [m for m in an.get('momente', []) if (m.get('scor') or 0) >= SCOR_MOMENT_LIVE
+               and isinstance(m.get('end'), (int, float)) and m['end'] <= gata + 1]
+    clipuri, probleme = planifica(tr, {'apeluri': apeluri, 'momente': momente}, len(L.get('apeluri', [])) + 1,
+                                  L.get('momente', 0) + 1, max(0, MOMENTE_MAX - L.get('momente', 0)), de_la)
+    for c in clipuri:
+        capete = [c['start'], c['end']] + list(c.get('hook') or [])
+        p = sursa_pentru(cr['parti'], min(capete) - 1, max(capete) + 1)
+        if p:
+            c.update(sursa=p['stem'], decalaj=p['decalaj'])
+        else:
+            c['sari'] = c.get('sari') or 'trece peste o cădere a live-ului'
+    L.setdefault('apeluri', [])
+    L['apeluri'] += [{'nr': c['nr'], 'prenume': c.get('prenume', ''), 'start': c['start'], 'end': c['end']}
+                     for c in clipuri if c['fel'] == 'apel']
+    L['momente'] = L.get('momente', 0) + sum(1 for c in clipuri if c['fel'] == 'moment')
+    L.update(gata_pana_la=round(max(de_la, gata), 1), cerere=None, runde=nr, nr_parti=len(cr['parti']))
+    scrie_json(cale_L, L)
+    if not clipuri:
+        return None, [], probleme
+    cale = os.path.join(folder, f'plan_live_{nr}.json')
+    scrie_json(cale, {'clipuri': clipuri, 'probleme': probleme, 'live': True})
+    return cale, clipuri, probleme
 
 
 if __name__ == '__main__':

@@ -3,9 +3,9 @@
 # Rulează cu prioritate mică (o pornește supraveghetorul prin taskpolicy -b + nice), pe bucăți de 10 minute,
 # ca să nu țină în memorie un live întreg (Mac mini-ul are 8 GB și Colectorul are nevoie de ei).
 #
-#   clipper_transcrie.py --live <folder>   în timpul live-ului: transcrie fiecare bucată de 10 minute deja înregistrată
+#   clipper_transcrie.py --live <folder>   în timpul live-ului: transcrie fiecare bucată de 5 minute deja înregistrată
 #                                          (din fișierul care încă se scrie) și o ține în transcriere_live.json;
-#                                          se oprește la prima bucată încă neterminată. Întârziere: ~12–20 de minute.
+#                                          se oprește la prima bucată încă neterminată. Întârziere: ~6–10 minute.
 #   clipper_transcrie.py <folder>          după live: ia ce s-a transcris live și transcrie doar restul din brut.mp4
 #                                          -> transcriere.json
 #   clipper_transcrie.py <fișier video>    un fișier oarecare -> <fișier>.transcriere.json
@@ -14,10 +14,11 @@
 import os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clipper_comun import FFMPEG, citeste_json, durata, jurnal, scrie_json  # noqa: E402
+from clipper_comun import FFMPEG, citeste_json, durata, eveniment, jurnal, progres, scrie_json  # noqa: E402
 
 MODEL = 'mlx-community/whisper-large-v3-turbo'
 BUCATA = 600                     # secunde
+BUCATA_LIVE = 300                # în timpul live-ului: bucăți de 5 minute, ca analiza să vină mai repede
 CONTEXT = 4                      # secunde ascultate în plus de o parte și de alta, ca să nu se taie cuvinte la granițe
 MEMORIE_GB = 2.5                 # plafonul de memorie pentru MLX
 PROMPT = 'Alo, bună seara! Sunt eu, Mioara. Te-am găsit pe site-ul de matrimoniale. Ce faci, dragă? Cum te cheamă?'
@@ -65,14 +66,14 @@ def whisper(a, model):
                                   hallucination_silence_threshold=2.0, no_speech_threshold=0.6)
 
 
-def transcrie_interval(cale, de_la, pana_la=None, model=MODEL, doar_complete=False, dupa_bucata=None):
+def transcrie_interval(cale, de_la, pana_la=None, model=MODEL, doar_complete=False, dupa_bucata=None, bucata=BUCATA):
     """Transcrie [de_la, pana_la) din fișier, pe bucăți de BUCATA secunde. Fiecare bucată ascultă CONTEXT secunde
     în plus de o parte și de alta, dar păstrează doar cuvintele cu mijlocul în ea (fără cuvinte tăiate sau dublate).
     doar_complete: se oprește la prima bucată care nu e încă înregistrată de tot (live în curs).
     dupa_bucata(segmente_noi, pana_unde) e chemată după fiecare bucată. Întoarce (segmente, până_unde)."""
     segmente, t = [], de_la
     while pana_la is None or t < pana_la - 0.5:
-        sf = t + BUCATA if pana_la is None else min(t + BUCATA, pana_la)
+        sf = t + bucata if pana_la is None else min(t + bucata, pana_la)
         a0 = max(0.0, t - CONTEXT)
         cerut = sf + CONTEXT - a0
         a = audio(cale, a0, cerut)
@@ -80,6 +81,8 @@ def transcrie_interval(cale, de_la, pana_la=None, model=MODEL, doar_complete=Fal
             break                                         # bucata încă se înregistrează
         if len(a) < 16000:
             break
+        progres(fel='transcriere_live' if doar_complete else 'transcriere', de_la=round(t), pana_la=round(sf),
+                total=round(pana_la) if pana_la else None)
         noi = []
         for seg in whisper(a, model).get('segments', []):
             if not curata_segment(seg):
@@ -119,7 +122,13 @@ def transcrie_live(folder, model=MODEL):
             p['pana_la'] = t
             stare['actualizat'] = time.time()
             scrie_json(cale_stare, stare)
-        transcrie_interval(os.path.join(folder, f), p['pana_la'], None, model, doar_complete=True, dupa_bucata=salveaza)
+        cale = os.path.join(folder, f)
+        if f.endswith('_flv.mp4'):                        # bucata care încă se înregistrează: doar bucățile complete
+            transcrie_interval(cale, p['pana_la'], None, model, doar_complete=True, dupa_bucata=salveaza, bucata=BUCATA_LIVE)
+        else:                                             # bucată încheiată (live căzut și reluat): până la capăt
+            total = durata(cale) or 0
+            if total - p['pana_la'] > 1:
+                transcrie_interval(cale, p['pana_la'], total, model, dupa_bucata=salveaza, bucata=BUCATA_LIVE)
     return stare
 
 
@@ -145,8 +154,14 @@ def transcrie_sesiune(folder, model=MODEL, transcrie=transcrie_interval):
 def main():
     t0 = time.time()
     if sys.argv[1] == '--live':
-        stare = transcrie_live(sys.argv[2])
+        inainte = sum(p['pana_la'] for p in (citeste_json(os.path.join(sys.argv[2], 'transcriere_live.json')).get('parti') or {}).values())
+        try:
+            stare = transcrie_live(sys.argv[2])
+        finally:
+            progres()
         gata = sum(p['pana_la'] for p in stare['parti'].values())
+        if gata > inainte:
+            eveniment(f'📝 transcris live până la {int(gata // 3600)}:{int(gata % 3600 // 60):02d}')
         print(f'live: {gata / 60:.0f} min transcrise', flush=True)
         return
     tinta = sys.argv[1]
@@ -157,6 +172,7 @@ def main():
         segmente, _ = transcrie_interval(tinta, 0.0, durata(tinta) or 0, model)
         rez = {'model': model, 'durata': durata(tinta) or 0, 'din_live': 0, 'segmente': segmente}
         iesire, video = os.path.splitext(tinta)[0] + '.transcriere.json', tinta
+    progres()
     rez['secunde_lucru'] = round(time.time() - t0)
     scrie_json(iesire, rez)
     jurnal(f'transcris {video}: {len(rez["segmente"])} segmente, {rez["durata"]:.0f} s audio '

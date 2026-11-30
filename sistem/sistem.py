@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.6'
+VERSIUNE = '1.7'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -311,17 +311,47 @@ def actualizeaza_si_reporneste():
 # (agentul ăsta), așa că apăsarea se primește aici și se scrie ca fișier în ~/Movies/ClipperTikTok/decizii/<id>.json.
 ID_CLIP = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
 ETAPE = {'pauza': 'live-ul a căzut, aștept o eventuală reluare', 'inregistrat': 'aștept transcrierea',
-         'transcriere': 'se transcrie', 'asteapta_analiza': 'aștept analiza (sarcina Claude, o dată pe oră)',
+         'transcriere': 'se transcrie', 'asteapta_analiza': 'aștept analiza (sarcina Claude, la 10 minute)',
          'analizat': 'se taie clipurile', 'taiere': 'se taie clipurile', 'trimis': 'clipurile așteaptă decizia ta',
          'eroare': 'a dat eroare (vezi jurnalul)', 'gata': 'gata'}
 
 
+def anuleaza_clip(cb, ident):
+    """„🚫 Nu-l posta” sub un clip care se postează singur: îl scoate din coadă dacă n-a plecat încă."""
+    m = cb.get('message') or {}
+    cale = os.path.join(CLIPPER, 'de_publicat', ident, 'info.json')
+    try:
+        info = json.load(open(cale, encoding='utf-8'))
+    except (OSError, ValueError):
+        info = None
+    anulat = False
+    if not info:
+        raspuns = 'Nu mai găsesc clipul în coada de postare.'
+    elif info.get('stare') == 'aprobat':
+        info.update(stare='anulat', anulat_la=time.time())
+        json.dump(info, open(cale + '.tmp', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        os.replace(cale + '.tmp', cale)
+        raspuns, anulat = '🚫 Anulat: nu se mai postează', True
+    elif info.get('stare') == 'postat':
+        raspuns = 'E deja postat pe TikTok. Îl poți șterge din aplicația TikTok.'
+    else:
+        raspuns = f"Clipul e în starea „{info.get('stare')}”."
+    telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': raspuns, 'show_alert': 'false' if anulat else 'true'})
+    if anulat:
+        telegram('editMessageReplyMarkup', {'chat_id': CFG.get('telegram_chat_id', ''), 'message_id': m.get('message_id', ''),
+                                            'reply_markup': json.dumps({'inline_keyboard': [[{'text': '🚫 Anulat', 'callback_data': 'clip:x:' + ident}]]}, ensure_ascii=False)})
+    jurnal(f'clip {ident}: nu-l posta -> {raspuns}')
+    return 'anulat' if anulat else None
+
+
 def decizie_clip(cb):
-    """Un buton apăsat sub un clip. Întoarce 'posteaza' / 'arunca' sau None (buton străin sau deja folosit)."""
+    """Un buton apăsat sub un clip. Întoarce 'posteaza' / 'arunca' / 'anulat' sau None (buton străin sau deja folosit)."""
     m = cb.get('message') or {}
     if str((m.get('chat') or {}).get('id')) != str(CFG.get('telegram_chat_id')):
         return None                                       # doar Lucian decide
     parti = (cb.get('data') or '').split(':')
+    if len(parti) == 3 and parti[0] == 'clip' and parti[1] == 'n' and ID_CLIP.match(parti[2]):
+        return anuleaza_clip(cb, parti[2])
     if len(parti) != 3 or parti[0] != 'clip' or parti[1] not in ('p', 'a') or not ID_CLIP.match(parti[2]):
         telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', '')})
         return None
@@ -358,11 +388,85 @@ def rezumat_clipper():
     return '\n'.join(linii)
 
 
+# ------------------------------------------------------------------ /acum: ce face Mac mini-ul, într-un mesaj care se actualizează singur
+PANOU = {'id': None, 'pana_la': 0.0, 'text': '', 'ultima': 0.0}
+PANOU_VIU = 15 * 60                                       # cât timp se actualizează singur după /acum sau 🔄
+PANOU_PAS = 8                                             # secunde între actualizări
+
+
+def text_acum():
+    try:
+        if ACASA not in sys.path:
+            sys.path.insert(0, ACASA)
+        import clipper_panou
+        clipper_panou.DATE, clipper_panou.LIVE = CLIPPER, os.path.join(CLIPPER, 'live')
+        return clipper_panou.text_panou()
+    except Exception as e:                                # panoul nu oprește botul
+        return f'Nu pot citi ce face clipperul acum: {type(e).__name__}: {e}'
+
+
+def tastatura_panou():
+    return json.dumps({'inline_keyboard': [[{'text': '🔄 Actualizează', 'callback_data': 'panou:r'}]]}, ensure_ascii=False)
+
+
+def corp_panou(acum):
+    viu = acum < PANOU['pana_la']
+    subsol = (f"\n\n🔄 Se actualizează singur până la {datetime.fromtimestamp(PANOU['pana_la']):%H:%M}." if viu
+              else '\n\n⏸ Nu se mai actualizează singur. Apasă 🔄 sau scrie /acum.')
+    return text_acum() + subsol
+
+
+def trimite_panou():
+    acum = time.time()
+    PANOU['pana_la'] = acum + PANOU_VIU
+    text = corp_panou(acum)
+    r = telegram('sendMessage', {'chat_id': CFG.get('telegram_chat_id', ''), 'text': text, 'disable_notification': 'true',
+                                 'reply_markup': tastatura_panou()})
+    if r and r.get('ok') and isinstance(r.get('result'), dict):
+        PANOU.update(id=r['result'].get('message_id'), text=text, ultima=acum)
+
+
+def actualizeaza_panou(fortat=False):
+    """Editează mesajul panoului dacă s-a schimbat ceva (cât e „viu”, plus o ultimă dată când se oprește)."""
+    acum = time.time()
+    if not PANOU['id'] or (not fortat and acum - PANOU['ultima'] < PANOU_PAS):
+        return
+    if not fortat and acum >= PANOU['pana_la'] and PANOU['text'].endswith('/acum.'):
+        return                                            # oprit deja
+    text = corp_panou(acum)
+    PANOU['ultima'] = acum
+    if text == PANOU['text']:
+        return
+    r = telegram('editMessageText', {'chat_id': CFG.get('telegram_chat_id', ''), 'message_id': PANOU['id'], 'text': text,
+                                     'reply_markup': tastatura_panou()})
+    if r and r.get('ok'):
+        PANOU['text'] = text
+    elif r and 'not found' in str(r.get('description', '')):
+        PANOU['id'] = None                                # mesajul a fost șters
+
+
+def buton_panou(cb):
+    m = cb.get('message') or {}
+    if str((m.get('chat') or {}).get('id')) != str(CFG.get('telegram_chat_id')):
+        return
+    telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': 'Actualizat'})
+    if m.get('message_id') != PANOU['id']:                # un panou mai vechi: devine el cel viu
+        PANOU.update(id=m.get('message_id'), text='')
+    PANOU['pana_la'] = time.time() + PANOU_VIU
+    actualizeaza_panou(fortat=True)
+
+
 # ------------------------------------------------------------------ Telegram: /stare de oriunde
 def asculta():
     deplasare = 0
     while True:
-        r = telegram('getUpdates', {'timeout': 25, 'offset': deplasare, 'allowed_updates': '["message","callback_query"]'}, timeout=35)
+        viu = PANOU['id'] and time.time() < PANOU['pana_la']
+        r = telegram('getUpdates', {'timeout': PANOU_PAS if viu else 25, 'offset': deplasare,
+                                    'allowed_updates': '["message","callback_query"]'}, timeout=35)
+        try:
+            actualizeaza_panou()
+        except Exception as e:
+            jurnal(f'panoul /acum a dat eroare: {e}')
         if not r or not r.get('ok'):
             time.sleep(20)
             continue
@@ -370,7 +474,10 @@ def asculta():
             deplasare = u['update_id'] + 1
             if u.get('callback_query'):
                 try:
-                    decizie_clip(u['callback_query'])
+                    if (u['callback_query'].get('data') or '') == 'panou:r':
+                        buton_panou(u['callback_query'])
+                    else:
+                        decizie_clip(u['callback_query'])
                 except Exception as e:                    # un buton stricat nu oprește ascultarea
                     jurnal(f'butonul clipului a dat eroare: {e}')
                 continue
@@ -389,12 +496,14 @@ def asculta():
                 trimite(f'Sistemul AI v{VERSIUNE}. Caut actualizări…', sunet=False)
                 actualizeaza_si_reporneste()
                 trimite('Nu e nimic nou.', sunet=False)
+            elif text.startswith('/acum') or text.startswith('/live'):
+                trimite_panou()
             elif text.startswith('/clipper'):
                 trimite(rezumat_clipper(), sunet=False)
             elif text.startswith('/test'):
                 trimite('🔔 Test: așa arată o alarmă. Dacă ai auzit-o, alarmele merg.')
             elif text.startswith('/'):
-                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/test — trimite o alarmă de probă', sunet=False)
+                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/acum — ce face Mac mini-ul acum (clipperul: înregistrare, editare, postare), se actualizează singur\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/test — trimite o alarmă de probă', sunet=False)
 
 
 # ------------------------------------------------------------------ panoul (rețeaua locală, doar citire)

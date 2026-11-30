@@ -147,6 +147,35 @@ asculta_cu([{'update_id': 16, 'message': {'chat': {'id': 42}, 'text': '/clipper'
 t = mesaje()[-1]
 verifica('🔴 înregistrez @cont_a' in t and 'transcris live 40 min' in t and '⚪️ @cont_b: offline' in t and '⚠️ @cont_c: TikRec' in t and 'așteaptă decizia ta' in t and '95.2 GB' in t,
          '/clipper → ce înregistrează acum, conturile offline/cu eroare și ce așteaptă decizia')
+# 13c. /acum: panoul clipperului într-un mesaj care se actualizează singur; „Nu-l posta” la postarea automată
+shutil.copy(os.path.join(AICI, '..', 'clipper_panou.py'), ACASA)
+asculta_cu([{'update_id': 17, 'message': {'chat': {'id': 42}, 'text': '/acum'}}])
+pan = [c for m, c in trimise if m == 'sendMessage'][-1]
+verifica(pan['text'].startswith('🖥 Mac mini acum') and 'Se actualizează singur până la' in pan['text'] and 'panou:r' in pan['reply_markup']
+         and pan['disable_notification'] == 'true', '/acum → panoul clipperului, fără sunet, cu buton 🔄 și actualizare automată')
+s.PANOU.update(id=500, ultima=0.0, text='vechi'); trimise.clear(); s.actualizeaza_panou()
+ed = [c for m, c in trimise if m == 'editMessageText']
+verifica(len(ed) == 1 and ed[0]['message_id'] == 500, 'cât e viu, panoul se editează singur când se schimbă ceva')
+trimise.clear(); s.actualizeaza_panou()
+verifica(not trimise, 'dar nu mai des de o dată la câteva secunde')
+s.PANOU.update(pana_la=time.time() - 1, ultima=0.0); s.actualizeaza_panou()
+verifica('Nu se mai actualizează singur' in [c for m, c in trimise if m == 'editMessageText'][-1]['text'], 'după 15 minute se oprește și spune asta')
+trimise.clear(); s.PANOU['ultima'] = 0.0; s.actualizeaza_panou()
+verifica(not trimise, 'oprit = nu mai editează nimic')
+asculta_cu([cb(18, 42, 'panou:r', 500)])
+verifica(any(m == 'answerCallbackQuery' and c.get('text') == 'Actualizat' for m, c in trimise) and s.PANOU['pana_la'] > time.time() + 800
+         and any(m == 'editMessageText' for m, c in trimise), '🔄 → actualizare pe loc și încă 15 minute de actualizare automată')
+coada = os.path.join(CLIP, 'de_publicat')
+for ident, stare in (('20261130-apel01', 'aprobat'), ('20261130-apel02', 'postat')):
+    os.makedirs(os.path.join(coada, ident))
+    json.dump({'id': ident, 'stare': stare, 'titlu': 'x'}, open(os.path.join(coada, ident, 'info.json'), 'w'))
+asculta_cu([cb(19, 999, 'clip:n:20261130-apel01')])
+verifica(json.load(open(os.path.join(coada, '20261130-apel01', 'info.json')))['stare'] == 'aprobat', '„Nu-l posta” din alt chat → ignorat')
+asculta_cu([cb(20, 42, 'clip:n:20261130-apel01', 80), cb(21, 42, 'clip:n:20261130-apel02', 81)])
+i1, i2 = (json.load(open(os.path.join(coada, x, 'info.json'))) for x in ('20261130-apel01', '20261130-apel02'))
+raspunsuri_cb = [c.get('text', '') for m, c in trimise if m == 'answerCallbackQuery']
+verifica(i1['stare'] == 'anulat' and i2['stare'] == 'postat' and '🚫 Anulat' in [c for m, c in trimise if m == 'editMessageReplyMarkup'][0]['reply_markup']
+         and any('deja postat' in r for r in raspunsuri_cb), '„Nu-l posta” scoate clipul din coadă; dacă e deja postat, spune cum îl ștergi')
 # 14. panoul
 threading.Thread(target=lambda: s.ThreadingHTTPServer(('127.0.0.1', 18790), s.Panou).serve_forever(), daemon=True).start(); time.sleep(0.3)
 seteaza(**{'ro.lucian.cryptoradar': {'exit': 1}}); s.tura(T0 + 11 * 3600)

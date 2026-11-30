@@ -1,6 +1,6 @@
 # Stare — 30 nov. 2026
 
-**Faza:** Sistemul AI v1.5 instalat pe Mac mini (30 nov.), cu Clipperul TikTok pornit permanent. Banda anunțului Novaria e în skill-ul `banda-anunt` (vezi PLAN.md).
+**Faza:** Sistemul AI v1.7 pe Mac mini (30 nov.), cu Clipperul TikTok pornit permanent. Banda anunțului Novaria e în skill-ul `banda-anunt` (vezi PLAN.md).
 
 **Clipperul TikTok (nou, 30 nov.):**
 - **Pândă + înregistrare:** merge permanent (`ro.lucian.clipper`); verifică la 90 s cele 4 conturi ale creatorului. Testat pe un live real: 2 min înregistrate, fluxul curat 720p, remux MP4, oprire curată, chatul salvat separat.
@@ -15,6 +15,14 @@
 - Primul live real se înregistrează (30 nov., 20:20); e primul care trece prin toată banda.
 
 **v1.6 (30 nov., seara):** transcrierea merge în timpul live-ului (bucăți de 10 min, întârziere ~12–20 min); `/clipper` arată cât e transcris. Golurile din fluxul live se umplu cu liniște, ca timpii să rămână exacți (verificat: 0 ms decalaj între fișierul live și MP4-ul final). Pentru live-ul din 30 nov. a rulat un ajutor temporar (`~/ClipperTikTok/ajutor_live_azi.sh`), fiindcă supraveghetorul pornise cu codul vechi.
+
+**v1.7 (30 nov., 23:30):** clipurile se fac și pleacă în timpul live-ului.
+- Transcriere live pe bucăți de 5 min; după fiecare ~4 min noi, cerere de analiză live (`cerere_live.md`), de la ultimul apel tăiat.
+- Sarcina Claude rulează la 10 minute: analiza live (doar apelurile încheiate), postarea, apoi analiza de după live (doar restul).
+- Fiecare apel se taie din bucata care încă se înregistrează, unul câte unul; cu postare automată (cerută de Lucian, `postare_automata` în configurația locală) intră direct în coada de postare și vine pe Telegram cu „🚫 Nu-l posta”.
+- `/acum` în Telegram: ce face Mac mini-ul chiar acum (înregistrare, transcriere, analiză, editare cu procent, coada de postare, ce face Claude, ultimele întâmplări), într-un mesaj care se actualizează singur 15 min.
+- Banda merge la 10 s (verificarea live-urilor tot la 90 s). 42 de teste pentru clipper, 56 pentru sistem.
+- Live-ul din 30 nov. (pornit cu codul vechi) e ajutat de `~/ClipperTikTok/ajutor_live.py`, care face pașii noi doar pentru el; după live supraveghetorul trece singur pe codul nou.
 
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 

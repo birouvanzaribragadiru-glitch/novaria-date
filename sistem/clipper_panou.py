@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+# Clipperul TikTok — panoul „ce face Mac mini-ul acum”, pentru /acum în Telegram (îl citește sistem.py).
+# Doar biblioteca standard (merge și cu Python 3.9 din sistem). Citește direct fișierele, deci e la zi la secundă:
+# înregistrarea în curs, transcrierea live, analiza, editarea (cu procent), coada de postare, ultimele întâmplări.
+#
+#   clipper_panou.py                 tipărește panoul
+#   clipper_panou.py --de-lucru      pentru sarcina Claude: ce are de analizat / postat (și notează că a verificat)
+#   clipper_panou.py --incep "text"  sarcina Claude anunță ce face acum (apare în panou)
+#   clipper_panou.py --gata "text"   sarcina Claude a terminat (rezumatul apare în panou)
+import glob, json, os, re, subprocess, sys, time
+
+DATE = os.path.expanduser(os.environ.get('CLIPPER_DATE', '~/Movies/ClipperTikTok'))
+LIVE = os.path.join(DATE, 'live')
+PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
+ETAPE = {'pauza': 'live-ul a căzut, aștept o eventuală reluare', 'inregistrat': 'urmează transcrierea finală',
+         'transcriere': 'transcriu restul live-ului', 'asteapta_analiza': 'aștept analiza lui Claude (rulează la 10 min)',
+         'analizat': 'urmează tăierea', 'taiere': 'tai clipurile de după live', 'trimis': 'clipurile așteaptă decizia ta',
+         'eroare': 'a dat eroare (vezi jurnalul)'}
+
+
+def j(cale):
+    try:
+        return json.load(open(cale, encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def scrie(cale, date):
+    tmp = cale + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(date, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, cale)
+
+
+def ora(ts, sec=False):
+    return time.strftime('%H:%M:%S' if sec else '%H:%M', time.localtime(ts)) if ts else '—'
+
+
+def hm(sec):
+    sec = int(max(0, sec or 0))
+    return f'{sec // 3600}:{sec % 3600 // 60:02d}'
+
+
+def durata_text(sec):
+    m = int(round(max(0, sec or 0) / 60))
+    return f'{m // 60} h {m % 60:02d} min' if m >= 60 else f'{m} min'
+
+
+def mii(n):
+    return f'{int(n):,}'.replace(',', '.')
+
+
+# ------------------------------------------------------------------ bucăți de informație
+def inregistrare(folder, s, acum):
+    """Rândurile despre un live în curs (sau căzut de curând)."""
+    parti = []
+    for f in sorted(os.listdir(folder)):
+        m = PARTE.match(f)
+        if m:
+            parti.append((time.mktime(time.strptime('-'.join(m.groups()[:6]), '%Y-%m-%d-%H-%M-%S')), f))
+    gb = sum(os.path.getsize(os.path.join(folder, f)) for _t, f in parti) / 1e9
+    start = parti[0][0] if parti else s.get('creat', acum)
+    cont = s.get('cont', '?')
+    linii = []
+    if s.get('etapa') == 'inregistrare':
+        linii.append(f'🔴 Înregistrez @{cont} din {ora(start)} ({durata_text(acum - start)}) · {gb:.1f} GB'.replace('.', ',', 1))
+    else:
+        linii.append(f'⏸ Live-ul @{cont} s-a oprit la {ora(s.get("oprit"))}; aștept 10 min o reluare · {gb:.1f} GB'.replace('.', ',', 1))
+    # chatul: comentarii, diamante, privitori (doar numere)
+    com = diam = priv = 0
+    try:
+        for l in open(os.path.join(folder, 'chat.jsonl'), encoding='utf-8'):
+            if '"com"' in l:
+                com += 1
+            elif '"cadou"' in l or '"privitori"' in l:
+                e = json.loads(l)
+                if e.get('tip') == 'cadou':
+                    diam += e.get('diamante', 0)
+                elif e.get('tip') == 'privitori':
+                    priv = e.get('n', priv)
+    except (OSError, ValueError):
+        pass
+    if com or diam or priv:
+        linii.append(f'   💬 {mii(com)} comentarii · 💎 {mii(diam)} diamante' + (f' · 👀 {mii(priv)} acum' if priv else ''))
+    tl = j(os.path.join(folder, 'transcriere_live.json')).get('parti') or {}
+    transcris = sum(p.get('pana_la', 0) for p in tl.values())
+    if transcris:
+        ultima = parti[-1] if parti else None
+        in_urma = (acum - ultima[0]) - (tl.get(re.sub(r'(_flv)?\.mp4$', '', ultima[1])) or {}).get('pana_la', 0) if ultima else 0
+        linii.append(f'📝 Transcris live: {durata_text(transcris)}' + (f' (în urmă cu ~{durata_text(in_urma)})' if in_urma > 90 else ''))
+    L = j(os.path.join(folder, 'live_stare.json'))
+    if L.get('cerere'):
+        c = L['cerere']
+        linii.append(f'🧠 Analiză live #{c.get("nr")}: cerută la {ora(c.get("la"))} (până la {hm(c.get("pana_la"))}), '
+                     'o face Claude la următoarea rulare')
+    elif L.get('runde'):
+        linii.append(f'🧠 Analizat live până la {hm(L.get("gata_pana_la"))} ({L["runde"]} runde)')
+    taiate = len(L.get('apeluri', []))
+    if taiate or L.get('de_taiat'):
+        linii.append(f'✂️ Apeluri găsite în live-ul ăsta: {taiate}' + (f' · de tăiat încă: {len(L["de_taiat"])}' if L.get('de_taiat') else ''))
+    return linii
+
+
+def lucru_acum(st, acum):
+    """Ce face acum lucrul greu (transcriere / editare), cu procent unde se poate."""
+    p = j(os.path.join(DATE, 'progres.json'))
+    lucru = st.get('lucru') or {}
+    proaspat = p and acum - p.get('la', 0) < 1800
+    if proaspat and p.get('fel') == 'editare':
+        procent = ''
+        try:
+            text = open(os.path.join(DATE, 'progres_ffmpeg.txt'), encoding='utf-8').read()
+            us = [int(x) for x in re.findall(r'out_time_us=(\d+)', text)]
+            if us and p.get('total'):
+                procent = f' · {min(99, int(us[-1] / 1e6 / p["total"] * 100))}%'
+        except (OSError, ValueError):
+            pass
+        nume = (f'Ep. {p["episod"]} ' if p.get('episod') else '') + f'„{p.get("text", "")}”'
+        return f'⚙️ Acum: editez {nume}{procent}'
+    if proaspat and p.get('fel', '').startswith('transcriere'):
+        if p['fel'] == 'transcriere_live':
+            return f'⚙️ Acum: transcriu live bucata {hm(p.get("de_la"))}–{hm(p.get("pana_la"))}'
+        return f'⚙️ Acum: transcriu după live, {hm(p.get("de_la"))} din {hm(p.get("total"))}'
+    if lucru.get('fel') and acum - st.get('actualizat', 0) < 300:
+        fel = {'transcriere_live': 'transcriere live', 'taiere_live': 'editare', 'taiere': 'editare după live',
+               'rerandare': 'refac un clip cu numărul corect'}.get(lucru['fel'], lucru['fel'])
+        return f'⚙️ Acum: {fel} {lucru.get("text", "")}'.rstrip() + f' (de la {ora(lucru.get("de_la"))})'
+    return '💤 Acum: nimic greu (aștept)'
+
+
+def postare(acum):
+    linii = []
+    coada, postate, erori = [], [], []
+    for cale in glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json')):
+        i = j(cale)
+        nume = (f'Ep. {i["episod"]}' if i.get('episod') else '') or f'„{(i.get("titlu") or "?")[:28]}”'
+        if i.get('stare') == 'aprobat':
+            coada.append((i.get('episod') or 10 ** 6, i.get('aprobat_la', 0), nume))
+        elif i.get('stare') == 'postat':
+            postate.append((i.get('postat_la') or i.get('anuntat') or 0, nume))
+        elif i.get('stare') == 'eroare':
+            erori.append((i.get('anuntat') or 0, nume, i.get('eroare', '')))
+    sarcina = j(os.path.join(DATE, 'sarcina.json'))
+    if coada:
+        linii.append(f'📤 De postat: {len(coada)} (' + ', '.join(x[2] for x in sorted(coada)) + ')')
+    azi = [x for x in postate if time.localtime(x[0])[:3] == time.localtime(acum)[:3]]
+    if postate:
+        ultima = max(postate)
+        linii.append(f'✅ Postate azi: {len(azi)} · ultimul {ultima[1]} la {ora(ultima[0])}')
+    for _t, n, e in sorted(erori)[-2:]:
+        linii.append(f'⚠️ Postarea {n} n-a mers: {e[:80]}')
+    if sarcina.get('lucreaza') and acum - sarcina.get('din', 0) < 1800 and not sarcina.get('terminat', 0) > sarcina.get('din', 0):
+        linii.append(f'🤖 Claude lucrează acum: {sarcina["lucreaza"][:90]}')
+    elif sarcina.get('verificat'):
+        linii.append(f'🤖 Claude a verificat ultima dată la {ora(sarcina["verificat"])}'
+                     + (f' · {sarcina["rezumat"][:80]}' if sarcina.get('rezumat') and acum - sarcina.get('terminat', 0) < 3600 else ''))
+    return linii
+
+
+def sistem():
+    parti = []
+    try:
+        st = os.statvfs(DATE)
+        parti.append(f'💾 {st.f_bavail * st.f_frsize / 1e9:.0f} GB liberi')
+    except OSError:
+        pass
+    try:
+        r = subprocess.run(['/usr/bin/memory_pressure', '-Q'], capture_output=True, text=True, timeout=5)
+        m = re.search(r'(\d+)%', r.stdout)
+        if m:
+            parti.append(f'RAM liber {m.group(1)}%')
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    parti.append(f'încărcare {os.getloadavg()[0]:.1f}'.replace('.', ','))
+    return ' · '.join(parti)
+
+
+def text_panou(acum=None):
+    acum = acum or time.time()
+    st = j(os.path.join(DATE, 'stare_clipper.json'))
+    linii = [f'🖥 Mac mini acum · {ora(acum, True)}', '']
+    live, dupa = [], []
+    try:
+        foldere = sorted(os.listdir(LIVE))
+    except OSError:
+        foldere = []
+    for f in foldere:
+        folder = os.path.join(LIVE, f)
+        s = j(os.path.join(folder, 'sesiune.json'))
+        if s.get('etapa') in ('inregistrare', 'pauza'):
+            live += inregistrare(folder, s, acum)
+        elif s.get('etapa') and s.get('etapa') != 'gata':
+            dupa.append(f'• @{s.get("cont")} din {f[8:10]}.{f[5:7]}: {ETAPE.get(s["etapa"], s["etapa"])}')
+    if live:
+        linii += live
+    else:
+        offline = [c for c, v in (st.get('conturi') or {}).items() if not v.get('eroare')]
+        cu_eroare = [c for c, v in (st.get('conturi') or {}).items() if v.get('eroare')]
+        linii.append('⚪️ Niciun live acum' + (f' (verific @{", @".join(offline)} la 90 s)' if offline else ''))
+        if cu_eroare:
+            linii.append(f'⚠️ Nu pot verifica: @{", @".join(cu_eroare)}')
+    linii.append(lucru_acum(st, acum))
+    if dupa:
+        linii += ['', 'După live:'] + dupa
+    pst = postare(acum)
+    if pst:
+        linii += [''] + pst
+    if st.get('actualizat') and acum - st['actualizat'] > 600:
+        linii += ['', f'⚠️ Clipperul nu și-a mai scris starea din {ora(st["actualizat"])}: poate s-a oprit.']
+    linii += ['', sistem()]
+    try:
+        ev = [json.loads(l) for l in open(os.path.join(DATE, 'activitate.jsonl'), encoding='utf-8').read().splitlines()[-8:] if l.strip()]
+    except (OSError, ValueError):
+        ev = []
+    if ev:
+        linii += ['', 'Ultimele:'] + [f'{ora(e["w"])} {e["text"]}' for e in reversed(ev)]
+    return '\n'.join(linii)[:3900]
+
+
+# ------------------------------------------------------------------ pentru sarcina Claude
+def de_lucru():
+    live, finale, postat = [], [], []
+    for cale in sorted(glob.glob(os.path.join(LIVE, '*', 'sesiune.json'))):
+        folder = os.path.dirname(cale)
+        s = j(cale)
+        if os.path.exists(os.path.join(folder, 'cerere_live.md')) and not os.path.exists(os.path.join(folder, 'analiza_live.json')) \
+                and not os.path.exists(os.path.join(folder, 'cerere_analiza.md')):
+            live.append(folder)
+        if s.get('etapa') == 'asteapta_analiza' and os.path.exists(os.path.join(folder, 'cerere_analiza.md')) \
+                and not os.path.exists(os.path.join(folder, 'analiza.json')):
+            finale.append(folder)
+    for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
+        if j(cale).get('stare') == 'aprobat':
+            postat.append(os.path.dirname(cale))
+    sarcina = j(os.path.join(DATE, 'sarcina.json'))
+    sarcina['verificat'] = time.time()
+    try:
+        scrie(os.path.join(DATE, 'sarcina.json'), sarcina)
+    except OSError:
+        pass
+    print('ANALIZA_LIVE', live)
+    print('ANALIZA_FINALA', finale)
+    print('DE_POSTAT', postat)
+    if not (live or finale or postat):
+        print('NIMIC')
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--de-lucru':
+        de_lucru()
+    elif len(sys.argv) > 2 and sys.argv[1] in ('--incep', '--gata'):
+        x = j(os.path.join(DATE, 'sarcina.json'))
+        if sys.argv[1] == '--incep':
+            x.update(lucreaza=sys.argv[2][:200], din=time.time())
+        else:
+            x.update(rezumat=sys.argv[2][:200], terminat=time.time(), verificat=time.time())
+        scrie(os.path.join(DATE, 'sarcina.json'), x)
+    else:
+        print(text_panou())

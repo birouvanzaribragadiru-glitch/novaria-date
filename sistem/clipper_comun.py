@@ -14,6 +14,9 @@ LIVE = os.path.join(DATE, 'live')                   # un folder pe live: <data>_
 DECIZII = os.path.join(DATE, 'decizii')             # butoanele din Telegram (le scrie sistem.py)
 JURNAL = os.path.join(ACASA, 'clipper.log')
 STARE = os.path.join(DATE, 'stare_clipper.json')    # o citește și sistem.py pentru /clipper
+ACTIVITATE = os.path.join(DATE, 'activitate.jsonl') # ce s-a întâmplat, pe scurt, pentru /acum
+PROGRES = os.path.join(DATE, 'progres.json')        # ce face acum lucrul greu (transcriere / editare), pentru /acum
+PROGRES_FFMPEG = os.path.join(DATE, 'progres_ffmpeg.txt')
 FFMPEG = os.path.join(ACASA, 'bin', 'ffmpeg')
 PYTHON = os.path.join(ACASA, 'env', 'bin', 'python')
 RECORDER = os.path.join(ACASA, 'vendor', 'tiktok-live-recorder', 'src')
@@ -27,6 +30,7 @@ IMPLICIT = {
     'pauza_reluare_minute': 10,    # dacă live-ul cade și revine în atâtea minute, e aceeași sesiune
     'durata_minima_minute': 3,     # live-urile mai scurte se aruncă
     'subtitrari': True,
+    'postare_automata': False,     # True: clipurile se postează singure imediat după tăiere (cu buton „Nu-l posta” pe Telegram)
 }
 
 
@@ -55,6 +59,30 @@ def jurnal(mesaj, cale=None):
             os.replace(cale, cale + '.1')
         with open(cale, 'a', encoding='utf-8') as f:
             f.write(f'{datetime.now():%Y-%m-%d %H:%M:%S} {mesaj}\n')
+    except OSError:
+        pass
+
+
+def eveniment(text):
+    """Un rând scurt în istoricul pe care îl arată /acum pe Telegram (păstrează ultimele ~200)."""
+    try:
+        os.makedirs(DATE, exist_ok=True)
+        with open(ACTIVITATE, 'a', encoding='utf-8') as f:
+            f.write(json.dumps({'w': round(time.time()), 'text': text}, ensure_ascii=False) + '\n')
+        if os.path.getsize(ACTIVITATE) > 60_000:
+            linii = open(ACTIVITATE, encoding='utf-8').read().splitlines()[-200:]
+            open(ACTIVITATE, 'w', encoding='utf-8').write('\n'.join(linii) + '\n')
+    except OSError:
+        pass
+
+
+def progres(**x):
+    """Ce face lucrul greu chiar acum (fel, text, pas, din, total...). Fără argumente: s-a terminat."""
+    try:
+        if x:
+            scrie_json(PROGRES, dict(x, la=time.time()))
+        elif os.path.exists(PROGRES):
+            os.remove(PROGRES)
     except OSError:
         pass
 

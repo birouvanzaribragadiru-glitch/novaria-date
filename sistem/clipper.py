@@ -10,9 +10,10 @@ import os, re, shutil, signal, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_banda import Banda  # noqa: E402
 from clipper_comun import (ACASA, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER, STARE,  # noqa: E402
-                           cfg, citeste_json, durata, gb_liberi, jurnal, ore_minute, scrie_json, trimite)
+                           cfg, citeste_json, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json, trimite)
 
-VERSIUNE_CLIPPER = '1.0'
+VERSIUNE_CLIPPER = '1.1'
+PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
 AICI = os.path.dirname(os.path.abspath(__file__))
 ALERTA_REPETATA = 6 * 3600
 
@@ -138,8 +139,10 @@ class Clipper(Banda):
         cafea = subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(proc.pid)])   # Mac-ul nu adoarme cât înregistrăm
         self.inreg[cont] = {'proc': proc, 'chat': chat, 'cafea': cafea, 'folder': folder, 'de_la': time.time()}
         jurnal(f'@{cont} e live: {"reiau" if reluare else "pornesc"} înregistrarea în {folder}')
+        eveniment(f'🔴 @{cont} {"a revenit live: reiau" if reluare else "e live: pornesc"} înregistrarea')
         if not reluare:
-            trimite(f'🔴 Mioara e live pe @{cont}. Înregistrez fluxul curat (fără chat pe imagine).')
+            trimite(f'🔴 Mioara e live pe @{cont}. Înregistrez fluxul curat (fără chat pe imagine).'
+                    + (' Clipurile apelurilor încheiate vin pe parcurs, cât merge live-ul.' if self.c.get('postare_automata') else ''))
 
     def opreste(self, cont, motiv):
         r = self.inreg.get(cont)
@@ -168,6 +171,7 @@ class Clipper(Banda):
             s.update({'etapa': 'pauza', 'oprit': time.time()})
             scrie_json(s_cale, s)
             jurnal(f'@{cont}: recorderul s-a oprit (cod {r["proc"].returncode}); aștept {self.c["pauza_reluare_minute"]} min o eventuală reluare')
+            eveniment(f'⏸ live-ul @{cont} s-a oprit; aștept {self.c["pauza_reluare_minute"]} min o reluare')
 
     # -------------------------------------------------------------- încheierea sesiunii: bucăți -> brut.mp4
     def parti(self, folder):
@@ -241,8 +245,12 @@ class Clipper(Banda):
             s.update({'etapa': 'inregistrat', 'parti': parti, 'durata': round(total, 1), 'gb': round(gb, 2), 'inregistrat_la': time.time()})
             scrie_json(s_cale, s)
             jurnal(f'{f}: sesiune încheiată, {ore_minute(total)}, {gb:.1f} GB')
+            eveniment(f'⏹ live încheiat @{s.get("cont")}: {ore_minute(total)}, {gb:.1f} GB')
+            gata_live = len(citeste_json(os.path.join(folder, 'live_stare.json')).get('apeluri', []))
             trimite(f'⏹ Live-ul de pe @{s.get("cont")} s-a terminat: {ore_minute(total)} înregistrate ({gb:.1f} GB).\n'
-                    'Urmează transcrierea și tăierea; clipurile vin aici, cu butoane, pentru aprobare.')
+                    + (f'{gata_live} apeluri sunt deja tăiate din timpul live-ului. ' if gata_live else '')
+                    + ('Urmează restul: transcriere, tăiere, postare automată.' if self.c.get('postare_automata')
+                       else 'Urmează transcrierea și tăierea; clipurile vin aici, cu butoane, pentru aprobare.'))
 
     # -------------------------------------------------------------- starea pentru /clipper și panou
     def scrie_starea(self):
@@ -253,7 +261,9 @@ class Clipper(Banda):
                 sesiuni.append({'folder': f, 'cont': s.get('cont'), 'etapa': s.get('etapa'), 'durata': s.get('durata'), 'gb': s.get('gb')})
         self.stare.update({
             'versiune': VERSIUNE_CLIPPER, 'actualizat': time.time(), 'gb_liberi': round(gb_liberi(), 1),
-            'lucru': {'fel': self.greu['fel'], 'folder': os.path.basename(self.greu['folder']), 'de_la': self.greu['de_la']} if self.greu else None,
+            'lucru': {'fel': self.greu['fel'], 'folder': os.path.basename(self.greu['folder']), 'de_la': self.greu['de_la'],
+                      'text': self.greu.get('text', '')} if self.greu else None,
+            'postare_automata': bool(self.c.get('postare_automata')),
             'conturi': self.conturi, 'sesiuni': sesiuni,
             'inregistrari': {c: {'folder': os.path.basename(r['folder']), 'de_la': r['de_la'],
                                  'transcris_min': round(sum(p.get('pana_la', 0) for p in citeste_json(os.path.join(r['folder'], 'transcriere_live.json'))
@@ -270,13 +280,15 @@ class Clipper(Banda):
     def liber_de_treaba(self):
         return not self.inreg and not self.greu
 
-    def tura(self):
+    def tura(self, completa=True):
         self.c = cfg()
         self.verifica_inregistrarile()
-        self.verifica_conturile()
-        self.incheie_sesiunile()
+        if completa:
+            self.verifica_conturile()
+            self.incheie_sesiunile()
         self.banda()
-        self.curata()
+        if completa:
+            self.curata()
         self.scrie_starea()
 
     def ruleaza(self):
@@ -288,16 +300,19 @@ class Clipper(Banda):
                 s.update({'etapa': 'pauza', 'oprit': time.time()})
                 scrie_json(s_cale, s)
         self.reia_intrerupte()
+        ultima_completa = 0.0
         while True:
-            inceput = time.time()
+            completa = time.time() - ultima_completa >= self.c['interval_secunde']
+            if completa:
+                ultima_completa = time.time()
             try:
-                self.tura()
+                self.tura(completa)
             except Exception as e:
                 jurnal(f'tura a dat eroare: {type(e).__name__}: {e}')
             if self.amprenta_cod() != self.cod_la_pornire and self.liber_de_treaba():
                 jurnal('cod nou (actualizare automată): repornesc')
                 sys.exit(0)                               # launchd mă pornește din nou cu codul nou
-            time.sleep(max(10, self.c['interval_secunde'] - (time.time() - inceput)))
+            time.sleep(PAS_BANDA)
 
 
 def opreste_tot(clipper):
