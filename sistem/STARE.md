@@ -50,6 +50,8 @@
 
 **v1.24 (1 dec., ~01:15):** pândă paralelă (6 conturi deodată, ~1 min pe tur în loc de ~4), două benzi (transcriere și editare în paralel), editare într-o singură trecere (TikTok + Telegram), panou `/acum` compact cu multe live-uri, rânduri corecte la transcrierea live-urilor multe. 47 de creatori (54 de conturi), toți cu acord. Vezi `ARHITECTURA.md`. 71 + 56 de teste.
 
+**v1.26 (1 dec., ~01:25):** loc pe disc: la creatorii cu momente, înregistrarea brută se șterge imediat după tăierea de după live (la Mioara rămâne până la decizie, cel mult 3 zile, pentru renumerotare); clipul confirmat pe TikTok își pierde fișierul imediat; copia pentru Telegram se șterge cum a ajuns. 73 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

@@ -425,6 +425,9 @@ class Banda:
         reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
                       'mesaj_id': m.get('message_id'), 'creator': cr['id'], 'parte': r.get('parte')}
         scrie_json(REGISTRU, reg)
+        for k in ('telegram', 'coperta'):                 # copia mică a ajuns pe Telegram: nu mai ocupă loc
+            if r.get(k) and os.path.exists(r[k]):
+                os.remove(r[k])
         eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → pe Telegram, așteaptă decizia ta')
         return True
 
@@ -454,6 +457,21 @@ class Banda:
             rezumat += ['', '⚠️ Cu erori:'] + ['• ' + x for x in erori]
         trimite('\n'.join(rezumat), sunet=False)
         self.seteaza(folder, etapa='trimis' if trimise else 'gata', trimis_la=time.time())
+        self.sterge_brut_dupa_taiere(folder)
+
+    def sterge_brut_dupa_taiere(self, folder):
+        """La creatorii cu momente, înregistrarea brută nu mai trebuie după tăierea de după live (clipurile sunt
+        fișiere separate, iar momentele nu se renumerotează): se șterge imediat, ca să nu se adune zeci de GB pe seară."""
+        if self.creator(folder).get('tip') != 'momente' or self.stare_live(folder).get('de_taiat'):
+            return
+        eliberat = 0
+        for f in os.listdir(folder):
+            if f == 'brut.mp4' or (f.startswith('TK_') and f.endswith('.mp4')):
+                eliberat += os.path.getsize(os.path.join(folder, f))
+                os.remove(os.path.join(folder, f))
+        if eliberat:
+            self.seteaza(folder, brut_sters=time.time())
+            jurnal(f'{os.path.basename(folder)}: clipurile sunt tăiate; am șters înregistrarea brută ({eliberat / 1e9:.1f} GB)')
 
     # -------------------------------------------------------------- deciziile din Telegram (când postarea nu e automată)
     def decizii(self):
@@ -566,6 +584,8 @@ class Banda:
                     reg[ident]['stare'] = 'postat'
                 trimite(f"✅ Postat pe TikTok @{info.get('cont')}: {nume}" + (f"\n{info['link']}" if info.get('link') else ''))
                 eveniment(f'✅ postat {nume}')
+                if os.path.exists(os.path.join(dosar, 'clip.mp4')):   # e pe TikTok: fișierul nu mai trebuie
+                    os.remove(os.path.join(dosar, 'clip.mp4'))
                 try:                                          # pentru învățarea săptămânală: ce s-a postat, ce fel, cât de lung
                     with open(os.path.join(ACASA, 'postari.jsonl'), 'a', encoding='utf-8') as fp:
                         fp.write(json.dumps({k: info.get(k) for k in ('postat_la', 'postId', 'link', 'creator', 'tip', 'test', 'titlu',

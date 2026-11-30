@@ -37,7 +37,8 @@ pândă (paralel, 6 deodată) ──► înregistrare (proces separat, supravie�
 | Lucru greu | o bandă: o editare de 40 min bloca transcrierea a 13 live-uri | două benzi: audio + video în paralel |
 | Editare | 2 treceri (clip + copie Telegram) | 1 trecere: un moment de 36 s în ~9 s |
 | Transcriere la creatorii cu momente | tot live-ul (~9 min de Whisper pe oră de live) | doar ferestrele fierbinți (~1–2 min pe oră) |
-| Live-uri deodată | 6 | 20 (o înregistrare = ~35–60 MB) |
+| Live-uri deodată | 6 | 20 (o înregistrare = ~35–60 MB de memorie, ~0,3 GB pe oră pe disc) |
+| Disc | brutul stătea până la decizie (≤ 3 zile), clipurile postate 2 zile | brutul pleacă după tăiere (creatorii cu momente), clipul postat imediat, copia Telegram după trimitere |
 | Cost Claude | Opus, la 10 min non-stop, transcrieri întregi | Sonnet; 10 min seara/noaptea, orar ziua; doar ferestre, o dată la 30 min de live |
 | Repornire pentru cod nou | doar fără live-uri (rar) | oricând nu se editează nimic; înregistrările se preiau din mers |
 

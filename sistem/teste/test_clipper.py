@@ -487,4 +487,22 @@ bb.banda()
 verifica('taiere_live' in bb.pornite and 'transcriere_live' in bb.pornite and set(bb.benzi) == {'audio', 'video'},
          'transcrierea și editarea pornesc în paralel, pe benzi diferite')
 
+# 20. locul pe disc: brutul pleacă imediat după tăiere la creatorii cu momente (nu și la Mioara); clipul postat pleacă imediat
+fb = os.path.join(comun.LIVE, '2026-12-07_20-00_cont_v'); os.makedirs(fb)
+comun.scrie_json(os.path.join(fb, 'sesiune.json'), {'etapa': 'trimis', 'cont': 'cont_v', 'creat': time.time()})
+open(os.path.join(fb, 'brut.mp4'), 'wb').write(b'x' * 1000)
+ba.sterge_brut_dupa_taiere(fb)
+fm = os.path.join(comun.LIVE, '2026-12-07_20-00_cont_a'); os.makedirs(fm)
+comun.scrie_json(os.path.join(fm, 'sesiune.json'), {'etapa': 'trimis', 'cont': 'cont_a', 'creat': time.time()})
+open(os.path.join(fm, 'brut.mp4'), 'wb').write(b'x')
+ba.sterge_brut_dupa_taiere(fm)
+verifica(not os.path.exists(os.path.join(fb, 'brut.mp4')) and os.path.exists(os.path.join(fm, 'brut.mp4')),
+         'după tăiere, brutul unui creator cu momente se șterge imediat; al Mioarei rămâne (episoadele se pot renumerota)')
+dp = os.path.join(banda.PUBLICARE, 'postat-acum'); os.makedirs(dp)
+open(os.path.join(dp, 'clip.mp4'), 'wb').write(b'x')
+comun.scrie_json(os.path.join(dp, 'info.json'), {'id': 'postat-acum', 'stare': 'postat', 'titlu': 'x', 'cont': 'c'})
+ba.publicari()
+verifica(not os.path.exists(os.path.join(dp, 'clip.mp4')) and os.path.exists(os.path.join(dp, 'info.json')),
+         'clipul confirmat pe TikTok își pierde fișierul imediat; rămâne doar fișa')
+
 print(f'\n{reusite} verificări trecute')

@@ -1,10 +1,10 @@
 {
- "versiune": "1.25",
- "noutati": "Pe Telegram: „se publică acum” în loc de „programat”; confirmarea postării vine mai repede.",
+ "versiune": "1.26",
+ "noutati": "Mai puțin loc pe disc: înregistrarea brută, clipurile postate și copiile pentru Telegram se șterg imediat ce nu mai trebuie.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "7157581e3306063916a75472fc6d2cfc0c5270e30748751942ae9f546a80b516"
+   "sha256": "6677bee0864e6f78aa15209f8fcf6ca2fa5eca39db5d3eac96e5532dfdb50bb3"
   },
   {
    "nume": "clipper.py",
@@ -36,7 +36,7 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "893ab45231576a5cd31db4aab46c5d79fae2e9e7ab1b8b456e8edf3c9d06a788"
+   "sha256": "1c665928d252f3ec00b26107000364355608c9f753c705ef37397eaabdded252"
   },
   {
    "nume": "clipper_panou.py",
