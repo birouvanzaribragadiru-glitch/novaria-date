@@ -24,6 +24,9 @@ MOMENTE_MAX = 3
 SCOR_MOMENT_LIVE = 8          # în timpul live-ului se taie doar momentele foarte tari (scor 8–10)
 CERERE_LIVE_MINIM = 240       # o cerere nouă de analiză după cel puțin atâtea secunde transcrise în plus
 FERESTRE_MAX = 8              # la creatorii cu momente: câte ferestre de interes primește analiza dintr-o cerere
+# ce scrie publicul când se întâmplă ceva: râs, șoc, ceartă (cadourile și like-urile NU spun dacă un moment e viral)
+REACTII_CHAT = re.compile(r'(😂|🤣|😭|😱|😳|🤯|💀|🤬|😡|haha|hah|=\)\)|lol|ce\?!|ce ai|ce a zis|nu pot|nu se poate|minte|mincinos|'
+                          r'mincinoasa|rusine|ceart|bataie|ba |taci|jign|prost|penibil|fake|frate|wtf|omg|doamne)', re.I)
 FEREASTRA = 150               # secunde pe fereastră (± 75 în jurul minutului cu cel mai mult interes)
 # cuvinte care anunță ceartă, minciună, emoție, șoc, cadouri: triajul local, gratis, înainte de analiza lui Claude
 SEMNALE = re.compile(r'(mint|minciun|mincinos|cearta|certat|nu e adevarat|ba da|ba nu|scuze|iarta|plang|lacrim|nu mai pot|'
@@ -92,9 +95,10 @@ def chat_pe_minut(folder, sesiune, de_la=0.0, pana_la=1e12):
         t = conv(e.get('w', 0))
         if t is None or not (de_la <= t < pana_la):
             continue
-        m = minute.setdefault(int(t // 60), {'com': 0, 'diamante': 0, 'like': 0, 'privitori': 0, 'exemple': []})
+        m = minute.setdefault(int(t // 60), {'com': 0, 'reactii': 0, 'diamante': 0, 'like': 0, 'privitori': 0, 'exemple': []})
         if e['tip'] == 'com':
             m['com'] += 1
+            m['reactii'] += len(REACTII_CHAT.findall(fara_diacritice(e.get('text', '')) + ' ' + e.get('text', '')))
             if len(m['exemple']) < 6 and len(e.get('text', '')) <= 60:
                 m['exemple'].append(e['text'])
         elif e['tip'] == 'cadou':
@@ -120,9 +124,10 @@ def doar_momente(s):
     return profil(s).get('tip') == 'momente'
 
 
-def ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat=None, max_ferestre=None):
-    """Triajul local: scor pe minut din chat (comentarii, diamante, like-uri) și din cuvintele-semnal din transcriere;
-    întoarce cel mult FERESTRE_MAX intervale [a, b] în jurul minutelor cu scor mare, fără suprapuneri."""
+def ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat=None, max_ferestre=None, extra=None):
+    """Triajul local, gratis: scor pe minut din cât reacționează publicul (val de comentarii, comentarii cu râs / șoc /
+    ceartă), din vârfurile de sunet (`extra`: țipete, râsete) și din cuvintele-semnal din transcriere. Cadourile și like-urile
+    nu contează: arată cât dă publicul, nu dacă s-a întâmplat ceva de văzut. Întoarce cel mult FERESTRE_MAX intervale."""
     if segmente or pana_la > 1e9:
         pana_la = min(pana_la, max([x.get('end', x['start']) for x in segmente] or [de_la]) + 1)
     chat = {m['minut']: m for m in chat_pe_minut(folder, sesiune_chat or s, de_la, pana_la)}
@@ -138,8 +143,8 @@ def ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat=None, max
         med = sorted(v)[len(v) // 2] if v else 0
         dev = (sum((x - med) ** 2 for x in v) / len(v)) ** 0.5 if v else 0
         return {m: (chat.get(m, {}).get(cheie, 0) - med) / (dev or 1) for m in minute}
-    zc, zd, zl = z('com'), z('diamante'), z('like')
-    scor = {m: zc[m] + zd[m] + 0.5 * zl[m] + 1.5 * vorbe.get(m, 0) for m in minute}
+    zc, zr = z('com'), z('reactii')
+    scor = {m: zc[m] + 1.5 * zr[m] + (extra or {}).get(m, 0) + 1.5 * vorbe.get(m, 0) for m in minute}
     alese = []
     for m in sorted(scor, key=lambda k: -scor[k]):
         if len(alese) >= (max_ferestre or FERESTRE_MAX) or scor[m] <= 0:
@@ -315,7 +320,7 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                     sar = sar or c['avertisment']
         bipuri += [[round(x - 0.12, 2), round(y + 0.12, 2)] for x, y in siruri_de_cifre(lista, m['start'], m['end'])]
         clipuri.append({'fel': 'moment', 'nr': j, 'start': m['start'], 'end': m['end'], 'prenume': m.get('prenume', ''),
-                        'tip': m.get('tip'), 'scor': m.get('scor'),
+                        'tip': m.get('tip'), 'scor': m.get('scor'), 'test': bool(m.get('test')),
                         'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar,
                         'descriere': m.get('descriere', ''), 'hashtaguri': m.get('hashtaguri', [])})
     return clipuri, probleme

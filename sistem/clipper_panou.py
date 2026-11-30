@@ -249,7 +249,8 @@ def de_lucru():
         postari = sum(1 for _ in open(os.path.join(ACASA, 'postari.jsonl'), encoding='utf-8'))
     except OSError:
         postari = 0
-    invatare = postari >= 5 and time.time() - j(os.path.join(ACASA, 'invatare.json')).get('la', 0) > 7 * 86400 \
+    ultima = j(os.path.join(ACASA, 'invatare.json'))         # învățare continuă: zilnic, când sunt măcar 5 postări noi
+    invatare = postari - ultima.get('postari', 0) >= 5 and time.time() - ultima.get('la', 0) > 20 * 3600 \
         and 10 <= time.localtime().tm_hour < 16
     sarcina = j(os.path.join(DATE, 'sarcina.json'))
     sarcina['verificat'] = time.time()

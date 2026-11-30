@@ -1,10 +1,10 @@
 {
- "versiune": "1.22",
- "noutati": "Până la 20 de live-uri deodată: la creatorii cu momente se transcriu doar ferestrele fierbinți.",
+ "versiune": "1.23",
+ "noutati": "Triaj după reacția publicului și sunet (nu după cadouri); amestec de tipuri de momente și învățare zilnică a ce prinde.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "1e45c2d3286976e64f1cc9fd31bd7e5939d65daa9b48b3aa16c736efe109f965"
+   "sha256": "d7f7522909cd088c64e7b680c2cea1f8f41b183b20f6759d53714fbfa093eb03"
   },
   {
    "nume": "clipper.py",
@@ -24,11 +24,11 @@
   },
   {
    "nume": "clipper_transcrie.py",
-   "sha256": "08aab698f7fc7db82c1411c5e0a178ee03a6ad81cb5045f21626b3fc7517aa96"
+   "sha256": "082dd57b5bc8f238667994f03cdc6c76403761f3734d28e35184e8a11feae246"
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "1e04b5c6ae1c0c19d16491e1e1276c2c010e2d0c558f2762221e657aad5ba24d"
+   "sha256": "c6bb4a5fe04f405fd0507864ce2ae741df2221fc200389211748d2b348f42456"
   },
   {
    "nume": "clipper_taie.py",
@@ -36,15 +36,15 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "89ef90e9f0d4907f5a2bb4677cfdd0be0bc597fd19c6cd55945349c544ed5359"
+   "sha256": "3342d7b891f706285db9721b6deebb67408aaa61cb75966bc2421c29a2332dda"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "3f612116ff5c7329c2ab02ec8d56b0008ba08338aaedccad153d19db7101630c"
+   "sha256": "3064f1184234535885b0f2c1560033113559cb4e58cd4f0c5a937396d5b7ee5c"
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "3ae7e3986f77ebb443a30e53539b535556ad6f13a6a4fcb49bf8d97013bee596"
+   "sha256": "93af59ba2fa6d6ecc14d6840a7a0137dd0eb44fd3b0cad165463aef5004f3ece"
   }
  ]
 }

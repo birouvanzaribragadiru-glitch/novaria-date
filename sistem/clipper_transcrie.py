@@ -114,18 +114,44 @@ def e_momente(folder):
     return doar_momente(citeste_json(os.path.join(folder, 'sesiune.json')))
 
 
-def ferestre(folder, parti, de_la, pana_la):
-    """Ferestrele fierbinți (vârfuri de comentarii, cadouri, like-uri) din [de_la, pana_la), pe secundele live-ului."""
+def varfuri_sunet(cale, de_la, pana_la, decalaj=0.0):
+    """Pe minut (secundele live-ului): cât de mult iese în evidență cel mai tare moment (țipăt, râs, ceartă) față de restul."""
+    import numpy as np
+    rez, t = {}, de_la
+    while t < pana_la - 30:                               # pe bucăți de 10 minute, ca memoria să rămână mică
+        cat = min(600.0, pana_la - t)
+        a = audio(cale, t, cat)
+        if len(a) >= 16000 * 30:
+            sec = a[:len(a) // 16000 * 16000].reshape(-1, 16000)
+            db = 20 * np.log10(np.sqrt((sec ** 2).mean(axis=1)) + 1e-6)
+            viu = db[db > -60]                            # fără golurile de liniște; sunetul live e comprimat, deci
+            if len(viu) < 30:                             # măsura e robustă (mediană și abatere mediană)
+                t += cat
+                continue
+            med = float(np.median(viu))
+            mad = float(np.median(abs(viu - med))) * 1.4826 or 1.0
+            for k in range(0, len(db), 60):
+                rez[int((decalaj + t + k) // 60)] = max(0.0, (float(np.percentile(db[k:k + 60], 95)) - med) / mad - 1.2)
+        t += cat
+    return rez
+
+
+def ferestre(folder, parti, de_la, pana_la, sunet=None):
+    """Ferestrele fierbinți din [de_la, pana_la), pe secundele live-ului: unde reacționează publicul și unde se aude ceva."""
     from clipper_analiza import ferestre_interes
     n = max(1, int((pana_la - de_la) / 600 * FERESTRE_PE_10_MIN + 0.5))
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
-    return ferestre_interes(folder, s, [], de_la, pana_la, {'parti': parti}, max_ferestre=n)
+    return ferestre_interes(folder, s, [], de_la, pana_la, {'parti': parti}, max_ferestre=n, extra=sunet)
 
 
 def transcrie_ferestre(cale, folder, parti, decalaj, de_la, pana_la, model=MODEL):
     """Transcrie doar ferestrele fierbinți din [de_la, pana_la) ale fișierului (secunde locale ale lui)."""
     segmente = []
-    for a, b in ferestre(folder, parti, decalaj + de_la, decalaj + pana_la):
+    try:
+        sunet = varfuri_sunet(cale, de_la, pana_la, decalaj)
+    except Exception:                                     # fără sunet: rămâne doar chatul
+        sunet = {}
+    for a, b in ferestre(folder, parti, decalaj + de_la, decalaj + pana_la, sunet):
         noi, _ = transcrie_interval(cale, max(de_la, a - decalaj), min(pana_la, b - decalaj), model, bucata=BUCATA_LIVE)
         segmente += noi
     return segmente

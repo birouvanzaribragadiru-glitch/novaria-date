@@ -428,6 +428,16 @@ ba.muta_la_publicare(banda.id_clip(fv, 'moment01'), rv)
 verifica(rv['stare'] == 'eroare_publicare' and not os.path.exists(os.path.join(banda.PUBLICARE, banda.id_clip(fv, 'moment01'))),
          'și dacă ar ajunge cumva la coadă, fără acord nu se postează')
 
+# 17a. cadourile singure nu fac o fereastră; un val de comentarii cu râs / ceartă face
+fq = os.path.join(comun.LIVE, '2026-12-05_21-00_cont_v'); os.makedirs(fq)
+comun.scrie_json(os.path.join(fq, 'sesiune.json'), {'cont': 'cont_v', 'parti': [{'fisier': 'a.mp4', 'start': 5000.0, 'durata': 1800.0}]})
+ev = [{'w': 5000 + 300 + k, 'tip': 'cadou', 'diamante': 5000} for k in range(30)]                      # minutul 5: doar cadouri
+ev += [{'w': 5000 + 900 + k, 'tip': 'com', 'text': 'hahaha 😂 ce mincinos'} for k in range(30)]       # minutul 15: râs și ceartă
+open(os.path.join(fq, 'chat.jsonl'), 'w').write(''.join(json.dumps(e, ensure_ascii=False) + '\n' for e in ev))
+fe = an.ferestre_interes(fq, comun.citeste_json(os.path.join(fq, 'sesiune.json')), [], 0, 1800, max_ferestre=2)
+verifica(any(a <= 930 <= b for a, b in fe) and not any(a <= 330 <= b for a, b in fe),
+         'triajul alege valul de comentarii cu râs și ceartă, nu minutul cu cadouri mari')
+
 # 17b. la creatorii cu momente, Whisper transcrie doar ferestrele fierbinți (după chat), nu tot live-ul
 fw = os.path.join(comun.LIVE, '2026-12-04_21-00_cont_v'); os.makedirs(fw)
 comun.scrie_json(os.path.join(fw, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'cont_v', 'creat': time.time()})

@@ -513,7 +513,7 @@ class Banda:
             'id': ident, 'stare': 'aprobat', 'aprobat_la': time.time(),
             'aprobat_de': 'automat (postare automată cerută de Lucian)' if automat else 'Lucian, cu butonul din Telegram',
             'creator': cr.get('id'), 'cont': cr.get('cont_postare') or self.c.get('cont_postare'),
-            'titlu': clip.get('titlu'), 'episod': nr, 'parte': rez.get('parte'), 'tip': clip.get('tip') or clip.get('fel'),
+            'titlu': clip.get('titlu'), 'episod': nr, 'parte': rez.get('parte'), 'tip': clip.get('tip') or clip.get('fel'), 'test': bool(clip.get('test')),
             'text': text_postare(clip, nr, cr.get('marca') or cr.get('nume'), rez.get('parte')),
             'secunda_coperta': rez.get('secunda_coperta', 1.0), 'durata': rez.get('durata'),
             'fisier': os.path.join(dosar, 'clip.mp4')})
@@ -547,7 +547,7 @@ class Banda:
                 eveniment(f'✅ postat {nume}')
                 try:                                          # pentru învățarea săptămânală: ce s-a postat, ce fel, cât de lung
                     with open(os.path.join(ACASA, 'postari.jsonl'), 'a', encoding='utf-8') as fp:
-                        fp.write(json.dumps({k: info.get(k) for k in ('postat_la', 'postId', 'link', 'creator', 'tip', 'titlu',
+                        fp.write(json.dumps({k: info.get(k) for k in ('postat_la', 'postId', 'link', 'creator', 'tip', 'test', 'titlu',
                                                                        'durata', 'episod', 'parte')}, ensure_ascii=False) + '\n')
                 except OSError:
                     pass
