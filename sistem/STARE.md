@@ -40,6 +40,8 @@
 
 **v1.18 (1 dec., 00:25):** TikTok refuză prin aplicații clipurile mai lungi decât limita contului (Ep. 2, 25 min: „duration_check”). Apelurile mai lungi decât `durata_max_tiktok` (configurația locală, acum 595 s) se împart în părți cât mai egale, tăiate în pauze: „Ep. 2 · partea 1/3”, fiecare cu butoanele ei și postată separat; doar prima are hook. Ep. 3 avea fișierul stricat de o tăiere dublată (refăcut). 62 + 56 de teste.
 
+**v1.19 (1 dec., ~00:45):** pagina devine „Romanian Legends”, cu clipuri din live-urile mai multor creatori (profilurile în configurația locală). Creatorii fără apeluri au formatul „momente”: Mac-ul triază local, gratis, ferestrele cu cel mai mult interes (vârfuri în chat și cadouri, cuvinte-semnal ca „minți”, „ceartă”, „plâng”) și doar pe ele i le trimite lui Claude, o dată la 30 de minute de live (cost mic). Momentele au `tip` (ceartă, gafă, dezvăluire, reacție la cadou…) după `ghid_viral.md` (cercetare vidIQ). Postarea unui creator e blocată până își dă acordul (`acord` în profil). O dată pe săptămână, sarcina Claude compară statisticile postărilor și rescrie „Ce a mers la noi” în ghid. Cel mult 6 înregistrări simultan. 65 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

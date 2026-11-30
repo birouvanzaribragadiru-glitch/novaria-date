@@ -12,7 +12,7 @@
 #   • transcrierea și tăierea rulează pe rând (una singură odată), cu prioritate mică
 #   • coada de postare: de_publicat/<id>/ (clip.mp4 + info.json); sarcina Claude postează prin vidIQ și scrie rezultatul
 # Fără bază de date cu oamenii: registrul ține doar folderul și clipul, iar transcrierile pleacă odată cu înregistrarea.
-import os, re, shutil, subprocess, time
+import json, os, re, shutil, subprocess, time
 
 from clipper_analiza import plan, plan_live, pregateste, pregateste_live
 from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, citeste_json, creator_al, creatori, durata, eveniment,
@@ -392,7 +392,12 @@ class Banda:
             eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → în coada de postare')
             return True
         text = f"{cap}\n{detalii}\n\nDescriere pe TikTok:\n{text_tiktok}"
-        m = trimite_video(r['telegram'], text, butoane=[[('✅ Postează', f'clip:p:{ident}'), ('🗑 Aruncă', f'clip:a:{ident}')]])
+        butoane = [[('✅ Postează', f'clip:p:{ident}'), ('🗑 Aruncă', f'clip:a:{ident}')]]
+        if not cr.get('acord'):                           # fără acordul creatorului: îl vezi, dar nu se poate posta
+            text = (f"{cap}\n{detalii}\n\n🔒 {cr.get('nume')} n-a dat încă acordul pentru postare: clipul nu se poate posta. "
+                    f"Când îți zice „da”, spune-mi și deblochez postarea.\n\nDescriere pe TikTok:\n{text_tiktok}")
+            butoane = [[('🗑 Aruncă', f'clip:a:{ident}')]]
+        m = trimite_video(r['telegram'], text, butoane=butoane)
         if not m:
             erori.append(f'{eticheta}: Telegram n-a primit clipul')
             return False
@@ -495,16 +500,20 @@ class Banda:
             jurnal(f'clip {ident}: fișierul nu e întreg ({rez["fisier"]}); nu intră în coada de postare')
             trimite(f'⚠️ Fișierul clipului „{clip.get("titlu", ident)}” nu e întreg, deci nu l-am pus la postare. Îl refac și ți-l trimit din nou.')
             return
+        nr = r.get('nr') if r['cid'].startswith('apel') else None
+        cr = creator_al(ident=r.get('creator')) if r.get('creator') else self.creator(r['folder'])
+        if not cr.get('acord'):
+            r['stare'] = 'eroare_publicare'
+            trimite(f'🔒 Nu postez clipuri de la {cr.get("nume")} până nu-ți dă acordul. Spune-mi când l-ai primit.')
+            return
         dosar = os.path.join(PUBLICARE, ident)
         os.makedirs(dosar, exist_ok=True)
         shutil.move(rez['fisier'], os.path.join(dosar, 'clip.mp4'))
-        nr = r.get('nr') if r['cid'].startswith('apel') else None
-        cr = creator_al(ident=r.get('creator')) if r.get('creator') else self.creator(r['folder'])
         scrie_json(os.path.join(dosar, 'info.json'), {
             'id': ident, 'stare': 'aprobat', 'aprobat_la': time.time(),
             'aprobat_de': 'automat (postare automată cerută de Lucian)' if automat else 'Lucian, cu butonul din Telegram',
             'creator': cr.get('id'), 'cont': cr.get('cont_postare') or self.c.get('cont_postare'),
-            'titlu': clip.get('titlu'), 'episod': nr, 'parte': rez.get('parte'),
+            'titlu': clip.get('titlu'), 'episod': nr, 'parte': rez.get('parte'), 'tip': clip.get('tip') or clip.get('fel'),
             'text': text_postare(clip, nr, cr.get('marca') or cr.get('nume'), rez.get('parte')),
             'secunda_coperta': rez.get('secunda_coperta', 1.0), 'durata': rez.get('durata'),
             'fisier': os.path.join(dosar, 'clip.mp4')})
@@ -536,6 +545,12 @@ class Banda:
                     reg[ident]['stare'] = 'postat'
                 trimite(f"✅ Postat pe TikTok @{info.get('cont')}: {nume}" + (f"\n{info['link']}" if info.get('link') else ''))
                 eveniment(f'✅ postat {nume}')
+                try:                                          # pentru învățarea săptămânală: ce s-a postat, ce fel, cât de lung
+                    with open(os.path.join(ACASA, 'postari.jsonl'), 'a', encoding='utf-8') as fp:
+                        fp.write(json.dumps({k: info.get(k) for k in ('postat_la', 'postId', 'link', 'creator', 'tip', 'titlu',
+                                                                       'durata', 'episod', 'parte')}, ensure_ascii=False) + '\n')
+                except OSError:
+                    pass
             elif info.get('stare') == 'programat' and not info.get('anuntat_programat'):
                 info['anuntat_programat'] = time.time()
                 scrie_json(os.path.join(dosar, 'info.json'), info)

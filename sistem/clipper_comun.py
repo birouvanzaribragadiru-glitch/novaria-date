@@ -50,7 +50,7 @@ def creatori(c=None):
     """Profilurile creatorilor: {id, nume, conturi, cont_postare, tiktok, format, seo}. O configurație veche, cu un singur
     creator (conturi / cont_postare / tiktok direct în config), devine profilul „mioara”."""
     c = c or cfg()
-    lista = c.get('creatori') or [{'id': 'mioara', 'nume': 'Mioara', 'conturi': c.get('conturi', []),
+    lista = c.get('creatori') or [{'id': 'mioara', 'nume': 'Mioara', 'conturi': c.get('conturi', []), 'acord': True,
                                    'cont_postare': c.get('cont_postare'), 'tiktok': c.get('tiktok') or {}}]
     rez = []
     for p in lista:

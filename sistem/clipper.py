@@ -80,7 +80,10 @@ class Clipper(Banda):
                 self.conturi[cont] = {'live': False, 'verificat': time.time(), 'eroare': f'{type(e).__name__}: {str(e)[:160]}'}
                 jurnal(f'verificarea @{cont} a dat eroare: {self.conturi[cont]["eroare"]}')
                 continue
-            if live:
+            if live and len(self.inreg) >= int(self.c.get('max_inregistrari') or 6):
+                if self.alerta(f'plin_{cont}'):
+                    jurnal(f'@{cont} e live, dar înregistrez deja {len(self.inreg)} live-uri (limita din config); îl sar')
+            elif live:
                 self.porneste_inregistrarea(cont)
             time.sleep(2)                                 # nu bombardăm TikTok-ul
         de_verificat = [c for c in self.c['conturi'] if c not in self.inreg]

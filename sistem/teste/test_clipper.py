@@ -383,8 +383,9 @@ verifica('📤 De postat: 4 (Ep. 2 (1/2), Ep. 2 (2/2), Ep. 5, Ep. 12)' in panou.
 verifica(comun.creatori()[0]['id'] == 'mioara', 'configurație veche, fără „creatori” → un singur profil, „mioara”')
 comun.scrie_json(os.path.join(ACASA, 'config.json'), {'creatori': [
     {'id': 'mioara', 'nume': 'Mioara', 'conturi': ['@Cont_A'], 'cont_postare': 'fan_a', 'tiktok': {'platformAccountId': 'A1'}},
-    {'id': 'gelu', 'nume': 'Gelu', 'conturi': ['cont_b', 'cont_c'], 'cont_postare': 'fan_b', 'format': 'Gelu răspunde la provocări din chat.'}]})
-verifica(comun.cfg()['conturi'] == ['cont_a', 'cont_b', 'cont_c'] and comun.creator_al('cont_c')['id'] == 'gelu'
+    {'id': 'gelu', 'nume': 'Gelu', 'conturi': ['cont_b', 'cont_c'], 'cont_postare': 'fan_b', 'format': 'Gelu răspunde la provocări din chat.', 'acord': 'da'},
+    {'id': 'vio', 'nume': 'Vio', 'conturi': ['cont_v'], 'cont_postare': 'fan_b', 'tip': 'momente', 'momente_max': 5}]})
+verifica(comun.cfg()['conturi'] == ['cont_a', 'cont_b', 'cont_c', 'cont_v'] and comun.creator_al('cont_c')['id'] == 'gelu'
          and comun.creator_al('necunoscut')['id'] == 'mioara', 'se urmăresc conturile tuturor creatorilor; fiecare cont știe al cui e')
 fg = os.path.join(comun.LIVE, '2026-12-02_20-00_cont_b'); os.makedirs(os.path.join(fg, 'clipuri'))
 comun.scrie_json(os.path.join(fg, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'cont_b', 'creat': time.time()})
@@ -401,5 +402,30 @@ verifica(ig['creator'] == 'gelu' and ig['cont'] == 'fan_b', 'clipul lui Gelu mer
 comun.scrie_json(os.path.join(fg, 'transcriere.json'), {'durata': 100, 'segmente': tr((5, 'salut chat'))['segmente']})
 verifica('Creator: Gelu' in open(an.pregateste(fg), encoding='utf-8').read() and 'provocări din chat' in open(os.path.join(fg, 'cerere_analiza.md'), encoding='utf-8').read(),
          'cererea de analiză spune al cui e live-ul și ce format are')
+
+# 17. creatorii cu momente: triaj local (doar ferestrele de interes ajung la Claude) și postare doar cu acordul lor
+fv = os.path.join(comun.LIVE, '2026-12-03_21-00_cont_v'); os.makedirs(os.path.join(fv, 'clipuri'))
+comun.scrie_json(os.path.join(fv, 'sesiune.json'), {'etapa': 'asteapta_analiza', 'cont': 'cont_v', 'creat': time.time(),
+                                                    'parti': [{'fisier': 'a.mp4', 'start': 1000.0, 'durata': 1800.0}]})
+fraze = [(t, 'vorbim liniștit despre vreme') for t in range(0, 1800, 20)]
+fraze[30] = (600, 'nu e adevărat, minți, ești un mincinos')               # minutul 10: cuvinte-semnal
+comun.scrie_json(os.path.join(fv, 'transcriere.json'), {'durata': 1800, 'segmente': tr(*fraze)['segmente']})
+open(os.path.join(fv, 'chat.jsonl'), 'w').write(''.join(json.dumps({'w': 1000 + 1200 + k, 'tip': 'com', 'text': 'wow'}) + '\n' for k in range(40)))
+cv = open(an.pregateste(fv), encoding='utf-8').read()
+verifica('fereastra 1' in cv and '600.0 | nu e adevărat' in cv and not any(l.startswith('0.0 |') for l in cv.splitlines()) and 'cel mult 5' in cv
+         and len([l for l in cv.splitlines() if ' | ' in l]) < 40,
+         'creator cu momente: Claude primește doar ferestrele cu cuvinte-semnal și vârf în chat, nu tot live-ul (mai ieftin)')
+cale_v = os.path.join(fv, 'clipuri', 'moment01.mp4'); open(cale_v, 'wb').write(b'x'); open(cale_v + '.t', 'wb').write(b'x')
+comun.scrie_json(os.path.join(fv, 'clipuri.json'), {'moment01': {'fisier': cale_v, 'telegram': cale_v + '.t', 'durata': 30, 'clip': {'fel': 'moment', 'nr': 1, 'titlu': 'Vio minte'}}})
+video.clear()
+ba.c = dict(ba.c, postare_automata=False)
+ba.livreaza(fv, {'cont': 'cont_v'}, {'fel': 'moment', 'nr': 1, 'titlu': 'Vio minte'}, 'moment01',
+            comun.citeste_json(os.path.join(fv, 'clipuri.json'))['moment01'], [], [])
+verifica('🔒' in video[-1][0] and [b_[1][:6] for b_ in video[-1][1][0]] == ['clip:a'],
+         'fără acordul creatorului: clipul vine pe Telegram doar cu „Aruncă”, cu explicația')
+rv = {'folder': fv, 'cid': 'moment01', 'creator': 'vio'}
+ba.muta_la_publicare(banda.id_clip(fv, 'moment01'), rv)
+verifica(rv['stare'] == 'eroare_publicare' and not os.path.exists(os.path.join(banda.PUBLICARE, banda.id_clip(fv, 'moment01'))),
+         'și dacă ar ajunge cumva la coadă, fără acord nu se postează')
 
 print(f'\n{reusite} verificări trecute')

@@ -10,6 +10,7 @@
 import glob, json, os, re, subprocess, sys, time
 
 DATE = os.path.expanduser(os.environ.get('CLIPPER_DATE', '~/Movies/ClipperTikTok'))
+ACASA = os.path.expanduser(os.environ.get('CLIPPER_ACASA', '~/ClipperTikTok'))
 LIVE = os.path.join(DATE, 'live')
 PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
 ETAPE = {'pauza': 'live-ul a căzut, aștept o eventuală reluare', 'inregistrat': 'urmează transcrierea finală',
@@ -243,6 +244,13 @@ def de_lucru():
             postat.append(os.path.dirname(cale))
         elif i.get('stare') == 'programat' and time.time() > (i.get('programat_pentru') or 0) + 300:
             verificat.append(os.path.dirname(cale))
+    # învățarea: o dată pe săptămână, ziua (o face sarcina de zi), când avem destule postări de comparat
+    try:
+        postari = sum(1 for _ in open(os.path.join(ACASA, 'postari.jsonl'), encoding='utf-8'))
+    except OSError:
+        postari = 0
+    invatare = postari >= 5 and time.time() - j(os.path.join(ACASA, 'invatare.json')).get('la', 0) > 7 * 86400 \
+        and 10 <= time.localtime().tm_hour < 16
     sarcina = j(os.path.join(DATE, 'sarcina.json'))
     sarcina['verificat'] = time.time()
     try:
@@ -253,7 +261,8 @@ def de_lucru():
     print('ANALIZA_FINALA', finale)
     print('DE_POSTAT', postat)
     print('DE_VERIFICAT', verificat)
-    if not (live or finale or postat or verificat):
+    print('INVATARE', ['da'] if invatare else [])
+    if not (live or finale or postat or verificat or invatare):
         print('NIMIC')
 
 
