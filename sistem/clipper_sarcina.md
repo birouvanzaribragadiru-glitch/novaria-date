@@ -104,7 +104,7 @@ Nu posta nimic care nu are starea `aprobat`. Nu schimba textul.
 3. `vidiq_video_upload` cu `localFile` (`path` = `info.fisier`, `sizeBytes` = `wc -c`, `contentType` = `video/mp4`), rulează comanda primită, apoi `vidiq_video_upload` cu `uploadId` până e gata.
 4. `vidiq_social_post_draft_create` cu `media` = videoul și o destinație TikTok: `platformAccountId`, `text` = `info.text`, plus setările de la pasul 2. Dacă draftul nu iese `ready`: eroare cu motivul primit.
 5. **Chiar înainte de publicare, citește din nou `info.json`.** Dacă starea nu mai e `aprobat` (Lucian a apăsat „Nu-l posta” între timp), nu publica și treci mai departe.
-6. `vidiq_social_post_publish` cu `postId` și `revision`. Dacă vidIQ cere pacing (prea multe postări la rând pe același cont), folosește ora sugerată (`publishAt`, cu `vidiq_social_post_draft_update`), apoi publică.
+6. `vidiq_social_post_publish` cu `postId` și `revision`, **imediat**. Dacă draftul are `pacing` (vidIQ sfătuiește să distanțezi postările pe același cont), **nu** folosi ora sugerată: Lucian a hotărât pe 1 dec. 2026 („vreau postat direct când apăs Postează”) ca fiecare clip aprobat să plece pe loc; pacing-ul e doar un sfat.
 7. Scrie în `info.json` (păstrând celelalte câmpuri), după `vidiq_social_post_status`:
    - destinația e `scheduled` (programată): `"stare": "programat"`, `"programat_pentru"` (timestamp unix al orei programate), `"postId"`. **Nu** `postat`: încă nu e pe TikTok;
    - e `completed`: `"stare": "postat"`, `"postat_la"` (timestamp unix), `"postId"`, `"link"` (dacă îl dă);

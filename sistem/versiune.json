@@ -1,10 +1,10 @@
 {
- "versiune": "1.15",
- "noutati": "Postările programate de vidIQ apar ca „programat la …” și se confirmă abia când ies pe TikTok.",
+ "versiune": "1.16",
+ "noutati": "Clipul aprobat se postează imediat, fără programarea sugerată de vidIQ.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "ad898b7e670d198cd1eeb89ad9da83739c9a0b176bcefbb2b4674815e44a0b56"
+   "sha256": "203ee956af4b845e653793ae7e7c4e1866c40b4570c39286aaa50ebb9fa7b406"
   },
   {
    "nume": "clipper.py",
@@ -44,7 +44,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "83ac765d200df04f7cf13ca83448bd84fdb287f1e606cc70855d94043e09c0f7"
+   "sha256": "4739273998481db7000d7482c2b4be1ac29b165c816cd7ad1e34d477512d9a05"
   }
  ]
 }
