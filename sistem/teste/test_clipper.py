@@ -316,7 +316,7 @@ class P:
     def poll(self): return 0
 
 
-ba.greu = {'proc': P(), 'fel': 'taiere_live', 'folder': fl, 'de_la': time.time(), 'cid': 'apel01', 'plan': 'plan_live_1.json', 'nr': 10}
+ba.benzi = {'video': {'proc': P(), 'fel': 'taiere_live', 'folder': fl, 'de_la': time.time(), 'cid': 'apel01', 'plan': 'plan_live_1.json', 'nr': 10}}
 ba.banda()
 IA = banda.id_clip(fl, 'apel01')
 info = comun.citeste_json(os.path.join(banda.PUBLICARE, IA, 'info.json'))
@@ -355,7 +355,7 @@ verifica(len([m for m in mesaje if m.startswith('🕒 Ep. 7')]) == 1 and not [m 
 import clipper_panou as panou  # noqa: E402
 panou.DATE, panou.LIVE = DATE, comun.LIVE
 comun.scrie_json(os.path.join(fl, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'contul_creatorului', 'creat': time.time()})
-comun.scrie_json(comun.PROGRES, {'fel': 'editare', 'text': 'Gigel', 'episod': 11, 'total': 100.0, 'la': time.time()})
+comun.scrie_json(comun.PROGRES.replace('.json', '_video.json'), {'fel': 'editare', 'text': 'Gigel', 'episod': 11, 'total': 100.0, 'la': time.time()})
 open(comun.PROGRES_FFMPEG, 'w').write('out_time_us=10000000\nprogress=continue\nout_time_us=45000000\n')
 open(os.path.join(fl, 'chat.jsonl'), 'w').write('{"w": 1, "tip": "com", "text": "hai"}\n{"w": 2, "tip": "cadou", "diamante": 99}\n')
 comun.eveniment('✂️ gata Ep. 11')
@@ -464,7 +464,27 @@ verifica(ad.poll() is None and os.getpgid(dorm.pid) != os.getpgid(0), 'înregist
 ad.terminate(); dorm.wait()
 verifica(ad.poll() == 0, 'când procesul preluat se termină, supraveghetorul vede asta')
 cl = clipper.Clipper.__new__(clipper.Clipper)
-cl.inreg, cl.greu = {'x': {}}, None
+cl.inreg, cl.benzi = {'x': {}}, {}
 verifica(cl.liber_de_treaba(), 'cu înregistrări în curs, dar nimic greu în lucru, se poate reporni pentru cod nou')
+
+# 19. două benzi: transcrierea (audio) și editarea (video) pornesc în paralel; live-urile își iau rândul la transcriere
+class BB(banda.Banda):
+    c = {'cont_postare': 'x', 'pastrare_zile': 3}
+    inreg = {}
+    def __init__(self):
+        self.pornite = []
+        self.ultima_live = {}
+    def porneste_greu(self, fel, args, folder, text='', **extra):
+        self.pornite.append(fel)
+        banda.Banda.porneste_greu.__wrapped__(self, fel, folder) if hasattr(banda.Banda.porneste_greu, '__wrapped__') else None
+        self.benzi = dict(self.benzi or {}, **{self.BANDA[fel]: {'proc': type('P', (), {'poll': lambda s_: None})(), 'fel': fel, 'folder': folder, 'de_la': 0}})
+bb = BB()
+fa = os.path.join(comun.LIVE, '2026-12-06_20-00_cont_v'); os.makedirs(fa)
+comun.scrie_json(os.path.join(fa, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'cont_v', 'creat': time.time()})
+comun.scrie_json(os.path.join(fa, 'live_stare.json'), {'de_taiat': [{'plan': 'p.json', 'cid': 'moment01'}]})
+comun.scrie_json(os.path.join(fa, 'p.json'), {'clipuri': [{'fel': 'moment', 'nr': 1, 'titlu': 'x'}]})
+bb.banda()
+verifica('taiere_live' in bb.pornite and 'transcriere_live' in bb.pornite and set(bb.benzi) == {'audio', 'video'},
+         'transcrierea și editarea pornesc în paralel, pe benzi diferite')
 
 print(f'\n{reusite} verificări trecute')

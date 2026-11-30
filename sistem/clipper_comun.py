@@ -105,13 +105,16 @@ def eveniment(text):
         pass
 
 
-def progres(**x):
-    """Ce face lucrul greu chiar acum (fel, text, pas, din, total...). Fără argumente: s-a terminat."""
+def progres(banda=None, **x):
+    """Ce face lucrul greu chiar acum (fel, text, pas, din, total...), pe banda lui (audio: transcriere; video: editare).
+    Fără argumente: s-a terminat."""
+    banda = banda or ('audio' if str(x.get('fel', '')).startswith('transcriere') else os.environ.get('CLIPPER_BANDA', 'video'))
+    cale = PROGRES.replace('.json', f'_{banda}.json')
     try:
         if x:
-            scrie_json(PROGRES, dict(x, la=time.time()))
-        elif os.path.exists(PROGRES):
-            os.remove(PROGRES)
+            scrie_json(cale, dict(x, la=time.time()))
+        elif os.path.exists(cale):
+            os.remove(cale)
     except OSError:
         pass
 

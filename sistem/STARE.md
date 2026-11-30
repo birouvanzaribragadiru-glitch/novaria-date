@@ -48,6 +48,8 @@
 
 **v1.23 (1 dec., ~01:10):** triajul nu mai ține cont de cadouri și like-uri (nu spun dacă s-a întâmplat ceva de văzut): caută valuri de comentarii, comentarii cu râs / șoc / ceartă, vârfuri de sunet (măsură robustă, sunetul live e comprimat) și cuvinte-semnal. Analiza amestecă tipuri de momente și marchează cu `test` pe cele de explorare; învățarea e zilnică (la 5 postări noi) și scrie proporțiile pe tipuri pentru alegerea următoare (~20% rămâne mereu pentru teste). 70 + 56 de teste.
 
+**v1.24 (1 dec., ~01:15):** pândă paralelă (6 conturi deodată, ~1 min pe tur în loc de ~4), două benzi (transcriere și editare în paralel), editare într-o singură trecere (TikTok + Telegram), panou `/acum` compact cu multe live-uri, rânduri corecte la transcrierea live-urilor multe. 47 de creatori (54 de conturi), toți cu acord. Vezi `ARHITECTURA.md`. 71 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

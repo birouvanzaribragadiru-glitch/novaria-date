@@ -228,7 +228,7 @@ def main():
         try:
             stare = transcrie_live(sys.argv[2])
         finally:
-            progres()
+            progres(banda="audio")
         gata = sum(p['pana_la'] for p in stare['parti'].values())
         if gata > inainte:
             eveniment(f'📝 transcris live până la {int(gata // 3600)}:{int(gata % 3600 // 60):02d}')
@@ -242,7 +242,7 @@ def main():
         segmente, _ = transcrie_interval(tinta, 0.0, durata(tinta) or 0, model)
         rez = {'model': model, 'durata': durata(tinta) or 0, 'din_live': 0, 'segmente': segmente}
         iesire, video = os.path.splitext(tinta)[0] + '.transcriere.json', tinta
-    progres()
+    progres(banda="audio")
     rez['secunde_lucru'] = round(time.time() - t0)
     scrie_json(iesire, rez)
     jurnal(f'transcris {video}: {len(rez["segmente"])} segmente, {rez["durata"]:.0f} s audio '

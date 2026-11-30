@@ -1,18 +1,18 @@
 {
- "versiune": "1.23",
- "noutati": "Triaj după reacția publicului și sunet (nu după cadouri); amestec de tipuri de momente și învățare zilnică a ce prinde.",
+ "versiune": "1.24",
+ "noutati": "Mai rapid și mai ieftin: pândă paralelă, transcriere și editare în paralel, editare într-o singură trecere, panou /acum compact.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "d7f7522909cd088c64e7b680c2cea1f8f41b183b20f6759d53714fbfa093eb03"
+   "sha256": "67b2eb724d1a1b47bde3ac6ecabc735d06b256d2d283586e21375e859ae4f062"
   },
   {
    "nume": "clipper.py",
-   "sha256": "dfee0f6298628ad05b26d6485ad520f9f862556bd230eae353f9f78ab23b46ff"
+   "sha256": "40a509b9f4f1b1c065244b882cb00bf086807e9e2b6c5dc570bb585f9f375831"
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "1931de76eb87cfe3b368325cecb80fa8b753e5d493ff5436b8d9a701af732ca7"
+   "sha256": "a876090480ece96db8d7e237c6705a396adef99c8ff61e40e7237b4f33616884"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -24,7 +24,7 @@
   },
   {
    "nume": "clipper_transcrie.py",
-   "sha256": "082dd57b5bc8f238667994f03cdc6c76403761f3734d28e35184e8a11feae246"
+   "sha256": "e1942c11e5ee4539627677df499d7e8e766c0e85639761de6501cbb998bb117f"
   },
   {
    "nume": "clipper_analiza.py",
@@ -32,19 +32,19 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "74e865dc7c0bdd20e1da49a86aece73c4f7c832964c22a8515e051896d50cd0a"
+   "sha256": "65c5714721c0b20dcff6bd77177d1362c1baf57fb90c818c42c9371346946fcf"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "3342d7b891f706285db9721b6deebb67408aaa61cb75966bc2421c29a2332dda"
+   "sha256": "1b3032c90ab10a3c82e39f761fdea6d58f8c6be505e0e0e73630b9958d3f393b"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "3064f1184234535885b0f2c1560033113559cb4e58cd4f0c5a937396d5b7ee5c"
+   "sha256": "e3b8952daad5d91377b73c63fa571b986f22b0bfb70eb5311cbee212164b83b1"
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "93af59ba2fa6d6ecc14d6840a7a0137dd0eb44fd3b0cad165463aef5004f3ece"
+   "sha256": "75016840a0ef44ac6f7e845bece4002190366d16c9c58621de53893b581de5d8"
   }
  ]
 }

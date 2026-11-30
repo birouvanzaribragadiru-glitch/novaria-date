@@ -16,6 +16,7 @@ Panou și alarme pentru automatizările Novaria care rulează pe un Mac mini: Cr
 - `clipper_panou.py` — panoul `/acum` din Telegram (ce face Mac mini-ul acum) și lista de lucru pentru sarcina Claude
 - `clipper_sarcina.md` — instrucțiunile pentru sarcina Claude (la 10 minute) care împarte live-ul pe apeluri, și în timp ce merge, și postează clipurile din coadă
 - Rulează cu Python 3.12 + ffmpeg din `~/ClipperTikTok` (instalat o dată, local). Conturile urmărite, înregistrările și clipurile nu sunt aici.
+- `ARHITECTURA.md` — fluxul complet, cifrele măsurate și pașii următori.
 - `PROIECT.md`, `STARE.md`, `DECIZII.md`, `PLAN.md` — fișa proiectului.
 
 Folderul e public: nu conține tokenuri, parole sau date despre clienți. Tokenul botului de Telegram stă doar pe Mac mini, în `~/SistemAI/config.json`.

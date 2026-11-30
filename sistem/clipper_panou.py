@@ -103,10 +103,32 @@ def inregistrare(folder, s, acum):
     return linii
 
 
+def rand_compact(folder, s, acum):
+    """Un singur rând pe live, când sunt multe deodată."""
+    parti = [f for f in os.listdir(folder) if PARTE.match(f)]
+    start = min([time.mktime(time.strptime('-'.join(PARTE.match(f).groups()[:6]), '%Y-%m-%d-%H-%M-%S')) for f in parti] or [acum])
+    com = 0
+    try:
+        com = sum(1 for l in open(os.path.join(folder, 'chat.jsonl'), encoding='utf-8') if '"com"' in l)
+    except OSError:
+        pass
+    L = j(os.path.join(folder, 'live_stare.json'))
+    nume = s.get('creator_nume') or '@' + str(s.get('cont'))
+    semn = '🔴' if s.get('etapa') == 'inregistrare' else '⏸'
+    return (f'{semn} {nume[:18]} · {durata_text(acum - start)} · 💬 {mii(com)}'
+            + (f' · ✂️ {len(L.get("apeluri", [])) + L.get("momente", 0)}' if L.get('runde') else ''))
+
+
 def lucru_acum(st, acum):
-    """Ce face acum lucrul greu (transcriere / editare), cu procent unde se poate."""
-    p = j(os.path.join(DATE, 'progres.json'))
-    lucru = st.get('lucru') or {}
+    """Ce face acum fiecare bandă: audio (transcriere) și video (editare), cu procent unde se poate."""
+    linii = [lucru_banda(st, acum, b) for b in ('video', 'audio')]
+    linii = [x for x in linii if x]
+    return '\n'.join(linii) if linii else '💤 Acum: nimic greu (aștept)'
+
+
+def lucru_banda(st, acum, banda):
+    p = j(os.path.join(DATE, f'progres_{banda}.json'))
+    lucru = next((x for x in st.get('lucrari') or [] if x.get('banda') == banda), None) or {}
     proaspat = p and acum - p.get('la', 0) < 1800
     if proaspat and p.get('fel') == 'editare':
         procent = ''
@@ -127,7 +149,7 @@ def lucru_acum(st, acum):
         fel = {'transcriere_live': 'transcriere live', 'taiere_live': 'editare', 'taiere': 'editare după live',
                'rerandare': 'refac un clip cu numărul corect'}.get(lucru['fel'], lucru['fel'])
         return f'⚙️ Acum: {fel} {lucru.get("text", "")}'.rstrip() + f' (de la {ora(lucru.get("de_la"))})'
-    return '💤 Acum: nimic greu (aștept)'
+    return None
 
 
 def postare(acum):
@@ -196,11 +218,15 @@ def text_panou(acum=None):
         folder = os.path.join(LIVE, f)
         s = j(os.path.join(folder, 'sesiune.json'))
         if s.get('etapa') in ('inregistrare', 'pauza'):
-            live += inregistrare(folder, s, acum)
+            live.append((folder, s))
         elif s.get('etapa') and s.get('etapa') != 'gata':
             dupa.append(f'• @{s.get("cont")} din {f[8:10]}.{f[5:7]}: {ETAPE.get(s["etapa"], s["etapa"])}')
-    if live:
-        linii += live
+    if len(live) > 4:                                     # multe live-uri: un rând fiecare, ca să încapă într-un mesaj
+        linii.append(f'🎥 {len(live)} live-uri înregistrate acum:')
+        linii += [rand_compact(folder, s, acum) for folder, s in live]
+    elif live:
+        for folder, s in live:
+            linii += inregistrare(folder, s, acum)
     else:
         offline = [c for c, v in (st.get('conturi') or {}).items() if not v.get('eroare')]
         cu_eroare = [c for c, v in (st.get('conturi') or {}).items() if v.get('eroare')]

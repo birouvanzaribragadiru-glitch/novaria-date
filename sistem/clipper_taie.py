@@ -365,7 +365,9 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     if marca_png:                                         # semnătura seriei, discretă, în stânga, pe tot clipul
         graf += [f'[vt][{titlu_in + 1}:v]overlay=36:600:eof_action=repeat[vout]']
     graf += [
-             '[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]']
+             '[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,asplit=2[aout][apre]',
+             # o singură trecere: clipul pentru TikTok și copia mică pentru Telegram ies din aceeași decodare și același filtru
+             '[vout]split=2[vfin][vpre0]', '[vpre0]scale=720:1280:flags=bicubic[vpre]']
     graf_cale = os.path.join(out_dir, nume + '.graf')
     open(graf_cale, 'w').write(';\n'.join(graf))
 
@@ -375,10 +377,14 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     if hook:
         intrari += ['-hwaccel', 'videotoolbox', '-reinit_filter', '0', '-ss', f'{hook[0] - ds:.3f}', '-to', f'{hook[1] - ds:.3f}', '-i', brut]
     progres(fel='editare', text=clip.get('titlu') or clip.get('prenume') or '', total=round(total, 1), episod=nr_episod)
+    previzualizare = os.path.join(out_dir, nume + '_telegram.mp4')
+    kbps = max(500, int(TELEGRAM_MB * 8000 / max(total, 1)) - 100)
     cmd = [FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-progress', PROGRES_FFMPEG] + intrari + [
-           '-i', titlu_png] + (['-i', marca_png] if marca_png else []) + ['-/filter_complex', graf_cale, '-map', '[vout]', '-map', '[aout]',
+           '-i', titlu_png] + (['-i', marca_png] if marca_png else []) + ['-/filter_complex', graf_cale, '-map', '[vfin]', '-map', '[aout]',
            '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', '10M', '-maxrate', '14M', '-bufsize', '20M', '-profile:v', 'high',
-           '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final]
+           '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final,
+           '-map', '[vpre]', '-map', '[apre]', '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', f'{min(kbps, 2500)}k',
+           '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', previzualizare]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError('ffmpeg: ' + r.stderr[-1500:])
@@ -387,11 +393,6 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     coperta = os.path.join(out_dir, nume + '_coperta.jpg')
     subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-ss', '1.0', '-i', final, '-frames:v', '1',
                     '-q:v', '3', coperta], capture_output=True)
-    previzualizare = os.path.join(out_dir, nume + '_telegram.mp4')
-    kbps = max(500, int(TELEGRAM_MB * 8000 / max(lung, 1)) - 100)
-    subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', final, '-vf', 'scale=720:1280',
-                    '-c:v', 'h264_videotoolbox', '-b:v', f'{min(kbps, 2500)}k', '-c:a', 'aac', '-b:a', '96k',
-                    '-movflags', '+faststart', previzualizare], capture_output=True)
     for f in (graf_cale, titlu_png, marca_png):
         if f and os.path.exists(f):
             os.remove(f)

@@ -68,7 +68,14 @@ def eticheta_clip(clip, nr=None):
 
 
 class Banda:
-    greu = None                                           # lucrul greu în curs: {'proc', 'fel', 'folder', ...}
+    benzi = None                                          # lucrul greu în curs, pe bandă: {'audio': {...}, 'video': {...}}
+    BANDA = {'transcriere': 'audio', 'transcriere_live': 'audio', 'taiere': 'video', 'taiere_live': 'video', 'rerandare': 'video'}
+
+    @property
+    def greu(self):
+        """Un lucru greu în curs, oricare (pentru stare și curățenie). Benzile: audio (Whisper, pe GPU) și video (ffmpeg,
+        pe procesor și encoderul video) merg în paralel: nu se încurcă una pe alta, iar memoria ajunge pentru amândouă."""
+        return next((g for g in (self.benzi or {}).values() if g), None)
     ultima_live = {}                                      # folder -> ultima rulare a transcrierii live
     doar_folder = None                                    # ajutorul temporar: doar pașii din timpul live-ului, doar aici
 
@@ -107,7 +114,9 @@ class Banda:
                    HF_HOME=os.path.join(ACASA, 'modele'), HF_HUB_DISABLE_TELEMETRY='1')
         jur = open(os.path.join(folder, fel + '.log'), 'a')
         p = subprocess.Popen(jos_prioritate() + [PYTHON] + args, stdout=jur, stderr=subprocess.STDOUT, env=env, cwd=folder)
-        self.greu = dict(proc=p, fel=fel, folder=folder, de_la=time.time(), text=text, **extra)
+        if self.benzi is None:
+            self.benzi = {}
+        self.benzi[self.BANDA.get(fel, 'video')] = dict(proc=p, fel=fel, folder=folder, de_la=time.time(), text=text, **extra)
         jurnal(f'{os.path.basename(folder)}: pornesc {fel} {text}'.rstrip())
 
     @staticmethod
@@ -139,12 +148,15 @@ class Banda:
 
     # -------------------------------------------------------------- pasul principal, la fiecare tură
     def banda(self):
-        if self.greu and self.greu['proc'].poll() is not None:
-            g, self.greu = self.greu, None
-            try:
-                self.dupa_lucru(g)
-            except Exception as e:
-                jurnal(f'după {g["fel"]} a dat eroare: {type(e).__name__}: {e}')
+        if self.benzi is None:
+            self.benzi = {}
+        for b, g in list(self.benzi.items()):
+            if g and g['proc'].poll() is not None:
+                self.benzi[b] = None
+                try:
+                    self.dupa_lucru(g)
+                except Exception as e:
+                    jurnal(f'după {g["fel"]} a dat eroare: {type(e).__name__}: {e}')
         if not self.doar_folder:
             self.decizii()
         self.publicari()
@@ -180,8 +192,13 @@ class Banda:
                 self.seteaza(folder, alerta_analiza=time.time())
                 trimite(f'⏳ Live-ul @{s.get("cont")} e transcris de peste 3 ore, dar analiza n-a venit. '
                         'E deschisă aplicația Claude pe Mac mini? Sarcina „Clipper TikTok” rulează la 10 minute.', sunet=True)
-        if self.greu:
-            return
+        if not self.benzi.get('video'):
+            self.porneste_video()
+        if not self.benzi.get('audio'):
+            self.porneste_audio()
+
+    def porneste_video(self):
+        """Banda video (ffmpeg): renumerotări, apoi clipurile găsite live, apoi tăierea de după live."""
         reg = citeste_json(REGISTRU)
         for cid, r in reg.items():                        # întâi renumerotările (clipul aprobat așteaptă după ele)
             if self.doar_folder:
@@ -196,21 +213,25 @@ class Banda:
             if self.taie_urmatorul_live(folder):
                 return
         for f, folder, s in self.sesiuni():
-            if s.get('etapa') == 'inregistrat' and not self.doar_folder:
-                self.seteaza(folder, etapa='transcriere')
-                self.porneste_greu('transcriere', [os.path.join(AICI, 'clipper_transcrie.py'), folder], folder)
-                return
-        for f, folder, s in self.sesiuni():                # în timpul live-ului: bucățile de 5 minute deja înregistrate
-            if s.get('etapa') in ETAPE_LIVE and time.time() - self.ultima_live.get(folder, 0) > INTERVAL_LIVE:
-                self.ultima_live[folder] = time.time()
-                self.porneste_greu('transcriere_live', [os.path.join(AICI, 'clipper_transcrie.py'), '--live', folder], folder)
-                return
-        for f, folder, s in self.sesiuni():
             if s.get('etapa') == 'analizat' and not self.doar_folder:
                 self.seteaza(folder, etapa='taiere')
                 self.porneste_greu('taiere', [os.path.join(AICI, 'clipper_taie.py'), folder, '--de-la', str(self.numar_episod(rezerva=False, folder=folder))],
                                    folder)
                 return
+
+    def porneste_audio(self):
+        """Banda audio (Whisper): transcrierea de după live, apoi transcrierea live, cu rândul la live-ul așteptat cel mai mult."""
+        for f, folder, s in self.sesiuni():
+            if s.get('etapa') == 'inregistrat' and not self.doar_folder:
+                self.seteaza(folder, etapa='transcriere')
+                self.porneste_greu('transcriere', [os.path.join(AICI, 'clipper_transcrie.py'), folder], folder)
+                return
+        gata = [(self.ultima_live.get(folder, 0), folder) for f, folder, s in self.sesiuni()
+                if s.get('etapa') in ETAPE_LIVE and time.time() - self.ultima_live.get(folder, 0) > INTERVAL_LIVE]
+        if gata:                                          # cu multe live-uri deodată, fiecare își primește rândul
+            folder = min(gata)[1]
+            self.ultima_live[folder] = time.time()
+            self.porneste_greu('transcriere_live', [os.path.join(AICI, 'clipper_transcrie.py'), '--live', folder], folder)
 
     # -------------------------------------------------------------- creatorul și numerotarea episoadelor (fiecare creator are seria lui)
     @staticmethod
@@ -585,7 +606,7 @@ class Banda:
         for f, folder, s in list(self.sesiuni()):
             if s.get('etapa') in ETAPE_LIVE or folder in [r['folder'] for r in self.inreg.values()]:
                 continue
-            if self.greu and self.greu['folder'] == folder:
+            if any(g and g['folder'] == folder for g in (self.benzi or {}).values()):
                 continue
             if self.stare_live(folder).get('de_taiat'):
                 continue

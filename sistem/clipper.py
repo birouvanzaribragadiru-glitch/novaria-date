@@ -6,6 +6,7 @@
 # Păzește discul: sub prag nu pornește înregistrări noi și trimite alertă pe Telegram.
 # Mai departe (feliile 2–5), fiecare sesiune trece prin etapele benzii; vezi banda().
 import os, re, shutil, signal, subprocess, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_banda import Banda  # noqa: E402
@@ -16,6 +17,7 @@ VERSIUNE_CLIPPER = '1.2'
 PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
 AICI = os.path.dirname(os.path.abspath(__file__))
 ALERTA_REPETATA = 6 * 3600
+VERIFICARI_PARALELE = 6          # câte conturi se verifică deodată (un cont durează ~6 s; 39 una după alta = ~4 min)
 ACTIVE = os.path.join(DATE, 'inregistrari_active.json')   # PID-urile înregistrărilor, ca să le preia supraveghetorul nou
 
 
@@ -60,7 +62,7 @@ class Clipper(Banda):
         self.stare = citeste_json(STARE)
         self.api = None
         self.erori_din = None           # de când nu reușim să verificăm nimic
-        self.greu = None                # transcrierea / tăierea în curs (una singură odată)
+        self.benzi = {}                 # transcrierea (banda audio) și tăierea (banda video), în paralel
         self.camere = {}                # cont -> camera live verificată acum (o primește recorderul, ca să nu mai întrebe TikRec)
         self.esuat = {}                 # cont -> când a picat recorderul imediat (live privat, cere cont logat): pauză 30 min
         self.cod_la_pornire = self.amprenta_cod()
@@ -68,13 +70,16 @@ class Clipper(Banda):
         os.makedirs(DECIZII, exist_ok=True)
 
     # -------------------------------------------------------------- verificarea live
+    _fir = threading.local()
+
     def tiktok(self):
-        if self.api is None:
+        """Clientul TikTok al firului curent (verificările merg în paralel, iar o sesiune HTTP nu se împarte între fire)."""
+        if getattr(self._fir, 'api', None) is None:
             if RECORDER not in sys.path:
                 sys.path.insert(0, RECORDER)
             from core.tiktok_api import TikTokAPI
-            self.api = TikTokAPI(proxy=None, cookies={'sessionid_ss': '', 'tt-target-idc': 'useast2a'})
-        return self.api
+            self._fir.api = TikTokAPI(proxy=None, cookies={'sessionid_ss': '', 'tt-target-idc': 'useast2a'})
+        return self._fir.api
 
     @staticmethod
     def camera_direct(cont):
@@ -101,26 +106,32 @@ class Clipper(Banda):
         self.camere[cont] = str(room) if live else None
         return live
 
+    def verifica_unul(self, cont):
+        try:
+            return cont, self.e_live(cont), None
+        except Exception as e:
+            self._fir.api = None                          # sesiune HTTP nouă la următoarea încercare
+            return cont, False, f'{type(e).__name__}: {str(e)[:160]}'
+
     def verifica_conturile(self):
+        """Toate conturile, câte VERIFICARI_PARALELE deodată (un tur de 39 de conturi: ~40 s în loc de ~4 min);
+        înregistrările pornesc apoi pe rând, în ordinea din config (prioritatea)."""
         reusite = 0
-        for cont in self.c['conturi']:
-            if cont in self.inreg or time.time() - self.esuat.get(cont, 0) < 1800:
+        de_verificat = [c for c in self.c['conturi'] if c not in self.inreg and time.time() - self.esuat.get(c, 0) >= 1800]
+        with ThreadPoolExecutor(max_workers=VERIFICARI_PARALELE) as ex:
+            rezultate = {c: (live, err) for c, live, err in ex.map(self.verifica_unul, de_verificat)}
+        for cont in de_verificat:
+            live, err = rezultate[cont]
+            self.conturi[cont] = {'live': live, 'verificat': time.time(), 'eroare': err}
+            if err:
+                jurnal(f'verificarea @{cont} a dat eroare: {err}')
                 continue
-            try:
-                live = self.e_live(cont)
-                self.conturi[cont] = {'live': live, 'verificat': time.time(), 'eroare': None}
-                reusite += 1
-            except Exception as e:
-                self.api = None                           # sesiune HTTP nouă la următoarea încercare
-                self.conturi[cont] = {'live': False, 'verificat': time.time(), 'eroare': f'{type(e).__name__}: {str(e)[:160]}'}
-                jurnal(f'verificarea @{cont} a dat eroare: {self.conturi[cont]["eroare"]}')
-                continue
+            reusite += 1
             if live and len(self.inreg) >= int(self.c.get('max_inregistrari') or 6):
                 if self.alerta(f'plin_{cont}'):
                     jurnal(f'@{cont} e live, dar înregistrez deja {len(self.inreg)} live-uri (limita din config); îl sar')
             elif live:
                 self.porneste_inregistrarea(cont)
-            time.sleep(2)                                 # nu bombardăm TikTok-ul
         de_verificat = [c for c in self.c['conturi'] if c not in self.inreg]
         if de_verificat and reusite == 0:
             self.erori_din = self.erori_din or time.time()
@@ -308,6 +319,8 @@ class Clipper(Banda):
             'versiune': VERSIUNE_CLIPPER, 'actualizat': time.time(), 'gb_liberi': round(gb_liberi(), 1),
             'lucru': {'fel': self.greu['fel'], 'folder': os.path.basename(self.greu['folder']), 'de_la': self.greu['de_la'],
                       'text': self.greu.get('text', '')} if self.greu else None,
+            'lucrari': [{'banda': b, 'fel': g['fel'], 'folder': os.path.basename(g['folder']), 'de_la': g['de_la'], 'text': g.get('text', '')}
+                        for b, g in self.benzi.items() if g],
             'postare_automata': bool(self.c.get('postare_automata')),
             'conturi': self.conturi, 'sesiuni': sesiuni,
             'inregistrari': {c: {'folder': os.path.basename(r['folder']), 'de_la': r['de_la'],

@@ -130,6 +130,6 @@ La final, `--gata` cu un singur rând de rezumat (câte analize, câte clipuri p
 Scop: analiza să aleagă tot mai bine ce devine viral pe pagina asta. Cel mult ~10 apeluri de unelte.
 1. Citește `~/ClipperTikTok/postari.jsonl` (o postare pe rând: creator, tip, titlu, durată, link, ora).
 2. Ia statisticile postărilor din ultimele 30 de zile ale contului de clipuri (`vidiq_tiktok_my_post_analytics`, contul din config) și potrivește-le cu postările (după link sau titlu).
-3. Compară: vizualizări, aprecieri, distribuiri și comentarii pe `tip`, pe creator, pe lungime și pe ora postării.
+3. Compară: vizualizări, aprecieri, distribuiri și comentarii pe `tip`, pe creator, pe lungime și pe ora postării. O dată pe săptămână, uită-te și la 3–4 dintre paginile-model de clipuri din config (`conturi_model`, cu `vidiq_tiktok_profile_videos`): ce clipuri le-au mers cel mai bine în ultimele zile (tip, lungime, titlu, hashtaguri). Ce văd ele și noi nu încercăm intră la teste.
 4. Rescrie în `~/ClipperTikTok/ghid_viral.md` doar secțiunea `## Ce a mers la noi` (cel mult 20 de rânduri, cu cifre: ce tipuri, creatori, lungimi și ore aduc cele mai multe vizualizări și urmăritori; ce nu merge), care se termină cu rândul `Proporții pentru alegere: cearta 30%, amuzant 25%, …, test 20%` (tipurile care merg primesc mai mult, dar mereu ~20% rămâne pentru tipuri de test, ca să descoperim ce altceva prinde). Restul ghidului rămâne.
 5. Scrie `~/ClipperTikTok/invatare.json`: `{"la": <timestamp unix>, "postari": <câte ai comparat>}`.
