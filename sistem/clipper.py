@@ -28,6 +28,7 @@ class Clipper(Banda):
         self.erori_din = None           # de când nu reușim să verificăm nimic
         self.greu = None                # transcrierea / tăierea în curs (una singură odată)
         self.camere = {}                # cont -> camera live verificată acum (o primește recorderul, ca să nu mai întrebe TikRec)
+        self.esuat = {}                 # cont -> când a picat recorderul imediat (live privat, cere cont logat): pauză 30 min
         self.cod_la_pornire = self.amprenta_cod()
         os.makedirs(LIVE, exist_ok=True)
         os.makedirs(DECIZII, exist_ok=True)
@@ -69,7 +70,7 @@ class Clipper(Banda):
     def verifica_conturile(self):
         reusite = 0
         for cont in self.c['conturi']:
-            if cont in self.inreg:
+            if cont in self.inreg or time.time() - self.esuat.get(cont, 0) < 1800:
                 continue
             try:
                 live = self.e_live(cont)
@@ -170,6 +171,9 @@ class Clipper(Banda):
                 if r[p].poll() is None:
                     r[p].terminate()
             del self.inreg[cont]
+            if time.time() - r['de_la'] < 90 and r['proc'].returncode != 0:
+                self.esuat[cont] = time.time()            # a picat imediat: nu-l mai pornim în buclă
+                jurnal(f'@{cont}: recorderul a picat imediat (de ex. live privat, cere cont logat); reîncerc peste 30 min')
             s_cale = os.path.join(r['folder'], 'sesiune.json')
             s = citeste_json(s_cale)
             s.update({'etapa': 'pauza', 'oprit': time.time()})

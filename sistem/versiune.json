@@ -1,14 +1,14 @@
 {
- "versiune": "1.19",
- "noutati": "Romanian Legends: clipuri din live-urile mai multor creatori, triaj local ca să coste puțin, momente virale, postare doar cu acordul creatorului, învățare săptămânală.",
+ "versiune": "1.20",
+ "noutati": "Un live care nu se poate înregistra (privat, cere cont logat) nu mai e reîncercat în buclă: pauză 30 de minute.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "2d5b8879493e35b2583b1ec4b1e2d73c467c3f7c77b9f07e00401256366f8d15"
+   "sha256": "b75969b01861bf29f68c62076ec9c625a69a938d5c4e8c6ffbfc42e9d87ec18c"
   },
   {
    "nume": "clipper.py",
-   "sha256": "73b4f77e0195604660e5509a74eba8ae67131c2d2fcfbfd1c451f31d10d41c2b"
+   "sha256": "d9f759a3217e8f57beb03a7ed1c73a7d860ca9bb9040e26ec7f0868422143ee8"
   },
   {
    "nume": "clipper_comun.py",
