@@ -250,7 +250,9 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True):
         """Sunetul unei intrări cu bipurile puse: originalul tăcut + un ton de 1 kHz în intervalele private
         (enable se evaluează pe cadre audio, nu pe eșantioane, deci e ieftin)."""
         bip = expr_intre(bipuri, decalaj)
-        return [f"[{intrare}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0:enable='{bip}'[o{eticheta}]",
+        # async: golurile din fluxul live se umplu cu liniște, ca sunetul să rămână sincron cu imaginea după tăieturi
+        return [f"[{intrare}:a]aresample=48000:async=1:min_hard_comp=0.05:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                f"volume=0:enable='{bip}'[o{eticheta}]",
                 f"sine=frequency=1000:sample_rate=48000:duration={lung + 1:.2f},volume=0.2,"
                 f"aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0:enable='not({bip})'[s{eticheta}]",
                 f'[o{eticheta}][s{eticheta}]amix=inputs=2:normalize=0:duration=first[b{eticheta}]']

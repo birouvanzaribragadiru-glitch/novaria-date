@@ -14,6 +14,8 @@
 - Publicare în acest depozit de pe Mac mini: cheie de deploy doar pentru novaria-date (`~/.ssh/novaria_date_deploy`), în copia `~/ClipperTikTok/depozit/novaria-date`.
 - Primul live real se înregistrează (30 nov., 20:20); e primul care trece prin toată banda.
 
+**v1.6 (30 nov., seara):** transcrierea merge în timpul live-ului (bucăți de 10 min, întârziere ~12–20 min); `/clipper` arată cât e transcris. Golurile din fluxul live se umplu cu liniște, ca timpii să rămână exacți (verificat: 0 ms decalaj între fișierul live și MP4-ul final). Pentru live-ul din 30 nov. a rulat un ajutor temporar (`~/ClipperTikTok/ajutor_live_azi.sh`), fiindcă supraveghetorul pornise cu codul vechi.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

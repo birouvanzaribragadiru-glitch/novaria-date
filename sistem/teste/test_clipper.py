@@ -85,6 +85,23 @@ verifica(len(iv) == 3 and sum(b - a for a, b in iv) < 6, 'pauzele moarte de 9–
 iv = taie.intervale_pastrate(L6, 0, 40, protejat=[[8, 25]])
 verifica(any(a <= 8 and b >= 25 for a, b in iv), 'în jurul dezvăluirii nu se taie nimic (reacția e vizuală)')
 
+# 6b. transcrierea live + restul după live: timpii se potrivesc pe bucăți lipite, fără cuvinte dublate
+import clipper_transcrie as ct  # noqa: E402
+fs = tempfile.mkdtemp()
+comun.scrie_json(os.path.join(fs, 'sesiune.json'), {'parti': [{'fisier': 'TK_a_1.mp4', 'durata': 1500.0}, {'fisier': 'TK_a_2.mp4', 'durata': 700.0}]})
+def seg(t, w): return {'start': t, 'end': t + 0.5, 'text': w, 'cuvinte': [{'w': w, 's': t, 'e': t + 0.5, 'p': 1}]}
+comun.scrie_json(os.path.join(fs, 'transcriere_live.json'), {'parti': {'TK_a_1': {'pana_la': 1200.0, 'segmente': [seg(10, 'unu'), seg(1190, 'doi')]},
+                                                                       'TK_a_2': {'pana_la': 600.0, 'segmente': [seg(5, 'trei')]}}})
+cerute = []
+def fals(cale, de_la, pana_la, model):
+    cerute.append((round(de_la), round(pana_la)))
+    return [seg(de_la + 1, 'rest')], pana_la
+ct.durata = lambda c: 2200.0
+r = ct.transcrie_sesiune(fs, transcrie=fals)
+verifica(cerute == [(1200, 1500), (2100, 2200)], 'după live se transcrie doar ce n-a apucat live-ul: restul fiecărei bucăți, la locul ei')
+verifica([(s['start'], s['text']) for s in r['segmente']] == [(10, 'unu'), (1190, 'doi'), (1201, 'rest'), (1505, 'trei'), (2101, 'rest')]
+         and r['din_live'] == 1800, 'transcrierea live se mută la timpul din înregistrarea finală (a doua bucată începe la 1500 s)')
+
 # 7. textul postării și identificatorul butoanelor
 verifica(banda.text_postare({'titlu': 'Dorel îi cere mâna 💍', 'descriere': 'Ce a urmat…', 'hashtaguri': ['mioara', '#farsa']}, 12)
          == 'Ep. 12 · Dorel îi cere mâna 💍\n\nCe a urmat…\n\n#mioara #farsa', 'textul TikTok: numărul episodului, titlul, descrierea, hashtagurile')

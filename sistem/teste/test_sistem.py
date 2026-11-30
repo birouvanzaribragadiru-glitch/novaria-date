@@ -139,13 +139,13 @@ verifica(sorted(os.listdir(dec)) == ['ep01abc.json', 'mom02xyz.json'] and not [1
          'id ciudat sau buton deja folosit → nicio decizie nouă, niciun fișier în afara folderului')
 asculta_cu([{'update_id': 15, 'message': {'chat': {'id': 42}, 'text': '/clipper'}}])
 verifica('nu rulează' in mesaje()[-1], '/clipper fără clipper pornit → spune clar că nu rulează')
-json.dump({'versiune': '0.1', 'actualizat': T0, 'gb_liberi': 95.2, 'inregistrari': {'cont_a': {'de_la': T0, 'gb': 1.2}},
+json.dump({'versiune': '0.1', 'actualizat': T0, 'gb_liberi': 95.2, 'inregistrari': {'cont_a': {'de_la': T0, 'gb': 1.2, 'transcris_min': 40}},
            'conturi': {'cont_a': {'live': True}, 'cont_b': {'live': False, 'eroare': None}, 'cont_c': {'eroare': 'TikRec indisponibil'}},
            'sesiuni': [{'folder': '2026-11-30_21-00_cont_a', 'etapa': 'inregistrare'}, {'folder': '2026-11-29_22-10_cont_b', 'etapa': 'trimis'}]},
           open(os.path.join(CLIP, 'stare_clipper.json'), 'w'))
 asculta_cu([{'update_id': 16, 'message': {'chat': {'id': 42}, 'text': '/clipper'}}])
 t = mesaje()[-1]
-verifica('🔴 înregistrez @cont_a' in t and '⚪️ @cont_b: offline' in t and '⚠️ @cont_c: TikRec' in t and 'așteaptă decizia ta' in t and '95.2 GB' in t,
+verifica('🔴 înregistrez @cont_a' in t and 'transcris live 40 min' in t and '⚪️ @cont_b: offline' in t and '⚠️ @cont_c: TikRec' in t and 'așteaptă decizia ta' in t and '95.2 GB' in t,
          '/clipper → ce înregistrează acum, conturile offline/cu eroare și ce așteaptă decizia')
 # 14. panoul
 threading.Thread(target=lambda: s.ThreadingHTTPServer(('127.0.0.1', 18790), s.Panou).serve_forever(), daemon=True).start(); time.sleep(0.3)

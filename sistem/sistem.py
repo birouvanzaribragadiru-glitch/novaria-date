@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.5'
+VERSIUNE = '1.6'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -347,7 +347,8 @@ def rezumat_clipper():
     inreg = st.get('inregistrari') or {}
     linii = [f"🎬 Clipper TikTok v{st.get('versiune', '?')} — verificat la {ora(st.get('actualizat'))}, {st.get('gb_liberi', '?')} GB liberi"]
     for c, r in sorted(inreg.items()):
-        linii.append(f"🔴 înregistrez @{c} din {ora(r.get('de_la'))} ({r.get('gb', 0)} GB până acum)")
+        linii.append(f"🔴 înregistrez @{c} din {ora(r.get('de_la'))} ({r.get('gb', 0)} GB până acum"
+                     + (f", transcris live {r['transcris_min']} min)" if r.get('transcris_min') else ')'))
     for c, v in sorted((st.get('conturi') or {}).items()):
         if c not in inreg:
             linii.append(f"⚠️ @{c}: {str(v['eroare'])[:90]}" if v.get('eroare') else f"⚪️ @{c}: offline")

@@ -18,6 +18,7 @@ REGISTRU = os.path.join(DATE, 'clipuri.json')           # id -> {folder, cid, st
 PUBLICARE = os.path.join(DATE, 'de_publicat')
 EPISOADE = os.path.join(ACASA, 'episoade.json')         # doar contorul: {"urmatorul": N}
 ASTEPTARE_ANALIZA = 3 * 3600
+INTERVAL_LIVE = 120                                     # cât de des se uită după o bucată nouă de 10 minute, în timpul live-ului
 PASTRARE_CLIPURI_ZILE = 7
 STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'expirat', 'eroare_publicare')
 
@@ -34,6 +35,7 @@ def id_clip(folder, cid):
 
 class Banda:
     greu = None                                           # lucrul greu în curs: {'proc', 'fel', 'folder', ...}
+    ultima_live = {}                                      # folder -> ultima rulare a transcrierii live
 
     # -------------------------------------------------------------- ajutoare
     def sesiuni(self):
@@ -119,6 +121,12 @@ class Banda:
                 self.seteaza(folder, etapa='transcriere')
                 self.porneste_greu('transcriere', [os.path.join(AICI, 'clipper_transcrie.py'), folder], folder)
                 return
+        for f, folder, s in self.sesiuni():                # în timpul live-ului: bucățile de 10 minute deja înregistrate
+            if s.get('etapa') in ('inregistrare', 'pauza') and time.time() - self.ultima_live.get(folder, 0) > INTERVAL_LIVE:
+                self.ultima_live[folder] = time.time()
+                self.porneste_greu('transcriere_live', [os.path.join(AICI, 'clipper_transcrie.py'), '--live', folder], folder)
+                return
+        for f, folder, s in self.sesiuni():
             if s.get('etapa') == 'analizat':
                 self.seteaza(folder, etapa='taiere')
                 self.porneste_greu('taiere', [os.path.join(AICI, 'clipper_taie.py'), folder, '--de-la', str(self.urmatorul_provizoriu())],
@@ -135,6 +143,10 @@ class Banda:
         folder, cod = g['folder'], g['proc'].returncode
         f = os.path.basename(folder)
         s = citeste_json(os.path.join(folder, 'sesiune.json'))
+        if g['fel'] == 'transcriere_live':
+            if cod != 0:
+                jurnal(f'{f}: transcrierea live a dat eroare: {self.ultima_linie(folder, "transcriere_live")}')
+            return
         if g['fel'] == 'transcriere':
             tr = citeste_json(os.path.join(folder, 'transcriere.json'))
             if cod != 0 or not tr.get('segmente'):
@@ -143,7 +155,8 @@ class Banda:
                 return
             pregateste(folder)
             self.seteaza(folder, etapa='asteapta_analiza', cerere_la=time.time())
-            jurnal(f'{f}: transcris în {ore_minute(time.time() - g["de_la"])}; cererea de analiză e gata')
+            jurnal(f'{f}: transcris ({ore_minute(tr.get("din_live", 0))} deja din timpul live-ului, restul în '
+                   f'{ore_minute(time.time() - g["de_la"])}); cererea de analiză e gata')
         elif g['fel'] == 'taiere':
             self.trimite_clipurile(folder, s, cod)
         elif g['fel'] == 'rerandare':

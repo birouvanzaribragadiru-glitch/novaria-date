@@ -11,7 +11,7 @@ Panou și alarme pentru automatizările Novaria care rulează pe un Mac mini: Cr
 **Clipperul TikTok** (`clipper*.py`, job launchd `ro.lucian.clipper`): pândește live-urile unui creator (cu acordul lui), înregistrează fluxul curat, transcrie local (Whisper pe MLX), taie un clip pe apel + momente scurte, 9:16 cu subtitrări și bip pe datele private, și le trimite pe Telegram cu Postează / Aruncă.
 - `clipper.py` — supraveghetorul (pândă, înregistrare, disc, bandă); `clipper_banda.py` — etapele de după live, deciziile, coada de postare, curățenia
 - `clipper_inregistreaza.py` — înregistrarea, cu [tiktok-live-recorder](https://github.com/Michele0303/tiktok-live-recorder) ca bibliotecă; `clipper_chat.py` — chatul ca date (TikTokLive)
-- `clipper_transcrie.py` — transcrierea; `clipper_analiza.py` — cererea de analiză și planul de tăiere (protecția datelor); `clipper_taie.py` — editarea
+- `clipper_transcrie.py` — transcrierea (și în timpul live-ului, pe bucăți de 10 minute); `clipper_analiza.py` — cererea de analiză și planul de tăiere (protecția datelor); `clipper_taie.py` — editarea
 - `clipper_sarcina.md` — instrucțiunile pentru sarcina Claude care împarte live-ul pe apeluri și postează ce a aprobat Lucian
 - Rulează cu Python 3.12 + ffmpeg din `~/ClipperTikTok` (instalat o dată, local). Conturile urmărite, înregistrările și clipurile nu sunt aici.
 - `PROIECT.md`, `STARE.md`, `DECIZII.md`, `PLAN.md` — fișa proiectului.

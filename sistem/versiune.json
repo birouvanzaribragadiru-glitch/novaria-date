@@ -1,14 +1,14 @@
 {
- "versiune": "1.5",
- "noutati": "Clipperul TikTok: pândă și înregistrare live, transcriere, clipuri pe Telegram cu Postează / Aruncă; comanda /clipper.",
+ "versiune": "1.6",
+ "noutati": "Clipperul transcrie în timpul live-ului (întârziere ~15 min); /clipper arată cât e transcris.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "ba31759c437f0d53389b45e6c586595c7d47dcf9b81fcd7ed54ca65fe39c3ed1"
+   "sha256": "c0837b45ecb27682c1e33e57d54724886efe7c2149d673b386af118cc2b68349"
   },
   {
    "nume": "clipper.py",
-   "sha256": "56f6ba74272c4931315a86317559895c434b969d3a4e9e59863c8da3d478e753"
+   "sha256": "ee14b64e62ebd8e39c972bf7aa7f8e12884069a5ffaafc1435baab2ff94da537"
   },
   {
    "nume": "clipper_comun.py",
@@ -20,11 +20,11 @@
   },
   {
    "nume": "clipper_chat.py",
-   "sha256": "4a5b98f09bde280d9e48c7340854c0fc47724f8f885b73ebad00b5abf28addd3"
+   "sha256": "86fec40bbc481e7b02af137a694c3b5d7a3503da4199f31eada7314463266796"
   },
   {
    "nume": "clipper_transcrie.py",
-   "sha256": "dd2eeb2c72d61ef0c165fc64c545021cc513e2e7c31040b3f9b8103499282cee"
+   "sha256": "718db482c3729396c83dfc70db9f71b04b6d62c5339401eb4f890f71cfded161"
   },
   {
    "nume": "clipper_analiza.py",
@@ -32,11 +32,11 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "842d2b1dc956d844fc1ff0f6eeb880fee6cbce43b02bc83010c70033095728fc"
+   "sha256": "dc45d692ce995b10f7a0c06610814ab5125145f013f76626e24adf3349d02a7b"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "5beb3f6e8f24fa745cb0d598b74ae595cb4d1bf22b4c5f1cf0b3b7b29ce542bd"
+   "sha256": "5601678a094116de4f03626438d5c49fe8f8bf538f244d3039ed4ed10b79d4eb"
   },
   {
    "nume": "clipper_sarcina.md",

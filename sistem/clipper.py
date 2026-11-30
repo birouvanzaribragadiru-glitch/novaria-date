@@ -256,6 +256,8 @@ class Clipper(Banda):
             'lucru': {'fel': self.greu['fel'], 'folder': os.path.basename(self.greu['folder']), 'de_la': self.greu['de_la']} if self.greu else None,
             'conturi': self.conturi, 'sesiuni': sesiuni,
             'inregistrari': {c: {'folder': os.path.basename(r['folder']), 'de_la': r['de_la'],
+                                 'transcris_min': round(sum(p.get('pana_la', 0) for p in citeste_json(os.path.join(r['folder'], 'transcriere_live.json'))
+                                                            .get('parti', {}).values()) / 60),
                                  'gb': round(sum(os.path.getsize(os.path.join(r['folder'], x)) for x in os.listdir(r['folder'])
                                                  if x.startswith('TK_')) / 1e9, 2)}
                              for c, r in self.inreg.items()}})

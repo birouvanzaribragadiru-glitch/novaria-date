@@ -4,7 +4,9 @@
 # în secunda din video), felul (comentariu / cadou / like-uri / privitori) și textul comentariului.
 # Fișierul se șterge odată cu înregistrarea.
 # Folosire: clipper_chat.py <cont> <folder>      (se oprește la SIGTERM)
-import asyncio, json, os, signal, sys, time
+import asyncio, json, logging, os, signal, sys, time
+
+logging.disable(logging.CRITICAL)                     # TikTokLive scrie erori interne la evenimente pe care nu le folosim
 
 cont, folder = sys.argv[1].lstrip('@'), sys.argv[2]
 iesire = open(os.path.join(folder, 'chat.jsonl'), 'a', encoding='utf-8')
@@ -20,6 +22,7 @@ def client_nou():
     from TikTokLive import TikTokLiveClient
     from TikTokLive.events import CommentEvent, GiftEvent, LikeEvent, RoomUserSeqEvent, LiveEndEvent
     c = TikTokLiveClient(unique_id='@' + cont)
+    c.logger.setLevel(logging.CRITICAL)
 
     @c.on(CommentEvent)
     async def _com(e):
