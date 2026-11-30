@@ -15,6 +15,7 @@ import clipper_comun as comun  # noqa: E402
 import clipper_taie as taie  # noqa: E402
 
 banda.durata = lambda c: 100.0 if os.path.getsize(c) else None    # fișierele de probă sunt „întregi” dacă nu-s goale
+banda.verifica_fisier = lambda c: None                             # fișierele de probă nu sunt video adevărate
 reusite = 0
 
 
@@ -542,5 +543,9 @@ for _ in range(5):
     ev.regleaza(cfg_cale, pc)
 vio = next(p for p in comun.citeste_json(cfg_cale)['creatori'] if p['id'] == 'vio')
 verifica(vio['scor_minim'] == 9 and vio['momente_max'] == 2, 'reglajul nu iese din limite (scor minim cel mult 9, cel puțin 2 momente)')
+
+# 23. verificarea prin decodare prinde un fișier stricat (aici: text în loc de video)
+stricat = os.path.join(DATE, 'stricat.mp4'); open(stricat, 'wb').write(b'nu e video' * 100)
+verifica(comun.verifica_fisier(stricat) is not None, 'un fișier video stricat e prins înainte să plece la postare')
 
 print(f'\n{reusite} verificări trecute')

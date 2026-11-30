@@ -239,6 +239,21 @@ def durata(cale):
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else None
 
 
+def verifica_fisier(cale):
+    """None dacă videoul se decodează curat (început și sfârșit), altfel eroarea. Prinde și fișierele în care au scris
+    două procese deodată sau care s-au oprit la jumătate."""
+    for poz in (['-t', '3'], ['-sseof', '-3']):
+        try:
+            r = subprocess.run([FFMPEG, '-hide_banner', '-v', 'error'] + (poz if poz[0] == '-sseof' else []) + ['-i', cale]
+                               + (poz if poz[0] == '-t' else []) + ['-f', 'null', '-'], capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return str(e)
+        err = (r.stderr or '').strip()
+        if r.returncode != 0 or err:
+            return err[-300:] or f'ffmpeg a ieșit cu {r.returncode}'
+    return None
+
+
 def info_video(cale):
     """(lățime, înălțime, fps) din primul flux video, sau None."""
     try:

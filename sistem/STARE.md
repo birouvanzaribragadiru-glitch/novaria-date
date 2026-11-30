@@ -54,6 +54,8 @@
 
 **v1.27 (1 dec., ~01:40):** evaluare zilnică gratis (`clipper_evaluare.py`, după 09:00): live-uri, clipuri trimise/aprobate/aruncate pe creator și pe tip, postări, latență, erori, disc; reglaj automat al pragurilor pe creator din deciziile lui Lucian (pași de 1, în limite) și ordinea la înregistrare; raport pe Telegram. Sarcina Claude citește evaluarea și propune cel mult 2 îmbunătățiri pe Telegram („Fă-o / Nu”); cele aprobate le implementează în depozit și le publică doar dacă trec toate testele. Orice decizie a lui Lucian vine pe Telegram ca întrebare cu butoane (`intrebari/`). Postare automată „hibrid” (doar momentele sigure). Atenție: un bot care rulează o versiune veche suprascrie la actualizare fișierele locale nepublicate. 78 + 57 de teste.
 
+**v1.28 (1 dec., ~01:50):** fiecare clip editat e verificat prin decodare (început și sfârșit) și refăcut o dată dacă iese stricat; un clip nu poate fi editat de două procese deodată (lacăt pe clip). Cauza: Ep. 4 partea 1 a fost scrisă de două editări simultane la comutarea supraveghetorului (video stricat, iar copia de Telegram cu zgomot în loc de sunet). 79 + 57 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

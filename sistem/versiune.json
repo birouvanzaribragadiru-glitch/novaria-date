@@ -1,10 +1,10 @@
 {
- "versiune": "1.27",
- "noutati": "Evaluare zilnică și reglaj automat; îmbunătățiri propuse pe Telegram („Fă-o / Nu”); orice decizie îți vine cu butoane; postare automată hibrid.",
+ "versiune": "1.28",
+ "noutati": "Clipurile sunt verificate după editare (un fișier stricat se reface), iar un clip nu mai poate fi editat de două ori deodată.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "33e56ca0823f4a229c6d8ce7e0238a8146c5673eb299785d3548b60e6c760730"
+   "sha256": "c00300f7a61eabc8a3b9763c59ced00f2dde3a12e3111f162d23e8adb992f399"
   },
   {
    "nume": "clipper.py",
@@ -12,7 +12,7 @@
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "a876090480ece96db8d7e237c6705a396adef99c8ff61e40e7237b4f33616884"
+   "sha256": "047c6f171121557431cc6276cd528ab3b746ae98fced4dfc78c1c0e4ef056868"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -32,11 +32,11 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "65c5714721c0b20dcff6bd77177d1362c1baf57fb90c818c42c9371346946fcf"
+   "sha256": "74934cd97330e597f59e59a937acec81941908a134d136f0eca9efbff23636a0"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "9c888f3255668a7eafb3dba5fd9fa37913b6e1844c3db67df9d7c7d601e13380"
+   "sha256": "9bcda40e9e867c91cd1227f2e603dd01d506a4a8026f5ed1e51eb79e18188e54"
   },
   {
    "nume": "clipper_panou.py",

@@ -14,7 +14,7 @@ import json, math, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_analiza import cronologie_live, cuvinte, norm  # noqa: E402
 from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, creator_al, durata, jurnal, progres,  # noqa: E402
-                           scrie_json)
+                           scrie_json, verifica_fisier)
 
 L, H = 1080, 1920
 PAUZA_MAX = 1.4          # pauzele mai lungi de atât se scurtează la PAUZA_RAMASA
@@ -385,9 +385,16 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
            '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final,
            '-map', '[vpre]', '-map', '[apre]', '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', f'{min(kbps, 2500)}k',
            '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', previzualizare]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode != 0:
-        raise RuntimeError('ffmpeg: ' + r.stderr[-1500:])
+    for incercare in (1, 2):                              # verificat prin decodare; un fișier stricat se reface o dată
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError('ffmpeg: ' + r.stderr[-1500:])
+        stricat = verifica_fisier(final) or verifica_fisier(previzualizare)
+        if not stricat:
+            break
+        jurnal(f'{nume}: fișierul a ieșit stricat ({stricat[:120]}); încercarea {incercare}')
+        if incercare == 2:
+            raise RuntimeError(f'fișierul a ieșit stricat de două ori: {stricat}')
 
     lung = durata(final) or total
     coperta = os.path.join(out_dir, nume + '_coperta.jpg')
@@ -442,6 +449,20 @@ def main():
         nr = int(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5].isdigit() else None
         lista = cuvinte({'segmente': cronologie_live(folder)['segmente']})
         rez_cale = os.path.join(folder, 'clipuri.json')
+        os.makedirs(os.path.join(folder, 'clipuri'), exist_ok=True)
+        lacat = os.path.join(folder, 'clipuri', cid + '.lacat')   # un singur proces pe un clip: altfel ar scrie amândouă în același fișier
+        try:
+            fd = os.open(lacat, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+        except FileExistsError:
+            try:
+                alt = int(open(lacat).read() or 0)
+                os.kill(alt, 0)
+                print(f'{cid} se editează deja (procesul {alt}); ies')
+                return
+            except (ValueError, ProcessLookupError, OSError):
+                open(lacat, 'w').write(str(os.getpid()))    # lacăt rămas de la un proces oprit: îl iau eu
         for clip in plan.get('clipuri', []):
             if f"{clip['fel']}{clip['nr']:02d}" != cid:
                 continue
@@ -459,6 +480,8 @@ def main():
                     progres()
             scrie_json(rez_cale, rez)
             print(json.dumps({x: rez[cid].get(x) for x in ('fisier', 'durata', 'bipuri', 'sarit', 'eroare')}, ensure_ascii=False))
+        if os.path.exists(lacat):
+            os.remove(lacat)
         return
     plan = citeste_json(os.path.join(folder, 'plan_taiere.json'))
     # clipper_taie.py <folder> --de-la N      toate clipurile; episoadele primesc provizoriu numerele N, N+1, ...
