@@ -1,10 +1,10 @@
 {
- "versiune": "1.8",
- "noutati": "Aprobi tu fiecare clip pe Telegram (Postează / Aruncă), tot în timpul live-ului. Fără subtitrări. Reparat sunetul care se tăia și clipurile care nu ieșeau când TikTok schimbă rezoluția live-ului. Erorile pe Telegram, pe înțeles.",
+ "versiune": "1.9",
+ "noutati": "Titluri, descrieri și hashtaguri după reguli SEO TikTok de top, pe cercetare reală.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "2b4e85c3ccd1b03e811361cc64a40a7e1a7c15750965ef6effd2af92f60e6631"
+   "sha256": "793f614c8908a6fe673d7eac905dfd097dccc73cfc81c640f9d4e324e4681a8b"
   },
   {
    "nume": "clipper.py",
@@ -44,7 +44,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "543ad427553d2d022f09fd6d145ee8f877dffe72ba65c8fda71f4b48757342f2"
+   "sha256": "b53826041e81ae033a98b3ea9f7a33875716a643e281f396087d98e62a6274ec"
   }
  ]
 }

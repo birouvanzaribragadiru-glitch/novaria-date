@@ -60,7 +60,7 @@ Reguli (valabile și la 1A):
 - **Toate secundele** vin din transcriere (începutul rândurilor). `start` = începutul primului rând al apelului; `end` = începutul ultimului rând + câteva secunde.
 - **prenume**: cum îl spune bărbatul (corectează greșelile evidente de auz). Dacă nu-l spune: o poreclă după ce face („Violonistul”). **oras**: doar dacă îl spune el, altfel `null`.
 - **actiune**: ce face el memorabil, scurt, la persoana a 3-a („îi cere mâna după 4 minute”, „îi cântă la telefon”, „își prezintă mama”), cu durata când contează.
-- **titlu**: „Prenume + acțiune + un emoji potrivit”, cel mult 50 de caractere, fără ghilimele și fără numărul episodului (îl pune sistemul).
+- **titlu**: „Prenume + acțiune + un emoji potrivit”, cel mult 50 de caractere, fără ghilimele și fără numărul episodului (îl pune sistemul). E și primul rând al descrierii și textul scris pe imagine (TikTok îl citește pentru căutare), deci vezi regulile SEO de mai jos.
 - **hook**: 2–4 s cu cea mai tare replică sau reacție (de obicei vârful sau reacția la dezvăluire). Apare în primele secunde ale clipului, deci trebuie să atragă fără să explice. **varf**: secunda vârfului. **dezvaluire**: secunda în care creatorul spune că e bărbat (`null` dacă nu se întâmplă).
 - **replici**: 2–4 cele mai bune replici, cu `start` / `end`.
 - **date_personale** — protecția celor sunați. Prenumele și orașul rămân. Trece **toate** mențiunile despre bărbatul sunat (spuse de el sau de creator) de:
@@ -72,7 +72,17 @@ Reguli (valabile și la 1A):
 
   Pentru fiecare: `fel` (exact unul dintre cele cinci de mai sus), `text` = cuvintele **copiate exact** din rândul transcrierii, `t` = secunda rândului. Sistemul caută cuvintele astea în transcriere ca să pună bipul. Dacă nu le găsește, sare tot apelul.
 - **sigur**: `false` dacă bănuiești o dată privată pe care nu o poți arăta exact în text (transcrierea e confuză acolo), dacă pare să vorbească un minor, sau dacă apelul expune ceva grav care nu se poate bipui (o boală, o situație intimă cu detalii care îl identifică). Scrie motivul în `motiv_nesigur`. În dubiu: `false`. Sistemul sare apelul și îi spune lui Lucian de ce. **Cu postarea automată pornită, clipul pleacă fără să-l vadă cineva înainte: fii strict.**
-- **descriere**: 1–2 propoziții în română, cu umor, fără date private și fără să dea în vileag dezvăluirea, ca oamenii să se uite până la final. **hashtaguri**: 4–7, reale și folosite pe TikTok-ul din România pentru farse telefonice și umor (de ex. `#farsa`, `#farse`, `#farsatelefonica`, `#umor`, `#romania`, `#fyp`, `#pentrutine`), plus mereu `#mioara`.
+- **descriere** și **hashtaguri**: după regulile SEO de mai jos.
+
+### SEO TikTok (nivel de top: Lucian vrea titluri, descrieri și hashtaguri din primele 0,1%)
+
+Înainte de prima analiză din rulare, citește `~/ClipperTikTok/seo_tiktok.md` (cercetarea pe date reale: cuvintele cheie pe care le caută românii, hashtagurile care au adus vizualizări creatorului și farselor din România, formulele de titlu de la videourile de top). Ea are prioritate față de exemplele de aici. Dacă lipsește sau are peste 14 zile, refă-o cu uneltele vidIQ (`vidiq_tiktok_profile_videos` pe conturile creatorului din `~/ClipperTikTok/config.json`, `vidiq_instagram_tiktok_outlier_search` pentru „farsa telefonica”, „farse la telefon”, „matrimoniale”; cel mult 10 apeluri) și scrie-o la loc, cu data.
+
+TikTok e motor de căutare: indexează textul de pe imagine (titlul), descrierea, ce se spune în clip și hashtagurile. Deci:
+- **titlul** = cârlig + detaliu concret (o cifră, un obiect, o replică scurtă) care stârnește curiozitate fără să explice; persoana a 3-a, prezent; cuvânt cheie natural unde se potrivește („la telefon”, „la matrimoniale”, „Mioara”). Fără clickbait mincinos: ce promite titlul trebuie să se vadă în clip.
+- **descrierea** (2–3 propoziții, cel mult ~220 de caractere înainte de hashtaguri): prima propoziție conține cuvântul cheie principal din cercetare (de ex. „farsă telefonică”, „Mioara îl sună pe …”), apoi contextul amuzant, apoi o întrebare scurtă care cere comentarii („Voi ce i-ați fi zis?”). Cu diacritice, fără date private, fără să strice finalul (dezvăluirea), fără să copieze titlul cuvânt cu cuvânt.
+- **hashtaguri**: 4–6, în ordinea asta: brand (`#mioara` și, dacă cercetarea o arată, numele seriei), 2–3 de nișă care chiar aduc vizualizări în România pentru farse telefonice (din cercetare), 1 de subiect larg (umor/comedie românească). Fără diacritice în hashtaguri. Fără hashtaguri generice de umplutură (`#fyp`, `#foryou`, `#viral`, `#pentrutine`) dacă cercetarea nu arată că ajută, și niciodată hashtaguri fără legătură cu clipul.
+- Fiecare clip din același live are titlu și descriere **diferite** (TikTok penalizează textele repetate); hashtagurile pot fi aceleași în proporție de cel mult jumătate.
 - **momente**: clipuri scurte (15–45 s) cu cele mai tari momente, cu `scor` 1–10. Folosește și vârfurile din chat (comentarii și diamante pe minut). Aceleași câmpuri și aceleași reguli pentru date private.
 
 ## 2. Postarea (`DE_POSTAT`)
