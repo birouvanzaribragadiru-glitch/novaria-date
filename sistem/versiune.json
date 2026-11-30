@@ -1,10 +1,10 @@
 {
- "versiune": "1.24",
- "noutati": "Mai rapid și mai ieftin: pândă paralelă, transcriere și editare în paralel, editare într-o singură trecere, panou /acum compact.",
+ "versiune": "1.25",
+ "noutati": "Pe Telegram: „se publică acum” în loc de „programat”; confirmarea postării vine mai repede.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "67b2eb724d1a1b47bde3ac6ecabc735d06b256d2d283586e21375e859ae4f062"
+   "sha256": "7157581e3306063916a75472fc6d2cfc0c5270e30748751942ae9f546a80b516"
   },
   {
    "nume": "clipper.py",
@@ -36,7 +36,7 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "1b3032c90ab10a3c82e39f761fdea6d58f8c6be505e0e0e73630b9958d3f393b"
+   "sha256": "893ab45231576a5cd31db4aab46c5d79fae2e9e7ab1b8b456e8edf3c9d06a788"
   },
   {
    "nume": "clipper_panou.py",
@@ -44,7 +44,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "75016840a0ef44ac6f7e845bece4002190366d16c9c58621de53893b581de5d8"
+   "sha256": "2a27bc945e0e725bf8bbc52fdf9aa9877394fba375dd83bdc955b1e8e5965ecb"
   }
  ]
 }

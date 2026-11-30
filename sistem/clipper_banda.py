@@ -578,9 +578,12 @@ class Banda:
                 if ident in reg:
                     reg[ident]['stare'] = 'programat'
                 cand = time.strftime('%H:%M', time.localtime(info.get('programat_pentru') or time.time()))
-                trimite(f"🕒 {nume} e programat pe TikTok @{info.get('cont')} la {cand}. vidIQ lasă cam o oră între postările "
-                        "pe același cont, ca TikTok să nu-l ia drept spam. Îți scriu când apare.", sunet=False)
-                eveniment(f'🕒 programat {nume} la {cand}')
+                if (info.get('programat_pentru') or 0) <= time.time() + 120:   # se publică acum (urcarea durează câteva minute)
+                    trimite(f"⏳ {nume} se publică acum pe TikTok @{info.get('cont')}. Îți scriu când apare.", sunet=False)
+                    eveniment(f'⏳ se publică {nume}')
+                else:
+                    trimite(f"🕒 {nume} e programat pe TikTok @{info.get('cont')} la {cand}. Îți scriu când apare.", sunet=False)
+                    eveniment(f'🕒 programat {nume} la {cand}')
             elif info.get('stare') == 'eroare' and not info.get('anuntat'):
                 info['anuntat'] = time.time()
                 scrie_json(os.path.join(dosar, 'info.json'), info)
