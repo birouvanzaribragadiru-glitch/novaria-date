@@ -44,6 +44,8 @@
 
 **v1.21 (1 dec., ~01:00):** supraveghetorul ia codul nou oricând nu editează nimic, chiar dacă înregistrează: recorderul, chatul și caffeinate pornesc în sesiunea lor (nu le oprește launchd), PID-urile stau în `inregistrari_active.json`, iar supraveghetorul nou le preia din mers (`Adoptat`). Plist-ul are și `AbandonProcessGroup`. Un live care nu se poate înregistra (privat) nu mai e reîncercat în buclă (30 min pauză). Toți cei 13 creatori au acord (confirmat de Lucian). 68 + 56 de teste.
 
+**v1.22 (1 dec., ~01:00):** 35 de creatori + Mioara (foile „Intră rar, strâng mult” și „Intră mereu”). La creatorii cu momente, Whisper transcrie doar ferestrele fierbinți (vârfuri de comentarii, cadouri, like-uri; ~2 ferestre de 2,5 min la fiecare 10 minute de live), nu tot live-ul: de 5–10 ori mai puțin de lucru. Așa încap până la 20 de live-uri înregistrate deodată (~60 MB de memorie fiecare). 69 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

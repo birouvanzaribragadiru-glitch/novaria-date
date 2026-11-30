@@ -106,10 +106,49 @@ def decaleaza(segmente, cu):
                  cuvinte=[dict(c, s=round(c['s'] + cu, 2), e=round(c['e'] + cu, 2)) for c in s['cuvinte']]) for s in segmente]
 
 
+FERESTRE_PE_10_MIN = 2          # la creatorii cu momente: câte ferestre fierbinți se transcriu din fiecare 10 minute de live
+
+
+def e_momente(folder):
+    from clipper_analiza import doar_momente
+    return doar_momente(citeste_json(os.path.join(folder, 'sesiune.json')))
+
+
+def ferestre(folder, parti, de_la, pana_la):
+    """Ferestrele fierbinți (vârfuri de comentarii, cadouri, like-uri) din [de_la, pana_la), pe secundele live-ului."""
+    from clipper_analiza import ferestre_interes
+    n = max(1, int((pana_la - de_la) / 600 * FERESTRE_PE_10_MIN + 0.5))
+    s = citeste_json(os.path.join(folder, 'sesiune.json'))
+    return ferestre_interes(folder, s, [], de_la, pana_la, {'parti': parti}, max_ferestre=n)
+
+
+def transcrie_ferestre(cale, folder, parti, decalaj, de_la, pana_la, model=MODEL):
+    """Transcrie doar ferestrele fierbinți din [de_la, pana_la) ale fișierului (secunde locale ale lui)."""
+    segmente = []
+    for a, b in ferestre(folder, parti, decalaj + de_la, decalaj + pana_la):
+        noi, _ = transcrie_interval(cale, max(de_la, a - decalaj), min(pana_la, b - decalaj), model, bucata=BUCATA_LIVE)
+        segmente += noi
+    return segmente
+
+
 def transcrie_live(folder, model=MODEL):
-    """Transcrie bucățile de 10 minute gata înregistrate ale live-ului în curs. Ține progresul în transcriere_live.json."""
+    """Transcrie bucățile de 10 minute gata înregistrate ale live-ului în curs. Ține progresul în transcriere_live.json.
+    La creatorii cu momente transcrie doar ferestrele fierbinți (după chat și cadouri): Whisper are de 5–10 ori mai puțin de lucru."""
     cale_stare = os.path.join(folder, 'transcriere_live.json')
     stare = citeste_json(cale_stare) or {'parti': {}}
+    if e_momente(folder):
+        from clipper_analiza import parti_live
+        for p in parti_live(folder):
+            st = stare['parti'].setdefault(p['stem'], {'pana_la': 0.0, 'segmente': []})
+            margine = p['durata'] - (20 if p['in_curs'] else 0)
+            if margine - st['pana_la'] < (300 if p['in_curs'] else 1):
+                continue
+            st['segmente'] += transcrie_ferestre(os.path.join(folder, p['fisier']), folder, parti_live(folder), p['decalaj'],
+                                                 st['pana_la'], margine, model)
+            st['pana_la'] = margine
+            stare['actualizat'] = time.time()
+            scrie_json(cale_stare, stare)
+        return stare
     fisiere = {}
     for f in sorted(os.listdir(folder)):
         m = PARTE.match(f)
@@ -145,7 +184,11 @@ def transcrie_sesiune(folder, model=MODEL, transcrie=transcrie_interval):
         gata = min(float(st.get('pana_la', 0.0)), p['durata'])
         segmente += decaleaza([s for s in st.get('segmente', []) if s['end'] <= gata + CONTEXT], decalaj)
         din_live += gata
-        rest, _ = transcrie(brut, decalaj + gata, decalaj + p['durata'], model)
+        if e_momente(folder) and transcrie is transcrie_interval:   # creator cu momente: doar ferestrele fierbinți din rest
+            rest = transcrie_ferestre(brut, folder, [dict(x, decalaj=sum(y['durata'] for y in parti[:k])) for k, x in enumerate(parti)],
+                                      0.0, decalaj + gata, decalaj + p['durata'], model)
+        else:
+            rest, _ = transcrie(brut, decalaj + gata, decalaj + p['durata'], model)
         segmente += rest
         decalaj += p['durata']
     segmente.sort(key=lambda s: s['start'])

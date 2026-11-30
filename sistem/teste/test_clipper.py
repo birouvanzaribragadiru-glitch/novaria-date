@@ -428,6 +428,23 @@ ba.muta_la_publicare(banda.id_clip(fv, 'moment01'), rv)
 verifica(rv['stare'] == 'eroare_publicare' and not os.path.exists(os.path.join(banda.PUBLICARE, banda.id_clip(fv, 'moment01'))),
          'și dacă ar ajunge cumva la coadă, fără acord nu se postează')
 
+# 17b. la creatorii cu momente, Whisper transcrie doar ferestrele fierbinți (după chat), nu tot live-ul
+fw = os.path.join(comun.LIVE, '2026-12-04_21-00_cont_v'); os.makedirs(fw)
+comun.scrie_json(os.path.join(fw, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'cont_v', 'creat': time.time()})
+open(os.path.join(fw, 'TK_v_2026.12.04_21-00-00.mp4'), 'wb').write(b'x')
+t0 = time.mktime(time.strptime('2026-12-04-21-00-00', '%Y-%m-%d-%H-%M-%S'))
+open(os.path.join(fw, 'chat.jsonl'), 'w').write(''.join(json.dumps({'w': t0 + 600 + k % 50, 'tip': 'com', 'text': 'ce?!'}) + '\n' for k in range(60)))
+an.durata = lambda c: 1200.0
+cerute.clear()
+def fals2(cale, de_la, pana_la, model=None, **k):
+    cerute.append((round(de_la), round(pana_la)))
+    return [seg(de_la + 1, 'ceva')], pana_la
+ct.transcrie_interval = fals2
+st = ct.transcrie_live(fw)
+verifica(cerute and all(b - a <= 160 for a, b in cerute) and any(a <= 620 <= b for a, b in cerute) and sum(b - a for a, b in cerute) < 400
+         and st['parti']['TK_v_2026.12.04_21-00-00']['pana_la'] == 1200.0,
+         'creator cu momente: din 20 de minute se transcriu doar ferestrele cu vârf în chat (minutul 10), apoi live-ul e considerat parcurs')
+
 # 18. o repornire a supraveghetorului (cod nou) nu oprește înregistrările: le preia din mers
 import subprocess, signal  # noqa: E402
 import clipper  # noqa: E402

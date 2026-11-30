@@ -120,10 +120,11 @@ def doar_momente(s):
     return profil(s).get('tip') == 'momente'
 
 
-def ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat=None):
+def ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat=None, max_ferestre=None):
     """Triajul local: scor pe minut din chat (comentarii, diamante, like-uri) și din cuvintele-semnal din transcriere;
     întoarce cel mult FERESTRE_MAX intervale [a, b] în jurul minutelor cu scor mare, fără suprapuneri."""
-    pana_la = min(pana_la, max([x.get('end', x['start']) for x in segmente] or [de_la]) + 1)
+    if segmente or pana_la > 1e9:
+        pana_la = min(pana_la, max([x.get('end', x['start']) for x in segmente] or [de_la]) + 1)
     chat = {m['minut']: m for m in chat_pe_minut(folder, sesiune_chat or s, de_la, pana_la)}
     minute = range(int(de_la // 60), int(pana_la // 60) + 1)
     vorbe = {}
@@ -141,7 +142,7 @@ def ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat=None):
     scor = {m: zc[m] + zd[m] + 0.5 * zl[m] + 1.5 * vorbe.get(m, 0) for m in minute}
     alese = []
     for m in sorted(scor, key=lambda k: -scor[k]):
-        if len(alese) >= FERESTRE_MAX or scor[m] <= 0:
+        if len(alese) >= (max_ferestre or FERESTRE_MAX) or scor[m] <= 0:
             break
         a, b = max(de_la, m * 60 + 30 - FEREASTRA / 2), min(pana_la, m * 60 + 30 + FEREASTRA / 2)
         if all(b <= x or a >= y for x, y in alese):
