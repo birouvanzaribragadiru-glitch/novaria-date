@@ -26,7 +26,7 @@ Pentru fiecare folder din listă:
    - `momente`: doar cele foarte tari, fiecare cu `"scor"` 1–10 (sistemul taie live doar scor 8–10), cel mult câte spune cererea.
 3. Verifică JSON-ul cu `python3 -c "import json; json.load(open('<cale>'))"`.
 
-Sistemul taie imediat fiecare apel din înregistrarea care încă merge și îl pune în coada de postare.
+Sistemul taie imediat fiecare apel din înregistrarea care încă merge și i-l trimite lui Lucian pe Telegram (sau, cu postarea automată pornită, direct în coada de postare).
 
 ## 1B. Analiza de după live (`ANALIZA_FINALA`)
 
@@ -80,8 +80,8 @@ Reguli (valabile și la 1A):
 Pentru fiecare `~/Movies/ClipperTikTok/de_publicat/*/info.json` cu `"stare": "aprobat"`, **în ordinea episoadelor** (`episod` crescător; momentele, fără episod, la urmă). Cel mult 4 pe rulare.
 
 `aprobat` înseamnă una dintre:
-- `aprobat_de` începe cu „Lucian”: a văzut clipul și textul pe Telegram și a apăsat „✅ Postează”;
-- `aprobat_de` începe cu „automat”: Lucian a cerut pe 30 nov. 2026 ca fiecare clip să se posteze singur imediat după tăiere (config `postare_automata: true`), ca la sfârșitul live-ului clipurile să fie deja pe TikTok. Clipul i-a ajuns pe Telegram cu butonul „🚫 Nu-l posta”: dacă l-a apăsat, starea devine `anulat` și nu se postează.
+- `aprobat_de` lipsește sau începe cu „Lucian”: a văzut clipul și textul pe Telegram și a apăsat „✅ Postează” (așa merge acum: Lucian a ales pe 30 nov. 2026, 23:38, să aprobe el fiecare postare);
+- `aprobat_de` începe cu „automat”: doar dacă Lucian pornește din nou postarea automată (config `postare_automata: true`); clipul i-a ajuns pe Telegram cu „🚫 Nu-l posta”, iar dacă l-a apăsat, starea devine `anulat`.
 
 Nu posta nimic care nu are starea `aprobat`. Nu schimba textul.
 

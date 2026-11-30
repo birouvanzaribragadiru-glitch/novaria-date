@@ -24,6 +24,12 @@
 - Banda merge la 10 s (verificarea live-urilor tot la 90 s). 42 de teste pentru clipper, 56 pentru sistem.
 - Live-ul din 30 nov. (pornit cu codul vechi) e ajutat de `~/ClipperTikTok/ajutor_live.py`, care face pașii noi doar pentru el; după live supraveghetorul trece singur pe codul nou.
 
+**v1.8 (30 nov., 23:45), după primul live tăiat în timp real:**
+- Lucian a oprit postarea automată: clipurile vin pe Telegram cu „Postează / Aruncă” și se postează doar după „Postează” (tot în timpul live-ului). Subtitrările sunt oprite (implicit și în configurația locală).
+- Reparat: TikTok schimbă rezoluția în timpul live-ului (432×864 ↔ 640×1280). Lipirea „hook + apel” cădea, iar la momente reconstruirea filtrelor tăia sunetul câte ~4,5 s. Acum fiecare intrare se aduce la 1080×1920 înainte de lipire, fără reconstruire (`-reinit_filter 0`). Verificat pe clipurile reale: zero goluri de sunet.
+- Erorile de editare apar pe Telegram pe înțeles; detaliile tehnice stau în jurnal.
+- Profilul @mioarashowfp (poză, nume, bio): TikTok refuză salvarea din browserul de pe Mac mini („A survenit o eroare”, și doar pentru bio), deci se pune din aplicație.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

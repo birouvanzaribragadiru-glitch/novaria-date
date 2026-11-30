@@ -275,14 +275,17 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None):
     # Intrarea 0 = arcul apelului; intrarea 1 = momentul tare, citit separat din același fișier
     # (dacă l-am lua din intrarea 0, ffmpeg ar ține în memorie tot apelul până ajunge la el).
     sel = expr_intre(principal, s0)
-    graf = [f"[0:v]fps=30,format=yuv420p,select='{sel}',setpts=N/(30*TB)[vm]"] + sunet(0, s0, s1 - s0, 'm') + \
+    # TikTok schimbă rezoluția în timpul live-ului (432×864 ↔ 640×1280): fiecare intrare se aduce întâi la 1080×1920,
+    # ca lipirea hook + apel să aibă mereu aceeași mărime (cu -reinit_filter 0, scale se adaptează singur la schimbare)
+    vert = f'scale={L}:{H}:force_original_aspect_ratio=increase,crop={L}:{H},setsar=1'
+    graf = [f"[0:v]{vert},fps=30,format=yuv420p,select='{sel}',setpts=N/(30*TB)[vm]"] + sunet(0, s0, s1 - s0, 'm') + \
            [f"[bm]aselect='{sel}',asetpts=N/SR/TB[amn]"]
     if hook:
-        graf += ['[1:v]fps=30,format=yuv420p,setpts=PTS-STARTPTS[vh]'] + sunet(1, hook[0], lung_hook, 'h') + \
+        graf += [f'[1:v]{vert},fps=30,format=yuv420p,setpts=PTS-STARTPTS[vh]'] + sunet(1, hook[0], lung_hook, 'h') + \
                 ['[bh]asetpts=PTS-STARTPTS[ah]', '[vh][ah][vm][amn]concat=n=2:v=1:a=1[vc][ac]']
     else:
         graf += ['[vm]null[vc]', '[amn]anull[ac]']
-    fundal = f'[vc]scale={L}:{H}:force_original_aspect_ratio=increase,crop={L}:{H},setsar=1'
+    fundal = '[vc]null'
     if subtitrari:
         fundal += f",subtitles='{ass}':fontsdir='{FONTURI}'"
     titlu_in = 2 if hook else 1
@@ -295,9 +298,9 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None):
 
     final = os.path.join(out_dir, nume + '.mp4')
     ds = decalaj_sursa
-    intrari = ['-hwaccel', 'videotoolbox', '-ss', f'{s0 - ds:.3f}', '-to', f'{s1 - ds:.3f}', '-i', brut]
+    intrari = ['-hwaccel', 'videotoolbox', '-reinit_filter', '0', '-ss', f'{s0 - ds:.3f}', '-to', f'{s1 - ds:.3f}', '-i', brut]
     if hook:
-        intrari += ['-hwaccel', 'videotoolbox', '-ss', f'{hook[0] - ds:.3f}', '-to', f'{hook[1] - ds:.3f}', '-i', brut]
+        intrari += ['-hwaccel', 'videotoolbox', '-reinit_filter', '0', '-ss', f'{hook[0] - ds:.3f}', '-to', f'{hook[1] - ds:.3f}', '-i', brut]
     progres(fel='editare', text=clip.get('titlu') or clip.get('prenume') or '', total=round(total, 1), episod=nr_episod)
     cmd = [FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-progress', PROGRES_FFMPEG] + intrari + [
            '-i', titlu_png, '-/filter_complex', graf_cale, '-map', '[vout]', '-map', '[aout]',

@@ -1,10 +1,10 @@
 {
- "versiune": "1.7",
- "noutati": "Clipurile se fac și se postează în timpul live-ului: analiză live la 10 minute, tăiere apel cu apel, postare automată cu „Nu-l posta” pe Telegram. /acum arată ce face Mac mini-ul, actualizat singur.",
+ "versiune": "1.8",
+ "noutati": "Aprobi tu fiecare clip pe Telegram (Postează / Aruncă), tot în timpul live-ului. Fără subtitrări. Reparat sunetul care se tăia și clipurile care nu ieșeau când TikTok schimbă rezoluția live-ului. Erorile pe Telegram, pe înțeles.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "808cb8c1c2d69404fa55b2b5347eef9a4089e17325131b3e547b03cf20710d99"
+   "sha256": "2b4e85c3ccd1b03e811361cc64a40a7e1a7c15750965ef6effd2af92f60e6631"
   },
   {
    "nume": "clipper.py",
@@ -12,7 +12,7 @@
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "bf834b9da59be53e41b18bbb393c4ece219713a6019d5c236dfa7e596dfd3aeb"
+   "sha256": "3df2cf3b9758e2fd47190143ff8d064362c9b6fc43c75a2fa13f27f27c9d5350"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -32,11 +32,11 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "e27cc17e9ac1301cf2400ce008178e18e18c8e55490f2ccbe44bb7fc11ca556e"
+   "sha256": "2ca89b162215ac215b895cfb8c697dbaf551b56ead88b295d1523ea4a7ef9eb1"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "5484c07cd52cc036b29ac3dde59a9ca44e9729aee175834cf58f43e5ac0a30a0"
+   "sha256": "c6d8995a588a505694324ebb78cb49a3061e6a35af81c0136f8dfe07799bf665"
   },
   {
    "nume": "clipper_panou.py",
@@ -44,7 +44,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "ea0fd3f11bf61a29a60c22d732d72c46e17ec1ee25f2380be6c4734631983a5d"
+   "sha256": "543ad427553d2d022f09fd6d145ee8f877dffe72ba65c8fda71f4b48757342f2"
   }
  ]
 }

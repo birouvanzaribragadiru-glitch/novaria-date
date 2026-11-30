@@ -29,7 +29,7 @@ IMPLICIT = {
     'pastrare_zile': 3,            # înregistrarea brută se șterge cel târziu după atâtea zile
     'pauza_reluare_minute': 10,    # dacă live-ul cade și revine în atâtea minute, e aceeași sesiune
     'durata_minima_minute': 3,     # live-urile mai scurte se aruncă
-    'subtitrari': True,
+    'subtitrari': False,           # subtitrările cuvânt cu cuvânt (Lucian le-a oprit pe 30 nov.: „slabe”)
     'postare_automata': False,     # True: clipurile se postează singure imediat după tăiere (cu buton „Nu-l posta” pe Telegram)
 }
 

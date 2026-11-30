@@ -283,7 +283,7 @@ class Banda:
                 for x in sarite:
                     trimite(f'⏭ Sărit (protecția datelor): {x}')
                 for x in erori:
-                    trimite(f'⚠️ Clipul n-a ieșit: {x}', sunet=True)
+                    trimite(f'⚠️ Un clip n-a ieșit: {x}', sunet=True)
                 if ok and clip['fel'] == 'apel':          # numărul episodului, pentru cererea de după live
                     L = self.stare_live(folder)
                     for a in L.get('apeluri', []):
@@ -310,8 +310,10 @@ class Banda:
             eveniment(f'⏭ sărit {eticheta}: {r["sarit"][:60]}')
             return False
         if not r.get('fisier') or r.get('eroare'):
-            erori.append(f'{eticheta}: {str(r.get("eroare") or "n-a ieșit nimic")[-160:]}')
-            eveniment(f'⚠️ {eticheta} n-a ieșit')
+            jurnal(f'{f}: {eticheta} n-a ieșit: {str(r.get("eroare") or "fără fișier")[-400:]}')
+            erori.append(f'{eticheta} („{clip.get("titlu") or "?"}”): editarea a dat greș, nu s-a postat nimic. '
+                         'Detaliile tehnice sunt în jurnalul de pe Mac.')
+            eveniment(f'⚠️ {eticheta} n-a ieșit la editare')
             return False
         ident = id_clip(folder, cid)
         nr = r.get('nr_episod')

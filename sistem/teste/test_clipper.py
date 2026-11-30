@@ -279,6 +279,11 @@ ba.publicari()
 verifica(not os.path.exists(os.path.join(banda.PUBLICARE, IA)) and comun.citeste_json(banda.EPISOADE)['urmatorul'] == 10,
          '„Nu-l posta”: clipul iese din coadă, iar Ep. 10 se refolosește')
 
+sar, err = [], []
+ok = ba.livreaza(fl, {'cont': 'x'}, gclip, 'apel01', {'eroare': 'ffmpeg: [in#0/flv @ 0x1] Packet mismatch -45077 [Parsed_concat_26] Input link in0:v0'}, sar, err)
+verifica(not ok and err and 'ffmpeg' not in err[0] and 'Parsed_concat' not in err[0] and 'nu s-a postat nimic' in err[0],
+         'pe Telegram, o editare eșuată se explică pe înțeles, fără textul tehnic al lui ffmpeg')
+
 # 15. panoul /acum: înregistrarea, editarea cu procent, coada de postare, ce face Claude
 import clipper_panou as panou  # noqa: E402
 panou.DATE, panou.LIVE = DATE, comun.LIVE
