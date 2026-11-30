@@ -52,6 +52,8 @@
 
 **v1.26 (1 dec., ~01:25):** loc pe disc: la creatorii cu momente, înregistrarea brută se șterge imediat după tăierea de după live (la Mioara rămâne până la decizie, cel mult 3 zile, pentru renumerotare); clipul confirmat pe TikTok își pierde fișierul imediat; copia pentru Telegram se șterge cum a ajuns. 73 + 56 de teste.
 
+**v1.27 (1 dec., ~01:40):** evaluare zilnică gratis (`clipper_evaluare.py`, după 09:00): live-uri, clipuri trimise/aprobate/aruncate pe creator și pe tip, postări, latență, erori, disc; reglaj automat al pragurilor pe creator din deciziile lui Lucian (pași de 1, în limite) și ordinea la înregistrare; raport pe Telegram. Sarcina Claude citește evaluarea și propune cel mult 2 îmbunătățiri pe Telegram („Fă-o / Nu”); cele aprobate le implementează în depozit și le publică doar dacă trec toate testele. Orice decizie a lui Lucian vine pe Telegram ca întrebare cu butoane (`intrebari/`). Postare automată „hibrid” (doar momentele sigure). Atenție: un bot care rulează o versiune veche suprascrie la actualizare fișierele locale nepublicate. 78 + 57 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

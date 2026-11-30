@@ -289,7 +289,11 @@ def de_lucru():
     print('DE_POSTAT', postat)
     print('DE_VERIFICAT', verificat)
     print('INVATARE', ['da'] if invatare else [])
-    if not (live or finale or postat or verificat or invatare):
+    evaluare = sorted(c for c in glob.glob(os.path.join(ACASA, 'evaluari', '*.json')) if not j(c).get('revizuit_de_claude'))[-1:]
+    propuneri = [c for c in sorted(glob.glob(os.path.join(DATE, 'propuneri', '*.json'))) if j(c).get('stare') == 'aprobata']
+    print('EVALUARE', evaluare)
+    print('PROPUNERI_APROBATE', propuneri)
+    if not (live or finale or postat or verificat or invatare or evaluare or propuneri):
         print('NIMIC')
 
 

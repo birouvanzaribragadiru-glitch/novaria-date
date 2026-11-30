@@ -505,4 +505,42 @@ ba.publicari()
 verifica(not os.path.exists(os.path.join(dp, 'clip.mp4')) and os.path.exists(os.path.join(dp, 'info.json')),
          'clipul confirmat pe TikTok își pierde fișierul imediat; rămâne doar fișa')
 
+# 21. întrebări pe Telegram cu variante; răspunsul despre postare se aplică singur; „hibrid” postează singur doar ce e sigur
+mesaje.clear(); trimise_b = []
+banda.trimite = lambda t, butoane=None, **k: trimise_b.append((t, butoane)) or {'message_id': 1}
+os.makedirs(os.path.join(DATE, 'intrebari'), exist_ok=True)
+comun.scrie_json(os.path.join(DATE, 'intrebari', 'postare_automata.json'),
+                 {'intrebare': 'Cum postăm?', 'variante': ['Hibrid', 'Totul automat', 'Aprobare'], 'stare': 'noua'})
+ba.intrebari()
+verifica(trimise_b and [b[0][1] for b in trimise_b[-1][1]] == ['q:postare_automata:0', 'q:postare_automata:1', 'q:postare_automata:2'],
+         'o întrebare pleacă pe Telegram cu câte un buton pentru fiecare variantă')
+q = comun.citeste_json(os.path.join(DATE, 'intrebari', 'postare_automata.json'))
+comun.scrie_json(os.path.join(DATE, 'intrebari', 'postare_automata.json'), dict(q, stare='raspunsa', raspuns='Hibrid', raspuns_index=0))
+ba.intrebari()
+verifica(comun.cfg().get('postare_automata') == 'hibrid' and not ba.automat(), 'răspunsul „Hibrid” se aplică singur în config (episoadele rămân cu aprobare)')
+crd = {'acord': 'da'}
+verifica(ba.postez_singur(crd, {'fel': 'moment', 'scor': 9}) and not ba.postez_singur(crd, {'fel': 'moment', 'scor': 9, 'test': True})
+         and not ba.postez_singur(crd, {'fel': 'apel', 'scor': 10}) and not ba.postez_singur(crd, {'fel': 'moment', 'scor': 9, 'avertisment': 'x'})
+         and not ba.postez_singur({}, {'fel': 'moment', 'scor': 9}),
+         'hibrid: pleacă singur doar momentul sigur (scor ≥ 8, fără avertisment, nu de test, cu acord); restul așteaptă butonul')
+banda.trimite = lambda t, **k: mesaje.append(t)
+
+# 22. evaluarea zilnică: numără deciziile pe creator și pe tip și reglează pragurile doar cu destule decizii, în limite
+import clipper_evaluare as ev  # noqa: E402
+reg = comun.citeste_json(banda.REGISTRU)
+for k in range(6):
+    reg[f'ev-{k}'] = {'folder': fv, 'cid': f'moment{k:02d}', 'stare': 'aruncat', 'creator': 'vio', 'tip': 'cearta', 'trimis_la': time.time() - 3600}
+comun.scrie_json(banda.REGISTRU, reg)
+pc, pt = ev.decizii(time.time(), 7)
+cfg_cale = os.path.join(ACASA, 'config.json')
+vio0 = next(p for p in comun.citeste_json(cfg_cale)['creatori'] if p['id'] == 'vio')
+sch = ev.regleaza(cfg_cale, pc)
+vio = next(p for p in comun.citeste_json(cfg_cale)['creatori'] if p['id'] == 'vio')
+verifica(pc['vio']['aruncat'] == 6 and pt['cearta']['aruncat'] == 6 and vio['scor_minim'] == 8 and vio['momente_max'] == 4
+         and any('Vio' in x for x in sch), 'ai aruncat 6 din 6 clipuri de la Vio → devine mai pretențios cu el (scor minim 7→8, momente 5→4)')
+for _ in range(5):
+    ev.regleaza(cfg_cale, pc)
+vio = next(p for p in comun.citeste_json(cfg_cale)['creatori'] if p['id'] == 'vio')
+verifica(vio['scor_minim'] == 9 and vio['momente_max'] == 2, 'reglajul nu iese din limite (scor minim cel mult 9, cel puțin 2 momente)')
+
 print(f'\n{reusite} verificări trecute')

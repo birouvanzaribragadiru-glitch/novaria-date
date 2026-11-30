@@ -176,6 +176,15 @@ i1, i2 = (json.load(open(os.path.join(coada, x, 'info.json'))) for x in ('202611
 raspunsuri_cb = [c.get('text', '') for m, c in trimise if m == 'answerCallbackQuery']
 verifica(i1['stare'] == 'anulat' and i2['stare'] == 'postat' and '🚫 Anulat' in [c for m, c in trimise if m == 'editMessageReplyMarkup'][0]['reply_markup']
          and any('deja postat' in r for r in raspunsuri_cb), '„Nu-l posta” scoate clipul din coadă; dacă e deja postat, spune cum îl ștergi')
+# 13d. întrebări cu variante pe Telegram: butonul scrie răspunsul; un al doilea apăsat nu-l schimbă; propunerile la fel
+os.makedirs(os.path.join(CLIP, 'intrebari'), exist_ok=True); os.makedirs(os.path.join(CLIP, 'propuneri'), exist_ok=True)
+json.dump({'intrebare': 'Cum postăm?', 'variante': ['Hibrid', 'Automat', 'Aprobare'], 'stare': 'trimisa'}, open(os.path.join(CLIP, 'intrebari', 'postare.json'), 'w'))
+json.dump({'titlu': 'x', 'stare': 'trimisa'}, open(os.path.join(CLIP, 'propuneri', '2026-12-01-1.json'), 'w'))
+asculta_cu([cb(30, 999, 'q:postare:1'), cb(31, 42, 'q:postare:0', 90), cb(32, 42, 'q:postare:2', 90), cb(33, 42, 'prop:d:2026-12-01-1', 91), cb(34, 42, 'q:../x:0')])
+qq = json.load(open(os.path.join(CLIP, 'intrebari', 'postare.json'))); pp = json.load(open(os.path.join(CLIP, 'propuneri', '2026-12-01-1.json')))
+verifica(qq['stare'] == 'raspunsa' and qq['raspuns'] == 'Hibrid' and qq['raspuns_index'] == 0 and pp['stare'] == 'aprobata'
+         and any('✔️ Hibrid' in c.get('reply_markup', '') for m_, c in trimise if m_ == 'editMessageReplyMarkup'),
+         'butonul unei întrebări scrie răspunsul (doar din chatul lui Lucian, o singură dată); „Fă-o” aprobă propunerea')
 # 14. panoul
 threading.Thread(target=lambda: s.ThreadingHTTPServer(('127.0.0.1', 18790), s.Panou).serve_forever(), daemon=True).start(); time.sleep(0.3)
 seteaza(**{'ro.lucian.cryptoradar': {'exit': 1}}); s.tura(T0 + 11 * 3600)

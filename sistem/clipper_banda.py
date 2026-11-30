@@ -107,7 +107,8 @@ class Banda:
         return L
 
     def automat(self):
-        return bool(self.c.get('postare_automata'))
+        """Totul automat (episoadele se numerotează la tăiere). „hibrid” nu e asta: acolo apelurile așteaptă aprobarea."""
+        return self.c.get('postare_automata') is True
 
     def porneste_greu(self, fel, args, folder, text='', **extra):
         env = dict(os.environ, PATH=os.path.join(ACASA, 'bin') + ':/usr/bin:/bin:/usr/sbin:/sbin', PYTHONUNBUFFERED='1',
@@ -159,6 +160,8 @@ class Banda:
                     jurnal(f'după {g["fel"]} a dat eroare: {type(e).__name__}: {e}')
         if not self.doar_folder:
             self.decizii()
+            self.intrebari()
+            self.propuneri()
         self.publicari()
         for f, folder, s in self.sesiuni():
             e = s.get('etapa')
@@ -402,12 +405,12 @@ class Banda:
             cap += f"\n⚠️ De verificat înainte să postezi: {clip['avertisment']}"
         text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None, cr.get('marca') or cr.get('nume'), r.get('parte'))
         reg = citeste_json(REGISTRU)
-        if self.automat() and not clip.get('avertisment'):  # un clip cu avertisment așteaptă mereu decizia ta
+        if self.postez_singur(cr, clip):                  # un clip cu avertisment așteaptă mereu decizia ta
             text = (f"{cap}\n{detalii}\n\n🚀 Se postează singur pe @{cr.get('cont_postare')} la următoarea rulare "
                     f"(cel mult ~10 min). Dacă nu vrei, apasă „Nu-l posta” până atunci.\n\nDescriere pe TikTok:\n{text_tiktok}")
             m = trimite_video(r['telegram'], text, butoane=[[('🚫 Nu-l posta', f'clip:n:{ident}')]], sunet=False)
             reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
-                          'mesaj_id': (m or {}).get('message_id'), 'creator': cr['id'], 'parte': r.get('parte')}
+                          'mesaj_id': (m or {}).get('message_id'), 'creator': cr['id'], 'parte': r.get('parte'), 'tip': clip.get('tip') or clip['fel']}
             scrie_json(REGISTRU, reg)
             self.muta_la_publicare(ident, reg[ident], automat=True)
             eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → în coada de postare')
@@ -423,7 +426,7 @@ class Banda:
             erori.append(f'{eticheta}: Telegram n-a primit clipul')
             return False
         reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
-                      'mesaj_id': m.get('message_id'), 'creator': cr['id'], 'parte': r.get('parte')}
+                      'mesaj_id': m.get('message_id'), 'creator': cr['id'], 'parte': r.get('parte'), 'tip': clip.get('tip') or clip['fel']}
         scrie_json(REGISTRU, reg)
         for k in ('telegram', 'coperta'):                 # copia mică a ajuns pe Telegram: nu mai ocupă loc
             if r.get(k) and os.path.exists(r[k]):
@@ -619,6 +622,77 @@ class Banda:
             elif info.get('stare') == 'postat' and time.time() - info.get('anuntat', time.time()) > 2 * 86400:
                 shutil.rmtree(dosar, ignore_errors=True)      # postat de 2 zile: fișierul nu mai trebuie
         scrie_json(REGISTRU, reg)
+
+    # -------------------------------------------------------------- întrebări pentru Lucian, cu variante (butoane pe Telegram)
+    def intrebari(self):
+        """intrebari/<id>.json {intrebare, variante: [...], stare: noua}: pleacă pe Telegram cu un buton pe variantă;
+        răspunsul îl scrie sistem.py (stare: raspunsa). Unele întrebări au efect direct aici (de ex. postarea automată)."""
+        dosar = os.path.join(DATE, 'intrebari')
+        if not os.path.isdir(dosar):
+            return
+        for nume in sorted(os.listdir(dosar)):
+            if not nume.endswith('.json'):
+                continue
+            cale, ident = os.path.join(dosar, nume), nume[:-5]
+            q = citeste_json(cale)
+            if q.get('stare') == 'noua':
+                butoane = [[(v[:60], f'q:{ident}:{k}')] for k, v in enumerate(q.get('variante', []))]
+                if trimite('❓ ' + q.get('intrebare', ''), butoane=butoane, sunet=True):
+                    q['stare'] = 'trimisa'
+                    scrie_json(cale, q)
+            elif q.get('stare') == 'raspunsa' and not q.get('aplicat'):
+                q['aplicat'] = time.time()
+                scrie_json(cale, q)
+                self.aplica_raspuns(ident, q)
+
+    def aplica_raspuns(self, ident, q):
+        if ident == 'postare_automata':                   # 0: hibrid · 1: tot automat · 2: tot cu aprobare
+            mod = {0: 'hibrid', 1: True, 2: False}.get(q.get('raspuns_index'))
+            cale = os.path.join(ACASA, 'config.json')
+            c = citeste_json(cale)
+            c['postare_automata'] = mod
+            c['postare_automata_ceruta'] = f"{time.strftime('%Y-%m-%d %H:%M')} — Lucian a ales pe Telegram: {q.get('raspuns')}"
+            scrie_json(cale, c)
+            os.chmod(cale, 0o600)
+            self.c = c
+            trimite(f"👍 Am trecut pe: {q.get('raspuns')}. Se aplică de la următorul clip.", sunet=False)
+            jurnal(f'postare automată: {mod}')
+
+    def postez_singur(self, cr, clip):
+        """Cu postarea automată „hibrid”: pleacă singure doar momentele sigure (fără avertisment, scor ≥ 8, nu de test,
+        de la un creator cu acord); apelurile, testele și clipurile cu ceva de verificat așteaptă butonul tău."""
+        mod = self.c.get('postare_automata')
+        if not mod or clip.get('avertisment') or not cr.get('acord'):
+            return False
+        if mod == 'hibrid':
+            return clip.get('fel') == 'moment' and (clip.get('scor') or 0) >= 8 and not clip.get('test')
+        return True
+
+    # -------------------------------------------------------------- îmbunătățirile propuse de evaluarea zilnică
+    def propuneri(self):
+        """Propunerile scrise de sarcina Claude în propuneri/<id>.json: cele noi pleacă pe Telegram cu „Fă-o / Nu”;
+        rezultatul implementării (făcut / n-a mers) se anunță o dată."""
+        dosar = os.path.join(DATE, 'propuneri')
+        if not os.path.isdir(dosar):
+            return
+        for nume in sorted(os.listdir(dosar)):
+            if not nume.endswith('.json'):
+                continue
+            cale = os.path.join(dosar, nume)
+            p = citeste_json(cale)
+            ident = nume[:-5]
+            if p.get('stare') == 'noua':
+                text = (f"💡 Propunere de îmbunătățire: {p.get('titlu', '?')}\n\nDe ce: {p.get('de_ce', '')}\n"
+                        f"Ce schimb: {p.get('ce_schimb', '')}\nRisc: {p.get('risc', 'mic')}\n\n"
+                        "Dacă zici „Fă-o”, Claude o implementează la rularea următoare și o publică doar dacă trec toate testele.")
+                if trimite(text, butoane=[[('✅ Fă-o', f'prop:d:{ident}'), ('✖️ Nu', f'prop:n:{ident}')]]):
+                    p['stare'] = 'trimisa'
+                    scrie_json(cale, p)
+            elif p.get('stare') in ('facuta', 'esuata') and not p.get('anuntata'):
+                p['anuntata'] = time.time()
+                scrie_json(cale, p)
+                trimite(('✅ Am făcut îmbunătățirea: ' if p['stare'] == 'facuta' else '⚠️ N-am putut face îmbunătățirea: ')
+                        + f"{p.get('titlu', '?')}" + (f"\n{p.get('rezultat')}" if p.get('rezultat') else ''), sunet=False)
 
     # -------------------------------------------------------------- curățenie
     def curata(self):

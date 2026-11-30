@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.26'
+VERSIUNE = '1.27'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -344,6 +344,56 @@ def anuleaza_clip(cb, ident):
     return 'anulat' if anulat else None
 
 
+INTREBARE = re.compile(r'^[a-z0-9_-]{1,40}$')
+
+
+def scrie_json_atomic(cale, date):
+    json.dump(date, open(cale + '.tmp', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    os.replace(cale + '.tmp', cale)
+
+
+def raspuns_intrebare(cb):
+    """Un buton al unei întrebări („q:<id>:<k>”) sau al unei propuneri de îmbunătățire („prop:d|n:<id>”).
+    Răspunsul se scrie în fișierul întrebării; cine a întrebat (clipperul, sarcina Claude) îl citește de acolo."""
+    m = cb.get('message') or {}
+    if str((m.get('chat') or {}).get('id')) != str(CFG.get('telegram_chat_id')):
+        return None
+    parti = (cb.get('data') or '').split(':')
+    if parti[0] == 'q' and len(parti) == 3 and INTREBARE.match(parti[1]) and parti[2].isdigit():
+        cale = os.path.join(CLIPPER, 'intrebari', parti[1] + '.json')
+        try:
+            q = json.load(open(cale, encoding='utf-8'))
+            ales = q['variante'][int(parti[2])]
+        except (OSError, ValueError, KeyError, IndexError):
+            telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': 'Întrebarea nu mai e valabilă.'})
+            return None
+        if q.get('stare') == 'raspunsa':
+            telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': f"Ai răspuns deja: {q.get('raspuns')}"})
+            return None
+        q.update(stare='raspunsa', raspuns=ales, raspuns_index=int(parti[2]), raspuns_la=time.time())
+        scrie_json_atomic(cale, q)
+    elif parti[0] == 'prop' and len(parti) == 3 and parti[1] in ('d', 'n') and INTREBARE.match(parti[2]):
+        cale = os.path.join(CLIPPER, 'propuneri', parti[2] + '.json')
+        try:
+            q = json.load(open(cale, encoding='utf-8'))
+        except (OSError, ValueError):
+            telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': 'Propunerea nu mai e valabilă.'})
+            return None
+        if q.get('stare') not in ('trimisa', 'noua'):
+            telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': f"Deja: {q.get('stare')}"})
+            return None
+        ales = '✅ Fă-o' if parti[1] == 'd' else '✖️ Nu'
+        q.update(stare='aprobata' if parti[1] == 'd' else 'respinsa', decis_la=time.time())
+        scrie_json_atomic(cale, q)
+    else:
+        return None
+    telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': f'Ales: {ales}'})
+    telegram('editMessageReplyMarkup', {'chat_id': CFG.get('telegram_chat_id', ''), 'message_id': m.get('message_id', ''),
+                                        'reply_markup': json.dumps({'inline_keyboard': [[{'text': '✔️ ' + ales, 'callback_data': 'q:x'}]]}, ensure_ascii=False)})
+    jurnal(f'răspuns pe Telegram: {cb.get("data")} -> {ales}')
+    return ales
+
+
 def decizie_clip(cb):
     """Un buton apăsat sub un clip. Întoarce 'posteaza' / 'arunca' / 'anulat' sau None (buton străin sau deja folosit)."""
     m = cb.get('message') or {}
@@ -474,8 +524,11 @@ def asculta():
             deplasare = u['update_id'] + 1
             if u.get('callback_query'):
                 try:
-                    if (u['callback_query'].get('data') or '') == 'panou:r':
+                    date_cb = u['callback_query'].get('data') or ''
+                    if date_cb == 'panou:r':
                         buton_panou(u['callback_query'])
+                    elif date_cb.startswith('q:') or date_cb.startswith('prop:'):
+                        raspuns_intrebare(u['callback_query'])
                     else:
                         decizie_clip(u['callback_query'])
                 except Exception as e:                    # un buton stricat nu oprește ascultarea

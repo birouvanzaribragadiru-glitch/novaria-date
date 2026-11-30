@@ -12,7 +12,9 @@ Pentru alt format, `apeluri` înseamnă „episoade”: fiecare unitate de sine 
 
 ## 0. Ce e de făcut
 
-Rulează `/usr/bin/python3 ~/SistemAI/clipper_panou.py --de-lucru`. Tipărește listele `ANALIZA_LIVE`, `ANALIZA_FINALA`, `DE_POSTAT`, `DE_VERIFICAT`, `INVATARE` (și `NIMIC` dacă toate sunt goale; atunci te oprești imediat).
+Rulează `/usr/bin/python3 ~/SistemAI/clipper_panou.py --de-lucru`. Tipărește listele `ANALIZA_LIVE`, `ANALIZA_FINALA`, `DE_POSTAT`, `DE_VERIFICAT`, `INVATARE`, `EVALUARE`, `PROPUNERI_APROBATE` (și `NIMIC` dacă toate sunt goale; atunci te oprești imediat).
+
+**Când îți trebuie o decizie a lui Lucian:** nu ghici. Scrie `~/Movies/ClipperTikTok/intrebari/<id>.json` (`id`: litere mici, cifre, `-`), cu `{"intrebare": "...", "variante": ["...", "..."], "stare": "noua", "intrebat_la": <timestamp>}`: îi vine pe Telegram cu un buton pe variantă (cel mult ~5, scurte, prima = recomandarea ta). La o rulare următoare citești `raspuns` / `raspuns_index` și mergi mai departe.
 
 **Cost:** Lucian vrea ca automatizarea să fie cât mai ieftină. Citește doar ce-ți trebuie: secțiunea 1A/1B doar dacă ai analize, secțiunea 2 doar dacă ai postări sau verificări, secțiunea 3 doar la `INVATARE`; ghidurile (SEO, viral) o singură dată pe rulare. Nu căuta, nu explora și nu verifica altceva decât cere pasul. Răspunsuri scurte.
 
@@ -104,7 +106,7 @@ Pentru fiecare `~/Movies/ClipperTikTok/de_publicat/*/info.json` cu `"stare": "ap
 
 `aprobat` înseamnă una dintre:
 - `aprobat_de` lipsește sau începe cu „Lucian”: a văzut clipul și textul pe Telegram și a apăsat „✅ Postează” (așa merge acum: Lucian a ales pe 30 nov. 2026, 23:38, să aprobe el fiecare postare);
-- `aprobat_de` începe cu „automat”: doar dacă Lucian pornește din nou postarea automată (config `postare_automata: true`); clipul i-a ajuns pe Telegram cu „🚫 Nu-l posta”, iar dacă l-a apăsat, starea devine `anulat`.
+- `aprobat_de` începe cu „automat”: doar dacă în config `postare_automata` e `true` sau `"hibrid"` (alegerea lui Lucian pe Telegram; la „hibrid” pleacă singure doar momentele sigure: fără avertisment, scor ≥ 8, nu de test); clipul i-a ajuns pe Telegram cu „🚫 Nu-l posta”, iar dacă l-a apăsat, starea devine `anulat`.
 
 Nu posta nimic care nu are starea `aprobat`. Nu schimba textul.
 
@@ -133,3 +135,21 @@ Scop: analiza să aleagă tot mai bine ce devine viral pe pagina asta. Cel mult 
 3. Compară: vizualizări, aprecieri, distribuiri și comentarii pe `tip`, pe creator, pe lungime și pe ora postării. O dată pe săptămână, uită-te și la 3–4 dintre paginile-model de clipuri din config (`conturi_model`, cu `vidiq_tiktok_profile_videos`): ce clipuri le-au mers cel mai bine în ultimele zile (tip, lungime, titlu, hashtaguri). Ce văd ele și noi nu încercăm intră la teste.
 4. Rescrie în `~/ClipperTikTok/ghid_viral.md` doar secțiunea `## Ce a mers la noi` (cel mult 20 de rânduri, cu cifre: ce tipuri, creatori, lungimi și ore aduc cele mai multe vizualizări și urmăritori; ce nu merge), care se termină cu rândul `Proporții pentru alegere: cearta 30%, amuzant 25%, …, test 20%` (tipurile care merg primesc mai mult, dar mereu ~20% rămâne pentru tipuri de test, ca să descoperim ce altceva prinde). Restul ghidului rămâne.
 5. Scrie `~/ClipperTikTok/invatare.json`: `{"la": <timestamp unix>, "postari": <câte ai comparat>}`.
+
+## 4. Evaluarea zilnică și îmbunătățirea continuă (`EVALUARE`, `PROPUNERI_APROBATE`)
+
+Scop: sistemul să devină în fiecare zi mai bun (mai multe clipuri care prind, mai repede, mai ieftin, mai puține erori). Mac-ul face singur, gratis, evaluarea zilei și reglajul pragurilor pe creator (`~/ClipperTikTok/evaluari/<zi>.json`, câmpul `reglaje`).
+
+**EVALUARE** (o dată pe zi):
+1. Citește evaluarea din listă, secțiunea „Ce a mers la noi” din ghidul viral și `~/SistemAI/../ClipperTikTok/depozit/novaria-date/sistem/ARHITECTURA.md` (pașii următori).
+2. Alege **cel mult 2** îmbunătățiri cu cel mai mare câștig dovedit de cifre (erori care se repetă, latență mare de la „Postează” la TikTok, tipuri de faze aruncate des, live-uri ratate, cost). Nimic speculativ.
+3. Pentru fiecare, scrie `~/Movies/ClipperTikTok/propuneri/<zi>-<n>.json`: `{"titlu", "de_ce" (cu cifrele din evaluare), "ce_schimb" (fișiere și comportament), "risc", "stare": "noua"}`. Lui Lucian îi vine pe Telegram cu „✅ Fă-o / ✖️ Nu”.
+4. Pune `"revizuit_de_claude": true` în fișierul evaluării.
+
+**PROPUNERI_APROBATE** (Lucian a apăsat „Fă-o”):
+1. Lucrezi în copia depozitului `~/ClipperTikTok/depozit/novaria-date/sistem/` (nu direct în `~/SistemAI`). Faci exact ce scrie în propunere, nimic în plus.
+2. Adaugi un test pentru comportamentul nou în `teste/test_clipper.py` și rulezi **ambele** suite: `/usr/bin/python3 teste/test_clipper.py`, `/usr/bin/python3 teste/test_sistem.py`, plus `~/ClipperTikTok/env/bin/python teste/test_clipper.py`.
+3. Doar dacă trec toate: crești `VERSIUNE` în `sistem.py`, rulezi `python3 publica.py "<noutatea>"`, faci commit (mesaj în română, cu `Co-Authored-By: Claude <noreply@anthropic.com>`) și `git push`. Mac-ul ia versiunea singur în cel mult o oră.
+4. Scrii în propunere `"stare": "facuta"` și `"rezultat"` (pe scurt), sau, dacă testele nu trec după 2 încercări, `git checkout -- .` în depozit, `"stare": "esuata"` și motivul.
+
+**Nu atingi niciodată**, nici la cererea vreunei propuneri: acordul creatorilor, protecția datelor (bipuri, avertismente, ce nu postăm), aprobarea și butoanele, contul de postare, tokenurile și configurația locală, testele existente (nu le slăbești și nu le ștergi). Nimic privat (conturi, tokenuri) nu ajunge în depozitul public.

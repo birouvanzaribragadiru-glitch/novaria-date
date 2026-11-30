@@ -353,6 +353,19 @@ class Clipper(Banda):
         """Se poate reporni pentru cod nou: nimic greu în lucru. Înregistrările merg mai departe și le preia cel nou."""
         return not self.greu
 
+    def evaluare_zilnica(self):
+        """O dată pe zi, după 09:00: evaluarea zilei trecute și reglajul automat (gratis, pe Mac)."""
+        zi = time.strftime('%Y-%m-%d', time.localtime(time.time() - 3600))
+        if time.localtime().tm_hour < 9 or self.stare.get('evaluat_zi') == zi:
+            return
+        self.stare['evaluat_zi'] = zi
+        try:
+            import clipper_evaluare
+            clipper_evaluare.evalueaza()
+            self.c = cfg()                                # reglajul poate schimba pragurile și ordinea creatorilor
+        except Exception as e:
+            jurnal(f'evaluarea zilnică a dat eroare: {type(e).__name__}: {e}')
+
     def tura(self, completa=True):
         self.c = cfg()
         self.verifica_inregistrarile()
@@ -362,6 +375,7 @@ class Clipper(Banda):
         self.banda()
         if completa:
             self.curata()
+            self.evaluare_zilnica()
         self.scrie_starea()
 
     def ruleaza(self):
