@@ -135,6 +135,8 @@ def postare(acum):
     for cale in glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json')):
         i = j(cale)
         nume = (f'Ep. {i["episod"]}' if i.get('episod') else '') or f'„{(i.get("titlu") or "?")[:28]}”'
+        if i.get('parte'):
+            nume += f' ({i["parte"][0]}/{i["parte"][1]})'
         if i.get('stare') == 'aprobat':
             coada.append((i.get('episod') or 10 ** 6, i.get('aprobat_la', 0), nume))
         elif i.get('stare') == 'postat':

@@ -107,6 +107,15 @@ verifica(cerute == [(1200, 1500), (2100, 2200)], 'după live se transcrie doar c
 verifica([(s['start'], s['text']) for s in r['segmente']] == [(10, 'unu'), (1190, 'doi'), (1201, 'rest'), (1505, 'trei'), (2101, 'rest')]
          and r['din_live'] == 1800, 'transcrierea live se mută la timpul din înregistrarea finală (a doua bucată începe la 1500 s)')
 
+# 6c. un apel prea lung pentru TikTok se împarte în părți egale, tăiate în pauze, fiecare sub limită
+insule = [[k * 20.0, k * 20.0 + 15.0] for k in range(100)]                  # 100 de insule de câte 15 s = 25 min
+pt = taie.imparte(insule, 590)
+lung = [sum(b - a for a, b in x) for x in pt]
+verifica(len(pt) == 3 and max(lung) <= 590 and min(lung) >= 400 and sum(lung) == 1500
+         and all(x[-1][1] <= y[0][0] for x, y in zip(pt, pt[1:])), '25 de minute → 3 părți de ~8 min, fără să piardă sau să dubleze ceva')
+verifica(taie.imparte(insule[:10], 590) == [insule[:10]], 'un apel care încape rămâne un singur clip')
+verifica(max(sum(b - a for a, b in x) for x in taie.imparte([[0, 1300]], 590)) <= 590, 'o vorbire continuă mai lungă decât limita se taie la limită')
+
 # 7. textul postării și identificatorul butoanelor
 verifica(banda.text_postare({'titlu': 'Dorel îi cere mâna 💍', 'descriere': 'Ce a urmat…', 'hashtaguri': ['mioara', '#farsa']}, 12)
          == 'Ep. 12 · Dorel îi cere mâna 💍\n\nCe a urmat…\n\n#mioara #farsa', 'textul TikTok: numărul episodului, titlul, descrierea, hashtagurile')
@@ -118,6 +127,11 @@ verifica('Mioara Show 📞 Mioara' not in banda.text_postare({'titlu': 'x', 'des
          'dacă descrierea are deja „Mioara Show” și hashtagul, nu se mai adaugă')
 i = banda.id_clip('/x/live/2026-11-30_21-04_contul_creatorului', 'apel03')
 verifica(i == '202611302104-apel03' and len(f'clip:p:{i}') <= 64, 'id-ul clipului încape în butonul Telegram (≤ 64 de octeți)')
+
+verifica(banda.text_postare({'titlu': 'Florin', 'descriere': 'd', 'hashtaguri': []}, 2, None, [2, 3]).startswith('Ep. 2 · partea 2/3 · Florin'),
+         'textul unei părți: „Ep. 2 · partea 2/3 · …”')
+verifica([k for k, _ in banda.parti_rezultat({'apel03': {'parti': ['apel03p1', 'apel03p2']}, 'apel03p1': {}, 'apel03p2': {}}, 'apel03')] == ['apel03p1', 'apel03p2'],
+         'un apel împărțit se trimite parte cu parte')
 
 # 8. deciziile: Aruncă șterge, Postează pune în coadă; episoadele rămân la rând
 mesaje = []
@@ -163,6 +177,23 @@ reg[I5] = {'folder': fol2, 'cid': 'apel01', 'stare': 'trimis', 'nr': 5, 'trimis_
 comun.scrie_json(os.path.join(comun.DECIZII, I5 + '.json'), {'decizie': 'posteaza'}); b.decizii()
 verifica(comun.citeste_json(os.path.join(banda.PUBLICARE, I5, 'info.json'))['text'].startswith('Ep. 5 ·')
          and comun.citeste_json(banda.EPISOADE)['urmatorul'] == 6, 'fără înregistrare brută: textul păstrează numărul de pe imagine, contorul trece după el')
+# părțile unui episod păstrează numărul lui, oricare ar fi aprobată prima
+for k in (1, 2):
+    cale_p = os.path.join(fol, 'clipuri', f'apel09p{k}.mp4'); open(cale_p, 'wb').write(b'x')
+rez_p = comun.citeste_json(os.path.join(fol, 'clipuri.json'))
+for k in (1, 2):
+    rez_p[f'apel09p{k}'] = {'fisier': os.path.join(fol, 'clipuri', f'apel09p{k}.mp4'), 'nr_episod': 2, 'parte': [k, 2], 'clip': {'fel': 'apel', 'titlu': 'Florin', 'hashtaguri': []}}
+comun.scrie_json(os.path.join(fol, 'clipuri.json'), rez_p)
+reg = comun.citeste_json(banda.REGISTRU)
+for k in (1, 2):
+    reg[banda.id_clip(fol, f'apel09p{k}')] = {'folder': fol, 'cid': f'apel09p{k}', 'stare': 'trimis', 'nr': 2, 'parte': [k, 2], 'trimis_la': time.time()}
+comun.scrie_json(banda.REGISTRU, reg)
+for k in (2, 1):
+    comun.scrie_json(os.path.join(comun.DECIZII, banda.id_clip(fol, f'apel09p{k}') + '.json'), {'decizie': 'posteaza'})
+b.decizii()
+ip1, ip2 = (comun.citeste_json(os.path.join(banda.PUBLICARE, banda.id_clip(fol, f'apel09p{k}'), 'info.json')) for k in (1, 2))
+verifica(ip1.get('text', '').startswith('Ep. 2 · partea 1/2') and ip2.get('text', '').startswith('Ep. 2 · partea 2/2') and ip2.get('stare') == 'aprobat',
+         'părțile unui episod se aprobă oricum, fără renumerotare: Ep. 2 partea 1/2 și 2/2')
 comun.scrie_json(os.path.join(comun.DECIZII, IM + '.json'), {'decizie': 'posteaza'})
 b.decizii()
 info = comun.citeste_json(os.path.join(banda.PUBLICARE, IM, 'info.json'))
@@ -346,7 +377,7 @@ buf2 = io.StringIO()
 with contextlib.redirect_stdout(buf2):
     panou.de_lucru()
 verifica('DE_VERIFICAT [' in buf2.getvalue() and IP in buf2.getvalue(), 'după ora programată, sarcina Claude verifică dacă a apărut pe TikTok')
-verifica('📤 De postat: 2 (Ep. 5, Ep. 12)' in panou.text_panou() and '🤖 Claude a verificat' in panou.text_panou(), 'panoul arată coada de postare și pe Claude')
+verifica('📤 De postat: 4 (Ep. 2 (1/2), Ep. 2 (2/2), Ep. 5, Ep. 12)' in panou.text_panou() and '🤖 Claude a verificat' in panou.text_panou(), 'panoul arată coada de postare și pe Claude')
 
 # 16. mai mulți creatori: conturile tuturor se urmăresc, fiecare are seria lui de episoade și contul lui de postare
 verifica(comun.creatori()[0]['id'] == 'mioara', 'configurație veche, fără „creatori” → un singur profil, „mioara”')

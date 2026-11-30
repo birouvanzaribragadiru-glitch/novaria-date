@@ -1,10 +1,10 @@
 {
- "versiune": "1.17",
- "noutati": "Un fișier video neterminat nu mai intră în coada de postare.",
+ "versiune": "1.18",
+ "noutati": "Apelurile lungi se împart în părți („Ep. 2 · partea 1/3”), ca TikTok să le primească.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "41e1d76d3b79995054205fe79f65d0cb493f7cbd9125459dc845b64e715b141f"
+   "sha256": "371525fb78f014a4709ba09847ce8bcc1df3eda844bfa8482283c2e07089df9d"
   },
   {
    "nume": "clipper.py",
@@ -28,19 +28,19 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "a82d057acb99acb5a3684e36c085e9ff38df1396f7b262d02e1382f5a2d6598d"
+   "sha256": "52361c20b6dd8e2c41830e5dabd4ad9927d8b1a337b552b9e41b5703c31c4435"
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "32b977b8a6c792a5c5b4572fc968280a1ca57e1d75b597400e3ee75f2aacaa77"
+   "sha256": "74e865dc7c0bdd20e1da49a86aece73c4f7c832964c22a8515e051896d50cd0a"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "2a67e2543edd4d56862637e3394f2c1cf2234af00d44d87561cda99be207d8cc"
+   "sha256": "56588b309cf9e65c1ca074696d2420f44c127fe3bd8760525c3f0ec15c640325"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "49dd423c5d7915d5cec4666aba106c556f7af6338a4fd0b3c5e9fef0e6e0406f"
+   "sha256": "6349d9baad32a314f33e0ec24225a65519a3bb82bdb68d8df9bed7faf3cd6e31"
   },
   {
    "nume": "clipper_sarcina.md",

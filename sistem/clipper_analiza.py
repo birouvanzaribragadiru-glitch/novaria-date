@@ -295,6 +295,11 @@ def parti_live(folder):
             d = max(0.0, time.time() - start)
         rez.append({'stem': stem, 'fisier': f, 'start': start, 'decalaj': round(decalaj, 2), 'durata': round(d, 2), 'in_curs': in_curs})
         decalaj += d
+    if not rez:                                           # după live bucățile sunt lipite în brut.mp4: le ia din sesiune
+        for p in citeste_json(os.path.join(folder, 'sesiune.json')).get('parti') or []:
+            rez.append({'stem': re.sub(r'(_flv)?\.mp4$', '', p['fisier']), 'fisier': 'brut.mp4', 'start': p.get('start', 0),
+                        'decalaj': round(decalaj, 2), 'durata': p['durata'], 'in_curs': False})
+            decalaj += p['durata']
     return rez
 
 

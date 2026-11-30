@@ -38,6 +38,8 @@
 
 **v1.15 (1 dec., 00:25):** vidIQ distanțează postările pe același cont (~o oră între ele, ca TikTok să nu le ia drept spam): o postare programată are acum starea „programat” (pe Telegram: „🕒 programat la …”), iar după oră sarcina Claude verifică dacă a apărut și abia atunci vine „✅ Postat”. Sarcinile Claude: „clipper-tiktok” la 10 min între 16 și 03, „clipper-tiktok-zi” o dată pe oră între 03 și 16, ambele pe Sonnet 5.5. 55 + 56 de teste.
 
+**v1.18 (1 dec., 00:25):** TikTok refuză prin aplicații clipurile mai lungi decât limita contului (Ep. 2, 25 min: „duration_check”). Apelurile mai lungi decât `durata_max_tiktok` (configurația locală, acum 595 s) se împart în părți cât mai egale, tăiate în pauze: „Ep. 2 · partea 1/3”, fiecare cu butoanele ei și postată separat; doar prima are hook. Ep. 3 avea fișierul stricat de o tăiere dublată (refăcut). 62 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

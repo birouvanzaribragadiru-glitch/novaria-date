@@ -30,7 +30,7 @@ STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_
 ETAPE_LIVE = ('inregistrare', 'pauza')
 
 
-def text_postare(clip, nr, marca=None):
+def text_postare(clip, nr, marca=None, parte=None):
     """Textul de pe TikTok. Numele seriei (de ex. „Mioara Show”) apare mereu în descriere și ca hashtag: e cuvântul cheie
     pe care nu-l ocupă nimeni (cercetarea SEO din 30 nov.)."""
     taguri = [h if h.startswith('#') else '#' + h for h in clip.get('hashtaguri', []) if h.strip('#')]
@@ -41,8 +41,20 @@ def text_postare(clip, nr, marca=None):
         tag = '#' + re.sub(r'[^a-z0-9]', '', marca.lower())
         if tag not in [t.lower() for t in taguri]:
             taguri.insert(1 if taguri else 0, tag)
-    prefix = f'Ep. {nr} · ' if nr else ''
+    prefix = (f'Ep. {nr} · ' if nr else '') + (f'partea {parte[0]}/{parte[1]} · ' if parte else '')
     return f"{prefix}{clip.get('titlu', '')}\n\n{descriere}\n\n{' '.join(taguri)}".strip()
+
+
+def parti_rezultat(rez_toate, cid):
+    """(cheie, rezultat) pentru clipul cid: el însuși sau, dacă a fost împărțit, fiecare parte."""
+    r = rez_toate.get(cid) or {}
+    if r.get('parti'):
+        return [(k, rez_toate.get(k) or {}) for k in r['parti']]
+    return [(cid, r)]
+
+
+def baza(cid):
+    return re.sub(r'p\d+$', '', cid)
 
 
 def id_clip(folder, cid):
@@ -231,8 +243,8 @@ class Banda:
             if rezerva:
                 self.seteaza_urmatorul(cr, urm + 1)
             return urm
-        return urm + sum(1 for r in citeste_json(REGISTRU).values() if r.get('stare') == 'trimis' and r.get('cid', '').startswith('apel')
-                         and r.get('creator', self.implicit()) == cr)
+        return urm + len({(r.get('folder'), baza(r.get('cid', ''))) for r in citeste_json(REGISTRU).values()
+                          if r.get('stare') == 'trimis' and r.get('cid', '').startswith('apel') and r.get('creator', self.implicit()) == cr})
 
     def elibereaza_numar(self, nr, cr=None):
         """Un episod rezervat care n-a mai ieșit (eroare, anulat): dacă e ultimul dat, numărul se refolosește."""
@@ -271,7 +283,7 @@ class Banda:
         if not clip:
             self.stare_live(folder, de_taiat=L['de_taiat'][1:])
             return False
-        nr = self.numar_episod(folder=folder) if clip['fel'] == 'apel' else None
+        nr = (x.get('nr') or self.numar_episod(folder=folder)) if clip['fel'] == 'apel' else None
         x = dict(x, nr=nr)
         self.stare_live(folder, de_taiat=L['de_taiat'][1:], in_lucru=x)
         self.porneste_greu('taiere_live', [os.path.join(AICI, 'clipper_taie.py'), folder, '--plan', x['plan'], x['cid'], str(nr or '')],
@@ -306,10 +318,12 @@ class Banda:
             self.stare_live(folder, in_lucru=None)
             planul = citeste_json(os.path.join(folder, g['plan'])).get('clipuri', [])
             clip = next((c for c in planul if f"{c['fel']}{c['nr']:02d}" == g['cid']), None)
-            rez = citeste_json(os.path.join(folder, 'clipuri.json')).get(g['cid']) or {}
+            rez_toate = citeste_json(os.path.join(folder, 'clipuri.json'))
             if clip:
                 sarite, erori = [], []
-                ok = self.livreaza(folder, s, clip, g['cid'], rez, sarite, erori)
+                ok = False
+                for cheie, rez in parti_rezultat(rez_toate, g['cid']):
+                    ok = self.livreaza(folder, s, clip, cheie, rez, sarite, erori) or ok
                 if not ok and self.automat():
                     self.elibereaza_numar(g.get('nr'), self.creator(folder)['id'])
                 for x in sarite:
@@ -337,6 +351,8 @@ class Banda:
         """Un clip tăiat pleacă mai departe: în coada de postare (automat) sau pe Telegram pentru decizie. True dacă a plecat."""
         f = os.path.basename(folder)
         eticheta = f"apelul {clip['nr']} ({clip.get('prenume') or '?'})" if clip['fel'] == 'apel' else f"momentul {clip['nr']}"
+        if r.get('parte'):
+            eticheta += f", partea {r['parte'][0]}/{r['parte'][1]}"
         if r.get('sarit'):
             sarite.append(f'{eticheta}: {r["sarit"]}')
             eveniment(f'⏭ sărit {eticheta}: {r["sarit"][:60]}')
@@ -354,22 +370,23 @@ class Banda:
         nr = r.get('nr_episod')
         cr = self.creator(folder)
         zi = f[8:10] + '.' + f[5:7]
-        cap = (f"🎬 Ep. {nr} · " if clip['fel'] == 'apel' else '⚡ Moment · ') + (clip.get('titlu') or '')
+        cap = (f"🎬 Ep. {nr} · " if clip['fel'] == 'apel' else '⚡ Moment · ') + \
+            (f"partea {r['parte'][0]}/{r['parte'][1]} · " if r.get('parte') else '') + (clip.get('titlu') or '')
         detalii = f"⏱ {int(r['durata'] // 60)}:{int(r['durata'] % 60):02d} · {eticheta} · {cr.get('nume')}, live @{s.get('cont')} din {zi}"
         if r.get('bipuri'):
             detalii += f" · 🔇 {r['bipuri']} {'bip' if r['bipuri'] == 1 else 'bipuri'}"
-        if r['durata'] > 600:
-            detalii += '\n⚠️ Are peste 10 minute: TikTok poate refuza postarea prin aplicație.'
+        if r['durata'] > float(self.c.get('durata_max_tiktok') or 595):
+            detalii += '\n⚠️ E mai lung decât primește TikTok prin aplicații; s-ar putea să fie refuzat.'
         if clip.get('avertisment'):
             cap += f"\n⚠️ De verificat înainte să postezi: {clip['avertisment']}"
-        text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None, cr.get('marca') or cr.get('nume'))
+        text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None, cr.get('marca') or cr.get('nume'), r.get('parte'))
         reg = citeste_json(REGISTRU)
         if self.automat() and not clip.get('avertisment'):  # un clip cu avertisment așteaptă mereu decizia ta
             text = (f"{cap}\n{detalii}\n\n🚀 Se postează singur pe @{cr.get('cont_postare')} la următoarea rulare "
                     f"(cel mult ~10 min). Dacă nu vrei, apasă „Nu-l posta” până atunci.\n\nDescriere pe TikTok:\n{text_tiktok}")
             m = trimite_video(r['telegram'], text, butoane=[[('🚫 Nu-l posta', f'clip:n:{ident}')]], sunet=False)
             reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
-                          'mesaj_id': (m or {}).get('message_id'), 'creator': cr['id']}
+                          'mesaj_id': (m or {}).get('message_id'), 'creator': cr['id'], 'parte': r.get('parte')}
             scrie_json(REGISTRU, reg)
             self.muta_la_publicare(ident, reg[ident], automat=True)
             eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → în coada de postare')
@@ -380,7 +397,7 @@ class Banda:
             erori.append(f'{eticheta}: Telegram n-a primit clipul')
             return False
         reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'trimis', 'nr': nr, 'trimis_la': time.time(),
-                      'mesaj_id': m.get('message_id'), 'creator': cr['id']}
+                      'mesaj_id': m.get('message_id'), 'creator': cr['id'], 'parte': r.get('parte')}
         scrie_json(REGISTRU, reg)
         eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → pe Telegram, așteaptă decizia ta')
         return True
@@ -394,10 +411,10 @@ class Banda:
         nr_max = 0
         for clip in planul:
             cid = f"{clip['fel']}{clip['nr']:02d}"
-            r = rez.get(cid) or {}
-            if self.livreaza(folder, s, clip, cid, r, sarite, erori):
-                trimise += 1
-                nr_max = max(nr_max, r.get('nr_episod') or 0)
+            for cheie, r in parti_rezultat(rez, cid):
+                if self.livreaza(folder, s, clip, cheie, r, sarite, erori):
+                    trimise += 1
+                    nr_max = max(nr_max, r.get('nr_episod') or 0)
         if self.automat() and nr_max:                     # numerele folosite la tăiere sunt acum definitive
             cr = self.creator(folder)['id']
             self.seteaza_urmatorul(cr, max(self.urmatorul(cr), nr_max + 1))
@@ -434,7 +451,10 @@ class Banda:
                 jurnal(f'clip {ident}: aruncat')
                 eveniment(f'🗑 aruncat clipul {ident}')
                 continue
-            if r['cid'].startswith('apel'):
+            if r['cid'].startswith('apel') and (r.get('parte') or re.search(r'p\d+$', r['cid'])):
+                cr = r.get('creator') or self.implicit()      # o parte: păstrează numărul episodului ei
+                self.seteaza_urmatorul(cr, max(self.urmatorul(cr), (r.get('nr') or 0) + 1))
+            elif r['cid'].startswith('apel'):
                 cr = r.get('creator') or self.implicit()
                 urm = self.urmatorul(cr)
                 if r.get('nr') != urm and os.path.exists(os.path.join(r['folder'], 'brut.mp4')):
@@ -484,7 +504,8 @@ class Banda:
             'id': ident, 'stare': 'aprobat', 'aprobat_la': time.time(),
             'aprobat_de': 'automat (postare automată cerută de Lucian)' if automat else 'Lucian, cu butonul din Telegram',
             'creator': cr.get('id'), 'cont': cr.get('cont_postare') or self.c.get('cont_postare'),
-            'titlu': clip.get('titlu'), 'episod': nr, 'text': text_postare(clip, nr, cr.get('marca') or cr.get('nume')),
+            'titlu': clip.get('titlu'), 'episod': nr, 'parte': rez.get('parte'),
+            'text': text_postare(clip, nr, cr.get('marca') or cr.get('nume'), rez.get('parte')),
             'secunda_coperta': rez.get('secunda_coperta', 1.0), 'durata': rez.get('durata'),
             'fisier': os.path.join(dosar, 'clip.mp4')})
         for k in ('telegram', 'coperta'):
@@ -506,7 +527,8 @@ class Banda:
             info = citeste_json(os.path.join(dosar, 'info.json'))
             if not info:
                 continue
-            nume = (f"Ep. {info['episod']} " if info.get('episod') else '') + f"„{info.get('titlu')}”"
+            nume = (f"Ep. {info['episod']} " if info.get('episod') else '') + \
+                (f"partea {info['parte'][0]}/{info['parte'][1]} " if info.get('parte') else '') + f"„{info.get('titlu')}”"
             if info.get('stare') == 'postat' and not info.get('anuntat'):
                 info['anuntat'] = time.time()
                 scrie_json(os.path.join(dosar, 'info.json'), info)

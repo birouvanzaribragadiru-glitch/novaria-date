@@ -9,7 +9,7 @@
 #          clipper_taie.py <folder> <id_clip> <nr_episod>           un singur clip, renumerotat
 #          clipper_taie.py <folder> --plan <plan_live_K.json> <id_clip> [<nr_episod>]
 #                                     în timpul live-ului: un clip din bucata care încă se înregistrează
-import json, os, re, subprocess, sys
+import json, math, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_analiza import cronologie_live, cuvinte, norm  # noqa: E402
@@ -165,6 +165,35 @@ def intervale_pastrate(lista, start, end, protejat=()):
     return [[round(a, 3), round(b, 3)] for a, b in unite]
 
 
+def imparte(intervale, max_s):
+    """Bucățile unui apel prea lung pentru TikTok, în părți cât mai egale, fiecare de cel mult max_s secunde.
+    Tăietura cade între insulele de vorbă (adică într-o pauză); o insulă mai lungă decât încape se taie la limită."""
+    total = sum(b - a for a, b in intervale)
+    if total <= max_s:
+        return [intervale]
+    n = math.ceil(total / max_s)
+    tinta = total / n
+    parti, cur, acum = [], [], 0.0
+    for a, b in intervale:
+        while b - a > 0.05:
+            loc = max_s - acum
+            if b - a > loc:
+                cur.append([round(a, 3), round(a + loc, 3)])
+                a += loc
+                parti.append(cur)
+                cur, acum = [], 0.0
+                continue
+            cur.append([a, b])
+            acum += b - a
+            a = b
+        if acum >= tinta and len(parti) < n - 1:
+            parti.append(cur)
+            cur, acum = [], 0.0
+    if cur:
+        parti.append(cur)
+    return parti
+
+
 def la_iesire(segmente):
     """Funcție: secunda din sursă -> secunda din clipul final (None dacă a fost tăiată)."""
     def f(t):
@@ -255,7 +284,8 @@ def sursa_video(folder, clip):
     return os.path.join(folder, 'brut.mp4'), 0.0
 
 
-def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None):
+def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, parte=None):
+    """parte = (k, n, intervale): partea k din n a unui apel prea lung; doar prima are hook."""
     brut, decalaj_sursa = sursa_video(folder, clip)
     FPS = fps_sursa(brut)
     if lista is None:
@@ -271,7 +301,10 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     if clip.get('dezvaluire'):
         protejat.append([clip['dezvaluire'] - LINISTE_DEZVALUIRE, clip['dezvaluire'] + LINISTE_DEZVALUIRE])
     principal = intervale_pastrate(lista, clip['start'], clip['end'], protejat)
-    hook = clip.get('hook')
+    if parte:
+        principal = parte[2]
+        nume += f'_p{parte[0]}'
+    hook = clip.get('hook') if not parte or parte[0] == 1 else None
     if hook and not (hook[1] - hook[0] >= 1.2):
         hook = None
     if hook:
@@ -285,6 +318,8 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
 
     titlu_png = os.path.join(out_dir, nume + '_titlu.png')
     eticheta = f'EP. {nr_episod}' if (clip['fel'] == 'apel' and nr_episod) else ('MOMENTUL' if clip['fel'] == 'moment' else '')
+    if parte:
+        eticheta = (eticheta + ' · ' if eticheta else '') + f'PARTEA {parte[0]}/{parte[1]}'
     deseneaza_titlu(clip.get('titlu') or clip.get('prenume') or '', eticheta, titlu_png)
     durata_titlu = max(2.8, lung_hook + 0.4) if hook else 2.8
 
@@ -362,7 +397,33 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
             os.remove(f)
     return {'fisier': final, 'telegram': previzualizare, 'coperta': coperta, 'durata': round(lung, 1),
             'durata_sursa': round(clip['end'] - clip['start'], 1), 'bipuri': len(bipuri), 'nr_episod': nr_episod,
-            'secunda_coperta': 1.0}
+            'secunda_coperta': 1.0, 'parte': [parte[0], parte[1]] if parte else None}
+
+
+def randeaza_tot(folder, clip, cid, nr_episod, subtitrari, lista, marca, rez):
+    """Un clip; dacă e un apel mai lung decât primește TikTok (`durata_max_tiktok`), în părți: rez[cid] = {parti: [...]},
+    rez[cid + 'p1'], rez[cid + 'p2']... Fiecare parte e un clip de sine stătător (titlu, numărul episodului și „partea k/n”)."""
+    max_s = float(cfg().get('durata_max_tiktok') or 595)
+    protejat = []
+    if clip.get('dezvaluire'):
+        protejat.append([clip['dezvaluire'] - LINISTE_DEZVALUIRE, clip['dezvaluire'] + LINISTE_DEZVALUIRE])
+    bucati = [None]
+    if clip['fel'] == 'apel':
+        principal = intervale_pastrate(lista, clip['start'], clip['end'], protejat)
+        bucati = imparte(principal, max_s - 8)            # loc și pentru hook (≤ 4,5 s) la începutul primei părți
+    if len(bucati) == 1:
+        rez[cid] = dict(randeaza(folder, clip, nr_episod, subtitrari, lista, marca), clip=clip)
+        return
+    chei = []
+    for k, sub in enumerate(bucati, 1):
+        cheie = f'{cid}p{k}'
+        try:
+            rez[cheie] = dict(randeaza(folder, clip, nr_episod, subtitrari, lista, marca, (k, len(bucati), sub)), clip=clip)
+        except Exception as e:
+            rez[cheie] = {'eroare': str(e)[-800:], 'clip': clip, 'parte': [k, len(bucati)]}
+            jurnal(f'tăierea {cheie} din {folder} a dat eroare: {str(e)[-300:]}')
+        chei.append(cheie)
+    rez[cid] = {'parti': chei, 'clip': clip}
 
 
 def marca_pentru(folder):
@@ -388,8 +449,8 @@ def main():
                 rez[cid] = {'sarit': clip['sari'], 'clip': clip}
             else:
                 try:
-                    rez[cid] = dict(randeaza(folder, clip, nr if clip['fel'] == 'apel' else None,
-                                             cfg().get('subtitrari', True), lista, marca), clip=clip)
+                    randeaza_tot(folder, clip, cid, nr if clip['fel'] == 'apel' else None,
+                                 cfg().get('subtitrari', True), lista, marca, rez)
                 except Exception as e:
                     rez[cid] = {'eroare': str(e)[-800:], 'clip': clip}
                     jurnal(f'tăierea {cid} din {folder} a dat eroare: {str(e)[-300:]}')
@@ -418,8 +479,8 @@ def main():
             continue
         episod = nr if (doar and nr) else (urmatorul if clip['fel'] == 'apel' else None)
         try:
-            r = randeaza(folder, clip, episod, cfg().get('subtitrari', True), marca=marca)
-            rez[cid] = dict(r, clip=clip)
+            randeaza_tot(folder, clip, cid, episod, cfg().get('subtitrari', True),
+                         cuvinte(citeste_json(os.path.join(folder, 'transcriere.json'))), marca, rez)
             if clip['fel'] == 'apel' and not doar:
                 urmatorul += 1
         except Exception as e:
