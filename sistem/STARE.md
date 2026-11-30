@@ -36,6 +36,8 @@
 
 **v1.14 (1 dec., 00:15):** apelurile foarte lungi (30+ min, sute de pauze) nu mai cad la editare: cel mult 60 de bucăți pe clip, pauzele cele mai scurte rămân. Un clip deja trimis sau decis nu mai pleacă a doua oară dacă tăierea se dublează (de ex. la o repornire). 52 + 56 de teste.
 
+**v1.15 (1 dec., 00:25):** vidIQ distanțează postările pe același cont (~o oră între ele, ca TikTok să nu le ia drept spam): o postare programată are acum starea „programat” (pe Telegram: „🕒 programat la …”), iar după oră sarcina Claude verifică dacă a apărut și abia atunci vine „✅ Postat”. Sarcinile Claude: „clipper-tiktok” la 10 min între 16 și 03, „clipper-tiktok-zi” o dată pe oră între 03 și 16, ambele pe Sonnet 5.5. 55 + 56 de teste.
+
 **Ce așteaptă după Lucian:** poza, numele și bio-ul pentru @mioarashowfp (trimise pe Telegram), de pus din aplicația TikTok.
 
 **Probleme deschise:**

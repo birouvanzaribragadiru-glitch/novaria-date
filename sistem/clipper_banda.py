@@ -26,7 +26,7 @@ ASTEPTARE_ANALIZA = 3 * 3600
 ASTEPTARE_LIVE_LA_FINAL = 30 * 60                       # după live, o cerere live fără răspuns se mai așteaptă atât
 INTERVAL_LIVE = 60                                      # cât de des se uită după o bucată nouă de 5 minute, în timpul live-ului
 PASTRARE_CLIPURI_ZILE = 7
-STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'expirat', 'eroare_publicare', 'anulat')
+STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat')
 ETAPE_LIVE = ('inregistrare', 'pauza')
 
 
@@ -509,6 +509,15 @@ class Banda:
                     reg[ident]['stare'] = 'postat'
                 trimite(f"✅ Postat pe TikTok @{info.get('cont')}: {nume}" + (f"\n{info['link']}" if info.get('link') else ''))
                 eveniment(f'✅ postat {nume}')
+            elif info.get('stare') == 'programat' and not info.get('anuntat_programat'):
+                info['anuntat_programat'] = time.time()
+                scrie_json(os.path.join(dosar, 'info.json'), info)
+                if ident in reg:
+                    reg[ident]['stare'] = 'programat'
+                cand = time.strftime('%H:%M', time.localtime(info.get('programat_pentru') or time.time()))
+                trimite(f"🕒 {nume} e programat pe TikTok @{info.get('cont')} la {cand}. vidIQ lasă cam o oră între postările "
+                        "pe același cont, ca TikTok să nu-l ia drept spam. Îți scriu când apare.", sunet=False)
+                eveniment(f'🕒 programat {nume} la {cand}')
             elif info.get('stare') == 'eroare' and not info.get('anuntat'):
                 info['anuntat'] = time.time()
                 scrie_json(os.path.join(dosar, 'info.json'), info)

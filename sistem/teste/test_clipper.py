@@ -302,6 +302,14 @@ verifica('⚠️ De verificat' in video[-1][0] and video[-1][1][0][0][1].startsw
 verifica(not ok and err and 'ffmpeg' not in err[0] and 'Parsed_concat' not in err[0] and 'nu s-a postat nimic' in err[0],
          'pe Telegram, o editare eșuată se explică pe înțeles, fără textul tehnic al lui ffmpeg')
 
+# 14b. o postare programată de vidIQ (pacing) nu e „postată”: se anunță ca programată, iar după oră se verifică
+IP = 'programat-test'; os.makedirs(os.path.join(banda.PUBLICARE, IP), exist_ok=True)
+comun.scrie_json(os.path.join(banda.PUBLICARE, IP, 'info.json'), {'id': IP, 'stare': 'programat', 'episod': 7, 'titlu': 'Ionel',
+                 'cont': 'mioarashowfp', 'programat_pentru': time.time() + 3600, 'postId': 'p1'})
+mesaje.clear(); ba.publicari(); ba.publicari()
+verifica(len([m for m in mesaje if m.startswith('🕒 Ep. 7')]) == 1 and not [m for m in mesaje if m.startswith('✅')],
+         'programat → un singur mesaj „🕒 programat la …”, nu „✅ Postat”')
+
 # 15. panoul /acum: înregistrarea, editarea cu procent, coada de postare, ce face Claude
 import clipper_panou as panou  # noqa: E402
 panou.DATE, panou.LIVE = DATE, comun.LIVE
@@ -321,6 +329,13 @@ with contextlib.redirect_stdout(buf):
     panou.de_lucru()
 verifica("DE_POSTAT ['" in buf.getvalue() and 'NIMIC' not in buf.getvalue() and comun.citeste_json(os.path.join(DATE, 'sarcina.json')).get('verificat'),
          'sarcina Claude vede ce e de postat, iar panoul știe când a verificat ultima dată')
+ip = comun.citeste_json(os.path.join(banda.PUBLICARE, IP, 'info.json'))
+verifica('🕒 Programate pe TikTok: Ep. 7' in panou.text_panou() and "DE_VERIFICAT []" in buf.getvalue(), 'panoul arată programarea; înainte de oră nu e nimic de verificat')
+comun.scrie_json(os.path.join(banda.PUBLICARE, IP, 'info.json'), dict(ip, programat_pentru=time.time() - 600))
+buf2 = io.StringIO()
+with contextlib.redirect_stdout(buf2):
+    panou.de_lucru()
+verifica('DE_VERIFICAT [' in buf2.getvalue() and IP in buf2.getvalue(), 'după ora programată, sarcina Claude verifică dacă a apărut pe TikTok')
 verifica('📤 De postat: 2 (Ep. 5, Ep. 12)' in panou.text_panou() and '🤖 Claude a verificat' in panou.text_panou(), 'panoul arată coada de postare și pe Claude')
 
 # 16. mai mulți creatori: conturile tuturor se urmăresc, fiecare are seria lui de episoade și contul lui de postare

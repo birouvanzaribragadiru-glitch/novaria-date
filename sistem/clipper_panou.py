@@ -131,7 +131,7 @@ def lucru_acum(st, acum):
 
 def postare(acum):
     linii = []
-    coada, postate, erori = [], [], []
+    coada, postate, erori, programate = [], [], [], []
     for cale in glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json')):
         i = j(cale)
         nume = (f'Ep. {i["episod"]}' if i.get('episod') else '') or f'„{(i.get("titlu") or "?")[:28]}”'
@@ -141,9 +141,13 @@ def postare(acum):
             postate.append((i.get('postat_la') or i.get('anuntat') or 0, nume))
         elif i.get('stare') == 'eroare':
             erori.append((i.get('anuntat') or 0, nume, i.get('eroare', '')))
+        elif i.get('stare') == 'programat':
+            programate.append((i.get('programat_pentru') or 0, nume))
     sarcina = j(os.path.join(DATE, 'sarcina.json'))
     if coada:
         linii.append(f'📤 De postat: {len(coada)} (' + ', '.join(x[2] for x in sorted(coada)) + ')')
+    if programate:
+        linii.append('🕒 Programate pe TikTok: ' + ', '.join(f'{n} la {ora(t)}' for t, n in sorted(programate)))
     azi = [x for x in postate if time.localtime(x[0])[:3] == time.localtime(acum)[:3]]
     if postate:
         ultima = max(postate)
@@ -230,9 +234,13 @@ def de_lucru():
         if s.get('etapa') == 'asteapta_analiza' and os.path.exists(os.path.join(folder, 'cerere_analiza.md')) \
                 and not os.path.exists(os.path.join(folder, 'analiza.json')):
             finale.append(folder)
+    verificat = []
     for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
-        if j(cale).get('stare') == 'aprobat':
+        i = j(cale)
+        if i.get('stare') == 'aprobat':
             postat.append(os.path.dirname(cale))
+        elif i.get('stare') == 'programat' and time.time() > (i.get('programat_pentru') or 0) + 300:
+            verificat.append(os.path.dirname(cale))
     sarcina = j(os.path.join(DATE, 'sarcina.json'))
     sarcina['verificat'] = time.time()
     try:
@@ -242,7 +250,8 @@ def de_lucru():
     print('ANALIZA_LIVE', live)
     print('ANALIZA_FINALA', finale)
     print('DE_POSTAT', postat)
-    if not (live or finale or postat):
+    print('DE_VERIFICAT', verificat)
+    if not (live or finale or postat or verificat):
         print('NIMIC')
 
 

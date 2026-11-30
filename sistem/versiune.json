@@ -1,10 +1,10 @@
 {
- "versiune": "1.14",
- "noutati": "Apelurile foarte lungi se editează fără erori; clipurile nu mai vin de două ori.",
+ "versiune": "1.15",
+ "noutati": "Postările programate de vidIQ apar ca „programat la …” și se confirmă abia când ies pe TikTok.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "670621032caa3bf7f90468b643e778aa1a767c4e953b367fcd09ce187cc52293"
+   "sha256": "ad898b7e670d198cd1eeb89ad9da83739c9a0b176bcefbb2b4674815e44a0b56"
   },
   {
    "nume": "clipper.py",
@@ -36,15 +36,15 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "d851420bc1f580b5783f7e4f23c40f3c7f47b7b8e80f06b1d31e74dbe9b46f36"
+   "sha256": "89dfe3a4e83eda9c435593171e9f87b4ad2e9f76e7ec625b6abdf2043330c991"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "d62471c6c72a0ff5651e8437e81144ecc9c8646b1752e5be99866c156e030ecd"
+   "sha256": "49dd423c5d7915d5cec4666aba106c556f7af6338a4fd0b3c5e9fef0e6e0406f"
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "da17c34fcd2c3fdba48522737a0c263e85185d7a19ee39fec92b56a9d57b87ab"
+   "sha256": "83ac765d200df04f7cf13ca83448bd84fdb287f1e606cc70855d94043e09c0f7"
   }
  ]
 }

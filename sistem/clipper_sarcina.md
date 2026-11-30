@@ -89,7 +89,7 @@ TikTok e motor de căutare: indexează textul de pe imagine (titlul), descrierea
 - Fiecare clip din același live are titlu și descriere **diferite** (TikTok penalizează textele repetate); hashtagurile pot fi aceleași în proporție de cel mult jumătate.
 - **momente**: clipuri scurte (15–45 s) cu cele mai tari momente, cu `scor` 1–10. Folosește și vârfurile din chat (comentarii și diamante pe minut). Aceleași câmpuri și aceleași reguli pentru date private.
 
-## 2. Postarea (`DE_POSTAT`)
+## 2. Postarea (`DE_POSTAT` și `DE_VERIFICAT`)
 
 Pentru fiecare `~/Movies/ClipperTikTok/de_publicat/*/info.json` cu `"stare": "aprobat"`, **în ordinea episoadelor** (`episod` crescător; momentele, fără episod, la urmă). Cel mult 4 pe rulare.
 
@@ -104,7 +104,14 @@ Nu posta nimic care nu are starea `aprobat`. Nu schimba textul.
 3. `vidiq_video_upload` cu `localFile` (`path` = `info.fisier`, `sizeBytes` = `wc -c`, `contentType` = `video/mp4`), rulează comanda primită, apoi `vidiq_video_upload` cu `uploadId` până e gata.
 4. `vidiq_social_post_draft_create` cu `media` = videoul și o destinație TikTok: `platformAccountId`, `text` = `info.text`, plus setările de la pasul 2. Dacă draftul nu iese `ready`: eroare cu motivul primit.
 5. **Chiar înainte de publicare, citește din nou `info.json`.** Dacă starea nu mai e `aprobat` (Lucian a apăsat „Nu-l posta” între timp), nu publica și treci mai departe.
-6. `vidiq_social_post_publish` cu `postId` și `revision`. Dacă vidIQ cere pacing (prea multe postări la rând), folosește ora sugerată (`publishAt`).
-7. Scrie în `info.json` (păstrând celelalte câmpuri): `"stare": "postat"`, `"postat_la"` (timestamp unix), `"postId"`, `"link"` (din `vidiq_social_post_status`, dacă îl dă). Altfel `"stare": "eroare"` și `"eroare"`: motivul pe scurt. Sistemul de pe Mac anunță singur pe Telegram.
+6. `vidiq_social_post_publish` cu `postId` și `revision`. Dacă vidIQ cere pacing (prea multe postări la rând pe același cont), folosește ora sugerată (`publishAt`, cu `vidiq_social_post_draft_update`), apoi publică.
+7. Scrie în `info.json` (păstrând celelalte câmpuri), după `vidiq_social_post_status`:
+   - destinația e `scheduled` (programată): `"stare": "programat"`, `"programat_pentru"` (timestamp unix al orei programate), `"postId"`. **Nu** `postat`: încă nu e pe TikTok;
+   - e `completed`: `"stare": "postat"`, `"postat_la"` (timestamp unix), `"postId"`, `"link"` (dacă îl dă);
+   - e încă `submitted` / `inProgress`: `"stare": "programat"`, `"programat_pentru"` = acum, `"postId"` (se verifică la rularea următoare);
+   - a eșuat: `"stare": "eroare"` și `"eroare"`: motivul pe scurt, în română.
+   Sistemul de pe Mac anunță singur pe Telegram.
+
+**Verificarea programărilor (`DE_VERIFICAT`):** pentru fiecare `info.json` din listă (`"stare": "programat"`, cu ora trecută), `vidiq_social_post_status` cu `postId`: `completed` → `"stare": "postat"`, `"postat_la"`, `"link"` (dacă există); eșuat → `"stare": "eroare"` cu motivul; încă în lucru sau programat → lași așa. Nu publica nimic aici.
 
 La final, `--gata` cu un singur rând de rezumat (câte analize, câte clipuri postate, erori).
