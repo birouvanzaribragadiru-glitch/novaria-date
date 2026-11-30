@@ -1,10 +1,10 @@
 {
- "versiune": "1.9",
- "noutati": "Titluri, descrieri și hashtaguri după reguli SEO TikTok de top, pe cercetare reală.",
+ "versiune": "1.10",
+ "noutati": "Clipurile ajung pe Telegram în format vertical corect (dimensiuni + miniatură), nu turtite ca pătrat.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "793f614c8908a6fe673d7eac905dfd097dccc73cfc81c640f9d4e324e4681a8b"
+   "sha256": "999e317579ef9afec8133b194c9e16f84c40c850a2397817cec952e92c388f23"
   },
   {
    "nume": "clipper.py",
@@ -12,7 +12,7 @@
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "3df2cf3b9758e2fd47190143ff8d064362c9b6fc43c75a2fa13f27f27c9d5350"
+   "sha256": "17d7614348d48fe8453fb453aef7838096d7363b07c691cdb1a71edcbb9a3561"
   },
   {
    "nume": "clipper_inregistreaza.py",

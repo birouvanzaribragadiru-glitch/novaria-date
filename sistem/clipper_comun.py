@@ -151,14 +151,30 @@ def trimite(text, sunet=False, butoane=None):
 
 
 def trimite_video(cale, text, butoane=None, coperta=None, sunet=True):
+    """Clipul pe Telegram, cu dimensiunile și o miniatură verticală: fără ele, Telegram îl arată turtit, ca pătrat."""
     campuri = {'caption': text[:1024], 'supports_streaming': 'true',
                'disable_notification': 'false' if (sunet and not liniste()) else 'true'}
     if butoane:
         campuri['reply_markup'] = json.dumps({'inline_keyboard': [[{'text': t, 'callback_data': d} for t, d in rand] for rand in butoane]})
+    dim, lung = info_video(cale), durata(cale)
+    if dim:
+        campuri.update(width=str(dim[0]), height=str(dim[1]))
+    if lung:
+        campuri['duration'] = str(int(round(lung)))
     fis = {'video': cale}
-    if coperta:
-        fis['thumbnail'] = coperta
-    r = _curl_telegram('sendVideo', campuri, fis, timeout=600)
+    mini = cale + '.mini.jpg'                             # miniatura cerută de Telegram: JPEG ≤ 320 px, ≤ 200 kB
+    try:
+        subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-ss', '1', '-i', cale, '-frames:v', '1',
+                        '-vf', 'scale=-2:320', '-q:v', '5', mini], capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    if os.path.exists(mini):
+        fis['thumbnail'] = mini
+    try:
+        r = _curl_telegram('sendVideo', campuri, fis, timeout=600)
+    finally:
+        if os.path.exists(mini):
+            os.remove(mini)
     if not (r and r.get('ok')):
         jurnal(f'Telegram n-a primit clipul {os.path.basename(cale)} — ' + str((r or {}).get('description', 'fără răspuns')))
         return None
