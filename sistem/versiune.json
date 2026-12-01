@@ -1,10 +1,10 @@
 {
- "versiune": "1.46",
- "noutati": "Juriul se calibrează și pe piață: clipurile din România care au spart mediana paginilor lor (vidIQ, săptămânal); statisticile vidIQ se cer rar (credite puține).",
+ "versiune": "1.47",
+ "noutati": "Efectele sonore stau mai jos sub voce (~12 dB) și coboară singure cât se vorbește, ca vocea să rămână clară.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "01cb12f4f7ef4cf4501eb6ae4e1ec87f36127b2255632c288acc21904575ecca"
+   "sha256": "29f45b5345ac43a241c2c3677de9b8f7a750f75c7b9780942a1ef00a60526203"
   },
   {
    "nume": "clipper.py",
@@ -32,7 +32,7 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "da484bc4b035b98cc9299a15c157a6a3f8ba81a6da29658b8004d711fc0b55f8"
+   "sha256": "4cf40bf8465f7fc5eafc2c4a695393189fde97e69c2fb0e506c829e6be296c58"
   },
   {
    "nume": "clipper_banda.py",

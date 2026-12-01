@@ -152,7 +152,8 @@ SUNETE = os.path.join(ACASA, 'sunete')                  # <fel>_<n>.m4a, normali
 FELURI_SUNET = ('ras', 'ras_mare', 'huiduieli', 'ooo', 'soc', 'aww', 'aplauze', 'greieri', 'tensiune', 'bum',
                 'zgarietura', 'whoosh')
 SUNETE_MAX = 2
-SUNET_VOLUM = 0.8      # biblioteca e la -20 LUFS, vorba după loudnorm la -14: efectele stau ~8 dB sub vorbă
+SUNET_VOLUM = 0.5      # biblioteca e la -20 LUFS, vorba după loudnorm la -14: efectele stau ~12 dB sub vorbă (Lucian, 2 dec.: un pic sub voce)
+SUNET_SUB_VOCE = 'threshold=0.02:ratio=6:attack=5:release=300'   # cât se vorbește, efectul coboară și mai mult: vocea rămâne clară
 
 
 def pastreaza_eroarea(nume, cmd, graf_cale, stderr):
@@ -517,8 +518,10 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     if sfx:            # efectele sonore după egalizarea vorbei, ca să stea mereu la fel de jos sub ea, oricât de tare e live-ul
         graf += [f'[{sfx_in + k}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume={SUNET_VOLUM},'
                  f'adelay={int(o * 1000)}:all=1[sfx{k}]' for k, (o, _) in enumerate(sfx)]
-        graf += ['[aln]' + ''.join(f'[sfx{k}]' for k in range(len(sfx)))
-                 + f'amix=inputs={len(sfx) + 1}:normalize=0:duration=first,alimiter=limit=0.84:level=disabled[asfx]']
+        graf += ['[aln]asplit=2[avoce][acheie]',
+                 ''.join(f'[sfx{k}]' for k in range(len(sfx))) + f'amix=inputs={len(sfx)}:normalize=0:duration=longest,apad[sfxm]',
+                 f'[sfxm][acheie]sidechaincompress={SUNET_SUB_VOCE}[sfxd]',
+                 '[avoce][sfxd]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.84:level=disabled[asfx]']
         sunet_final = '[asfx]'
     graf += [
              f'{sunet_final}asplit=2[aout][apre]',
