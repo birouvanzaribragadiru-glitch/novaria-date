@@ -1,10 +1,10 @@
 {
- "versiune": "1.40",
- "noutati": "Studioul Sofiei: instalează pachetul de randare și face un test (clipul v3 pe Mac mini, timp + memorie + previzualizare pe Telegram); /sofia îl repornește.",
+ "versiune": "1.41",
+ "noutati": "Postare prin Zernio: /zernio <cheie> salvează cheia pe Mac mini (mesajul se șterge), arată conturile și pune clipul Sofiei ca ciornă în TikTok (nu publică).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "3c57ad0d20255a905f50366f4f81b12a3c65cac796adb9bbbdbc03e56cfa2452"
+   "sha256": "31dc3a5cb42ea232998015f70a9655e8d6017071e830c8b7b5e834353115bd43"
   },
   {
    "nume": "clipper.py",
@@ -53,6 +53,10 @@
   {
    "nume": "sofia.py",
    "sha256": "db8655b51acff8ce6c24904065deb8a0ee0049ad0801d0fdb74c8d62a63b08b2"
+  },
+  {
+   "nume": "postare.py",
+   "sha256": "b885af63ed7d4a1f7936e17dfcec535f491ca03616b5c989e9cfff89b233da35"
   }
  ]
 }

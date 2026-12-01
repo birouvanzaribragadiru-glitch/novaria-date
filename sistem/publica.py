@@ -6,7 +6,7 @@ AICI = os.path.dirname(os.path.abspath(__file__))
 FISIERE = ['sistem.py',                                  # doar ce ia Mac mini-ul singur; lansatorul nu se actualizează
            'clipper.py', 'clipper_comun.py', 'clipper_inregistreaza.py', 'clipper_chat.py', 'clipper_transcrie.py',
            'clipper_analiza.py', 'clipper_taie.py', 'clipper_banda.py', 'clipper_panou.py', 'clipper_evaluare.py', 'clipper_sarcina.md',
-           'sofia.py']
+           'sofia.py', 'postare.py']
 cod = open(os.path.join(AICI, 'sistem.py'), encoding='utf-8').read()
 versiune = re.search(r"^VERSIUNE = '([\d.]+)'", cod, re.M).group(1)
 man = {'versiune': versiune, 'noutati': ' '.join(sys.argv[1:]).strip(),

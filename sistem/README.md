@@ -6,8 +6,9 @@ Panou și alarme pentru automatizările Novaria care rulează pe un Mac mini: Cr
 - `porneste.py` — lansatorul. Dacă o versiune nouă nu pornește, revine la cea veche.
 - `versiune.json` — versiunea publicată și SHA-256 pentru fiecare fișier pe care Mac mini-ul îl ia singur (scris de `publica.py`).
 - `Instalare.command` — prima instalare, pe Mac.
+- `postare.py` — postarea prin Zernio (Sofia, Ghidul Stoic): cheia stă doar pe Mac mini (`/zernio <cheie>`); ciorne TikTok de test.
 - `sofia.py` — studioul Sofiei pe Mac mini: instalează pachetul de randare (`../sofia/`) și rulează testul (`/sofia` în Telegram).
-- `teste/` — testele de comportament: `python3 teste/test_sistem.py`, `python3 teste/test_clipper.py` și `python3 teste/test_sofia.py`.
+- `teste/` — testele de comportament: `python3 teste/test_sistem.py`, `python3 teste/test_clipper.py`, `python3 teste/test_sofia.py` și `python3 teste/test_postare.py`.
 
 **Clipperul TikTok** (`clipper*.py`, job launchd `ro.lucian.clipper`): pândește live-urile unui creator (cu acordul lui), înregistrează fluxul curat, transcrie local (Whisper pe MLX), taie un clip pe apel + momente scurte, 9:16 cu subtitrări și bip pe datele private, și le postează pe TikTok (automat, imediat după tăiere, cu „Nu-l posta” pe Telegram; sau după „Postează”), chiar în timpul live-ului.
 - `clipper.py` — supraveghetorul (pândă, înregistrare, disc, bandă); `clipper_banda.py` — etapele de după live, deciziile, coada de postare, curățenia

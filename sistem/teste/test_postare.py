@@ -1,0 +1,99 @@
+# Teste pentru postarea prin Zernio (postare.py), cu un curl fals care joacă rolul API-ului Zernio și al stocării.
+# Comportamentul verificat: unde stă cheia, ce primește Lucian pe Telegram și ce cerere pleacă spre TikTok (ciornă, nu postare).
+import ast, importlib, json, os, shutil, stat, sys, tempfile
+
+AICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(AICI, '..'))
+ast.parse(open(os.path.join(AICI, '..', 'postare.py')).read(), feature_version=(3, 9))   # merge pe Python-ul de pe Mac (3.9)
+
+TMP = tempfile.mkdtemp()
+APELURI = os.path.join(TMP, 'apeluri.jsonl')
+CURL = os.path.join(TMP, 'curl')
+open(CURL, 'w').write(f'''#!{sys.executable}
+import json, os, sys
+a = sys.argv[1:]; intrare = sys.stdin.read() if '-K' in a else ''
+corp = None
+if '--data-binary' in a:
+    corp = json.load(open(a[a.index('--data-binary') + 1][1:]))
+open({APELURI!r}, 'a').write(json.dumps({{'args': a, 'stdin': intrare, 'corp': corp}}) + '\\n')
+url = a[-1]
+def raspunde(cod, date):
+    sys.stdout.write(json.dumps(date) + '\\n' + str(cod)); sys.exit(0)
+if '-T' in a:
+    sys.exit(0 if os.path.getsize(a[a.index('-T') + 1]) > 0 else 22)
+if 'Bearer cheia-buna' not in intrare:
+    raspunde(401, {{'error': 'Unauthorized'}})
+if url.endswith('/accounts/health'):
+    raspunde(200, {{'accounts': json.loads(os.environ.get('FAKE_CONTURI', '[]'))}})
+if url.endswith('/media/presign'):
+    raspunde(200, {{'uploadUrl': 'https://stocare.test/sus?sig=1', 'publicUrl': 'https://media.test/clip.mp4', 'expiresIn': 3600}})
+if url.endswith('/posts'):
+    raspunde(int(os.environ.get('FAKE_COD', '200')), json.loads(os.environ.get('FAKE_POST',
+             '{{"post": {{"_id": "p1", "status": "published", "platforms": [{{"platform": "tiktok", "status": "published"}}]}}}}')))
+raspunde(404, {{'error': 'necunoscut'}})
+''')
+os.chmod(CURL, os.stat(CURL).st_mode | stat.S_IEXEC)
+os.environ.update(SISTEM_ACASA=TMP, POSTARE_CURL=CURL, ZERNIO_API='https://zernio.test/api/v1')
+import postare
+importlib.reload(postare)
+
+CLIP = os.path.join(TMP, 'clip.mp4')
+open(CLIP, 'wb').write(b'\0' * 1000)
+SOFIA = [{'accountId': 'tt1', 'platform': 'tiktok', 'username': 'contul_de_test'}]
+mesaje = []
+def trimite(text, sunet=True):
+    mesaje.append(text)
+def apeluri():
+    return [json.loads(x) for x in open(APELURI)] if os.path.exists(APELURI) else []
+def curat():
+    mesaje.clear()
+    if os.path.exists(APELURI): os.remove(APELURI)
+
+reusite = 0
+def verifica(conditie, ce):
+    global reusite
+    if not conditie:
+        print('PICAT:', ce); print('  mesaje:', mesaje); sys.exit(1)
+    reusite += 1; print('ok  ', ce)
+
+# 1. cheia se salvează doar pentru proprietar și nu apare în argumentele lui curl
+postare.salveaza_cheie('  cheia-buna  ')
+verifica(stat.S_IMODE(os.stat(postare.CHEI).st_mode) == 0o600 and postare.citeste_chei()['zernio'] == 'cheia-buna',
+         'cheia stă în chei.json, citibilă doar de proprietar, fără spații')
+os.environ['FAKE_CONTURI'] = json.dumps(SOFIA)
+postare.verifica_si_ciorna(CLIP, trimite)
+toate = apeluri()
+verifica(all('cheia-buna' not in ' '.join(x['args']) for x in toate) and any('cheia-buna' in x['stdin'] for x in toate),
+         'cheia ajunge la curl prin stdin, niciodată în linia de comandă')
+# 2. un cont TikTok + clipul randat → ciornă, nu postare
+corp = [x['corp'] for x in toate if x['corp'] and 'platforms' in x['corp']][0]
+verifica(corp['tiktokSettings']['draft'] is True and corp['tiktokSettings']['privacy_level'] == 'SELF_ONLY' and corp['publishNow'] is True
+         and corp['platforms'] == [{'platform': 'tiktok', 'accountId': 'tt1'}] and corp['mediaItems'][0]['url'] == 'https://media.test/clip.mp4',
+         'cererea spre TikTok e ciornă (inbox), privată, cu clipul urcat și contul conectat')
+verifica(any('-T' in x['args'] and CLIP in x['args'] for x in toate), 'clipul se urcă întreg la adresa presemnată')
+verifica('merge' in mesaje[0] and '@contul_de_test' in mesaje[0] and mesaje[-1].startswith('📥 Ciorna e în inbox-ul TikTok al @contul_de_test'),
+         'Lucian vede conturile conectate, apoi confirmarea ciornei')
+# 3. cheie greșită → mesaj clar, nicio ciornă
+curat(); postare.salveaza_cheie('cheia-rea')
+postare.verifica_si_ciorna(CLIP, trimite)
+verifica(len(mesaje) == 1 and 'n-a mers' in mesaje[0] and '401' in mesaje[0] and not any(x['corp'] for x in apeluri()),
+         'cheie respinsă → un mesaj cu motivul, nimic trimis spre TikTok')
+# 4. două conturi TikTok → nu ghicește în care pune ciorna
+curat(); postare.salveaza_cheie('cheia-buna')
+os.environ['FAKE_CONTURI'] = json.dumps(SOFIA + [{'accountId': 'tt2', 'platform': 'tiktok', 'username': 'altul'}])
+postare.verifica_si_ciorna(CLIP, trimite)
+verifica(len(mesaje) == 1 and 'exact un cont TikTok' in mesaje[0] and not any(x['corp'] for x in apeluri()), 'mai multe conturi TikTok → nicio ciornă')
+# 5. clipul încă nerandat → îi spune ce să facă
+curat(); os.environ['FAKE_CONTURI'] = json.dumps(SOFIA)
+postare.verifica_si_ciorna(CLIP + '.lipsa', trimite)
+verifica(len(mesaje) == 1 and '/sofia' in mesaje[0], 'clip lipsă → îi spune să ruleze întâi /sofia')
+# 6. TikTok refuză → mesaj cu eroarea de la platformă
+curat()
+os.environ.update(FAKE_COD='207', FAKE_POST=json.dumps({'post': {'status': 'failed', 'platforms': [
+    {'platform': 'tiktok', 'status': 'failed', 'errorMessage': 'Daily draft limit reached'}]}}))
+postare.verifica_si_ciorna(CLIP, trimite)
+verifica(mesaje[-1].startswith('⚠️ Ciorna pentru @contul_de_test n-a mers (failed)') and 'Daily draft limit' in mesaje[-1],
+         'ciornă refuzată de TikTok → mesaj cu motivul')
+
+print(f'\n{reusite} verificări trecute')
+shutil.rmtree(TMP)

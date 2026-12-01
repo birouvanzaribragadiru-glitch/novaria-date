@@ -294,5 +294,16 @@ falsa.test_si_raport = cade; trimise.clear()
 s.test_sofia(True)
 verifica('ffmpeg lipsește' in s.citeste_stare()['sofia_test']['eroare'] and 'Testul studioului Sofiei a dat eroare' in mesaje()[-1],
          'testul care cade → mesaj cu eroarea, sistemul merge mai departe')
+# /zernio <cheie>: cheia se salvează cu literele ei, mesajul cu cheia se șterge, apoi pornește testul; străinii sunt ignorați
+salvate, testate = [], []
+fz = types.ModuleType('postare')
+fz.salveaza_cheie = salvate.append
+fz.verifica_si_ciorna = lambda clip, trimite: testate.append(clip)
+sys.modules['postare'] = fz; falsa.CLIP = '/clip/v3.mp4'
+asculta_cu([{'update_id': 30, 'message': {'message_id': 501, 'chat': {'id': 999}, 'text': '/zernio CheiaStraina'}},
+            {'update_id': 31, 'message': {'message_id': 502, 'chat': {'id': 42}, 'text': '/zernio AbC-Cheie_123'}}])
+time.sleep(0.5)
+verifica(salvate == ['AbC-Cheie_123'] and testate == ['/clip/v3.mp4'], '/zernio: cheia lui Lucian se salvează exact (majuscule păstrate) și pornește testul')
+verifica([c.get('message_id') for m, c in trimise if m == 'deleteMessage'] == [502], 'mesajul cu cheia se șterge din Telegram; străinul e ignorat')
 print(f'\n{reusite} verificări trecute')
 shutil.rmtree(FAKE); shutil.rmtree(ACASA)

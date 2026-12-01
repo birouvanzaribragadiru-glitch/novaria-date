@@ -23,7 +23,7 @@
 
 **Cum se testează:** `python3 test_sistem.py` (pe Linux, cu launchctl/sysctl/pgrep falși și Telegram simulat; 18 verificări de comportament). Pe Mac mini: `/test` în Telegram trimite o alarmă de probă; `/verifica` verifică imediat.
 
-**Servicii și chei (doar numele):** `telegram_token`, `telegram_chat_id` (bot nou, doar pentru sistem — CryptoRadar și Novaria Studio au boții lor).
+**Servicii și chei (doar numele):** `zernio` în `~/SistemAI/chei.json` (chmod 600; o pune Lucian cu `/zernio <cheie>`, clientul e `postare.py`), `telegram_token`, `telegram_chat_id` (bot nou, doar pentru sistem — CryptoRadar și Novaria Studio au boții lor).
 
 **Glosar:**
 - *verificare* — un lucru urmărit (un job launchd, un proces, discul)
