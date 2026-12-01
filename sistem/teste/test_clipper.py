@@ -602,4 +602,16 @@ verifica('taskpolicy' not in ' '.join(arg) and arg[:2] == ['/usr/bin/nice', '-n'
 verifica((sys.platform == 'darwin' or comun.scoate_din_fundal(os.getpid()) is False) and 'nice' in comun.stare_prioritate(),
          'scoaterea frânei de fundal nu strică nimic în afara macOS, iar jurnalul arată prioritatea')
 
+# 27. creatori în pauză („activ”: false): nu se mai verifică live-urile lor, dar clipurile lor deja în lucru rămân ale lor
+cale_cfg = os.path.join(comun.ACASA, 'config.json')
+comun.scrie_json(cale_cfg, {'creatori': [
+    {'id': 'mioara', 'nume': 'Mioara', 'conturi': ['mio1', 'mio2'], 'tip': 'apeluri'},
+    {'id': 'activ', 'nume': 'Activ', 'conturi': ['contactiv'], 'tip': 'momente'},
+    {'id': 'pauza', 'nume': 'Pauză', 'conturi': ['contpauza'], 'tip': 'momente', 'activ': False}]})
+cp_ = comun.cfg()
+verifica(cp_['conturi'] == ['mio1', 'mio2', 'contactiv'], 'creatorul pus pe pauză nu mai e verificat (mai puține cereri către TikTok)')
+verifica(comun.creator_al(cont='contpauza')['id'] == 'pauza',
+         'un clip deja înregistrat de la creatorul pus pe pauză rămâne la seria lui (nu ajunge la Mioara)')
+os.remove(cale_cfg)
+
 print(f'\n{reusite} verificări trecute')

@@ -1,18 +1,18 @@
 {
- "versiune": "1.32",
- "noutati": "Când TikTok blochează IP-ul, clipperul face pauză la verificări (15 min, apoi tot mai mult) și te anunță, în loc să lungească blocarea.",
+ "versiune": "1.33",
+ "noutati": "Creatori pe pauză: clipperul urmărește doar Mioara și top 20 (27 de conturi în loc de 51).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "eea9f7b672a84b3ae0e7423f7ad291051d2a539b40b842a61dcb0d9d681803f5"
+   "sha256": "cd1f572edfd8aaf13d951945c3dfaa0a1bef890be151219e5bcf0d63a142bde9"
   },
   {
    "nume": "clipper.py",
-   "sha256": "957cdb5ce62b250120d546b17543fef405d0a4570fafe01a617e8a16b0c01237"
+   "sha256": "979b3eaace9b79e1d6f5eb175a614f092514e7e4083545338ea5d4076c416552"
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "b57a07b616f6650e9db7ea86df43323afb3f35374217f999b103fa688e3fc290"
+   "sha256": "1ed361fe4043c312d1146282488f27beafbab40811fcbce0ff2dbf884b71b392"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -44,7 +44,7 @@
   },
   {
    "nume": "clipper_evaluare.py",
-   "sha256": "32ed628bae65ab24c74b0a9bc8ee04e50431da60483bb189cbb82f6a2bb168dd"
+   "sha256": "8456cb41308a14f22c939ce802b4e433b54a5811451c0db00f7617ec4694280d"
   },
   {
    "nume": "clipper_sarcina.md",

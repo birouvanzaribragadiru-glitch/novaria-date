@@ -120,7 +120,7 @@ def regleaza(cfg_cale, pe_creator_7z, aplica=True):
         if sus:
             schimbari.append('primii la înregistrare când sunt prea multe live-uri: ' + ', '.join(sus))
     c['creatori'] = prim + ordonati
-    c['conturi'] = [a for p in c['creatori'] for a in p.get('conturi', [])]
+    c['conturi'] = [a for p in c['creatori'] if p.get('activ', True) is not False for a in p.get('conturi', [])]
     if aplica and schimbari:
         shutil.copy(cfg_cale, cfg_cale + time.strftime('.inainte_de_reglaj_%Y%m%d'))
         scrie_json(cfg_cale, c)

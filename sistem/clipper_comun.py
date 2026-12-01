@@ -40,8 +40,8 @@ def cfg():
         c.update(json.load(open(os.path.join(ACASA, 'config.json'), encoding='utf-8')))
     except (OSError, ValueError):
         pass
-    if c.get('creatori'):                                # mai mulți creatori: se urmăresc conturile tuturor
-        c['conturi'] = [x for p in c['creatori'] for x in p.get('conturi', [])]
+    if c.get('creatori'):                                # mai mulți creatori: se urmăresc conturile celor activi
+        c['conturi'] = [x for p in c['creatori'] if p.get('activ', True) is not False for x in p.get('conturi', [])]
     c['conturi'] = list(dict.fromkeys(x.strip().lstrip('@').lower() for x in c.get('conturi', []) if x.strip()))
     return c
 
