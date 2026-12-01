@@ -1,10 +1,10 @@
 {
- "versiune": "1.44",
- "noutati": "Recorderul poate intra logat în live-urile care cer cont (18+), cu contul de urmărire din ~/ClipperTikTok/cookies_tiktok.json.",
+ "versiune": "1.45",
+ "noutati": "Juriul de dimineață: înainte de topul de la 07:00, toate clipurile se notează împreună pe 5 criterii (cârlig, poveste, emoție, nume, subiect), calibrat pe vizualizările reale; topul ia ordinea juriului.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "44168a92302fa29c124b70fbdd77a09b921232f30e2d18b43b38d9e01bc2d1c5"
+   "sha256": "9564a76645bd799dc756b16342fb9be28b35b2533455eb664e6340b8633afa0f"
   },
   {
    "nume": "clipper.py",
@@ -40,15 +40,19 @@
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "0986f5a8503fcae70c18940c72ea84b9284b5f9d87305ccf97ec547125fb04aa"
+   "sha256": "0e6402b32eb74c55d36f9aea61e5ff2da3259d978d6fd06bb9de8f289948f54b"
   },
   {
    "nume": "clipper_evaluare.py",
    "sha256": "8456cb41308a14f22c939ce802b4e433b54a5811451c0db00f7617ec4694280d"
   },
   {
+   "nume": "clipper_juriu.py",
+   "sha256": "502747f89feb9b95537c4861d29729d8295304375ae4988d57fa837475b2d71e"
+  },
+  {
    "nume": "clipper_sarcina.md",
-   "sha256": "5780e49e1e1d1d2626c281fac1f2d228759c32ef54e0d981ce986e95345636c9"
+   "sha256": "d85c68c43ee2cbb4f01df22f6afb7f0ff45df6fd12ce15aa27e1f267ebefebc2"
   },
   {
    "nume": "sofia.py",

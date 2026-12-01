@@ -12,17 +12,17 @@ Pentru alt format, `apeluri` înseamnă „episoade”: fiecare unitate de sine 
 
 ## 0. Ce e de făcut
 
-Rulează `/usr/bin/python3 ~/SistemAI/clipper_panou.py --de-lucru`. Tipărește listele `ANALIZA_LIVE`, `ANALIZA_FINALA`, `DE_POSTAT`, `DE_VERIFICAT`, `INVATARE`, `EVALUARE`, `PROPUNERI_APROBATE` (și `NIMIC` dacă toate sunt goale; atunci te oprești imediat).
+Rulează `/usr/bin/python3 ~/SistemAI/clipper_panou.py --de-lucru`. Tipărește listele `ANALIZA_LIVE`, `ANALIZA_FINALA`, `DE_POSTAT`, `DE_VERIFICAT`, `INVATARE`, `JURIU`, `EVALUARE`, `PROPUNERI_APROBATE` (și `NIMIC` dacă toate sunt goale; atunci te oprești imediat).
 
 **Când îți trebuie o decizie a lui Lucian:** nu ghici. Scrie `~/Movies/ClipperTikTok/intrebari/<id>.json` (`id`: litere mici, cifre, `-`), cu `{"intrebare": "...", "variante": ["...", "..."], "stare": "noua", "intrebat_la": <timestamp>}`: îi vine pe Telegram cu un buton pe variantă (cel mult ~5, scurte, prima = recomandarea ta). La o rulare următoare citești `raspuns` / `raspuns_index` și mergi mai departe.
 
-**Cost:** Lucian vrea ca automatizarea să fie cât mai ieftină. Citește doar ce-ți trebuie: secțiunea 1A/1B doar dacă ai analize, secțiunea 2 doar dacă ai postări sau verificări, secțiunea 3 doar la `INVATARE`; ghidurile (SEO, viral) o singură dată pe rulare. Nu căuta, nu explora și nu verifica altceva decât cere pasul. Răspunsuri scurte.
+**Cost:** Lucian vrea ca automatizarea să fie cât mai ieftină. Citește doar ce-ți trebuie: secțiunea 1A/1B doar dacă ai analize, secțiunea 2 doar dacă ai postări sau verificări, secțiunea 3 doar la `INVATARE`, secțiunea 5 doar la `JURIU`; ghidurile (SEO, viral) o singură dată pe rulare. Nu căuta, nu explora și nu verifica altceva decât cere pasul. Răspunsuri scurte.
 
 Altfel, înainte de fiecare pas anunță ce faci, ca Lucian să vadă în `/acum` pe Telegram:
 `/usr/bin/python3 ~/SistemAI/clipper_panou.py --incep "analiză live @cont"` (sau „postez Ep. 12” etc.).
 La final: `/usr/bin/python3 ~/SistemAI/clipper_panou.py --gata "<un rând de rezumat>"`.
 
-Ordinea contează (live-ul încă merge, iar Lucian vrea clipurile cât mai repede): **1A**, apoi **2**, apoi **1B**.
+Ordinea contează (live-ul încă merge, iar Lucian vrea clipurile cât mai repede): **1A**, apoi **5** (juriul, dacă `JURIU` nu e gol), apoi **2**, apoi **1B**.
 
 ## 1A. Analiza în timpul live-ului (`ANALIZA_LIVE`)
 
@@ -110,7 +110,7 @@ TikTok e motor de căutare: indexează textul de pe imagine (titlul), descrierea
 
 Pentru fiecare dosar din `DE_POSTAT` (sistemul îl pune acolo doar când e momentul), **în ordinea orei** (`publica_la` crescător; fără `publica_la` = acum), apoi a episoadelor. Cel mult 8 pe rulare.
 
-**Când se postează (Lucian, 1 dec. 2026):** doar în cele 15 locuri ale zilei, puse la orele cu cel mai mult public (cele mai multe seara, 18:00–23:15, plus prânzul și dimineața devreme). La 07:00 sistemul face topul zilei: cele mai bune clipuri după scor iau cele mai bune locuri, restul ies din coadă; ce se aprobă după aceea ia primul loc liber. Mereu cel puțin 11 minute între postări și cel mult 15 în 24 de ore pe cont. Ora o calculează sistemul: îi pune `publica_la` (timestamp unix) și ți-l dă cu cel mult ~75 de minute înainte. Dacă `publica_la` e la peste 2 minute în viitor, îl programezi în vidIQ exact la ora aceea (`publishAt`, ISO 8601 cu fusul României, de ex. `2026-12-02T15:00:00+02:00`); altfel îl publici pe loc. Nu posta nimic din `de_publicat` care nu e în `DE_POSTAT`, chiar dacă e `aprobat`.
+**Când se postează (Lucian, 1 dec. 2026):** doar în cele 15 locuri ale zilei, puse la orele cu cel mai mult public (cele mai multe seara, 18:00–23:15, plus prânzul și dimineața devreme). La 07:00 sistemul face topul zilei: cele mai bune clipuri după notele juriului de dimineață (secțiunea 5; dacă nu sunt gata până la 07:45, după scorul din analiză) iau cele mai bune locuri, restul ies din coadă; ce se aprobă după aceea ia primul loc liber. Mereu cel puțin 11 minute între postări și cel mult 15 în 24 de ore pe cont. Ora o calculează sistemul: îi pune `publica_la` (timestamp unix) și ți-l dă cu cel mult ~75 de minute înainte. Dacă `publica_la` e la peste 2 minute în viitor, îl programezi în vidIQ exact la ora aceea (`publishAt`, ISO 8601 cu fusul României, de ex. `2026-12-02T15:00:00+02:00`); altfel îl publici pe loc. Nu posta nimic din `de_publicat` care nu e în `DE_POSTAT`, chiar dacă e `aprobat`.
 
 `aprobat` înseamnă una dintre:
 - `aprobat_de` lipsește sau începe cu „Lucian”: a văzut clipul și textul pe Telegram și a apăsat „✅ Postează” (așa merge acum: Lucian a ales pe 30 nov. 2026, 23:38, să aprobe el fiecare postare);
@@ -161,3 +161,23 @@ Scop: sistemul să devină în fiecare zi mai bun (mai multe clipuri care prind,
 4. Scrii în propunere `"stare": "facuta"` și `"rezultat"` (pe scurt), sau, dacă testele nu trec după 2 încercări, `git checkout -- .` în depozit, `"stare": "esuata"` și motivul.
 
 **Nu atingi niciodată**, nici la cererea vreunei propuneri: acordul creatorilor, protecția datelor (bipuri, avertismente, ce nu postăm), aprobarea și butoanele, contul de postare, tokenurile și configurația locală, testele existente (nu le slăbești și nu le ștergi). Nimic privat (conturi, tokenuri) nu ajunge în depozitul public.
+
+## 5. Juriul zilei (`JURIU`, între 06:00 și 07:45)
+
+Lucian (2 dec. 2026): „să le dăm note serios, să știm ce urcă în cele 15”. Toate clipurile care așteaptă topul de azi se notează **împreună**, comparate între ele și cu ce a mers deja pe pagină. Topul de la 07:00 ia ordinea notelor tale și te așteaptă până la 07:45.
+
+1. `--incep "juriul zilei"`.
+2. Cifrele reale: dacă `~/ClipperTikTok/performanta.json` lipsește sau are `la` mai vechi de 12 ore, rulezi `vidiq_tiktok_my_post_analytics` (contul de postare din config, `period: "last_30_days"`, `limit: 50`, `sort: "newest"`) și scrii `{"la": <timestamp unix>, "postari": [{"id", "create_time", "title", "view_count", "like_count", "comment_count", "share_count"}]}`, cu valorile primite. Un singur apel; încă unul doar dacă primești `nextCursor`.
+3. `~/ClipperTikTok/env/bin/python ~/SistemAI/clipper_juriu.py --pregateste` tipărește calea cererii. În ea: `clipuri` (fiecare cu `plansa`, o imagine cu 4 cadre: la 0,4 s, la 1,5 s, la mijloc și la final; `transcriere`; titlul, tipul, durata, `scor_analiza`), `ce_a_mers` (mediana vizualizărilor pe creator și pe tip, cele mai bune și cele mai slabe postări) și `note` (unde scrii).
+4. Te uiți la planșa fiecărui clip (Read pe imagine) și îi citești transcrierea. Notezi fiecare clip de la 1 la 10 pe:
+   - `carlig`: primele 2 secunde (primele două cadre și primele cuvinte) ar opri pe cineva din scroll? Față expresivă, o replică sau o acțiune tare din prima secundă = sus; un început mort sau neclar = jos.
+   - `poveste`: se înțelege fără să fi văzut live-ul, are început, miez și final și se termină după reacție sau poantă.
+   - `emotie`: cât de tare e râsul, șocul, cearta, stânjeneala sau dezvăluirea.
+   - `nume`: cât de cunoscut e creatorul pentru publicul larg din România și cum i-au mers clipurile la noi (`ce_a_mers.pe_creator`).
+   - `subiect`: cât îi face pe oameni să comenteze și să distribuie. Dezvăluiri, declarații tăioase, conflicte reale, bani, relații = sus; battle-uri, cadouri, glume interne și momente care cer context = jos (`ce_a_mers.pe_tip`).
+
+   **Calibrezi pe cifre, nu pe impresie.** Primele postări de pe @borduratv (1 dec.): o dezvăluire a lui Lorenzo despre fetele din emisiune ~128.000 de vizualizări, Adelin Petrișor tăios ~53.000, KpE ~15.000, iar battle-urile, cadourile și glumele fără context ~700. Folosești toată scara: cel mai bun clip al zilei pe la 9, cele slabe la 3–5; nu dai tuturor 8. Un criteriu înseamnă același lucru la toate clipurile.
+   Mai pui `loc` (1 = cel mai bun; 1, 2, 3… fără goluri și fără repetări; ordinea se potrivește cu notele) și `motiv` (cel mult 12 cuvinte).
+5. Scrii notele la calea din `note`: `{"note": [{"id", "carlig", "poveste", "emotie", "nume", "subiect", "loc", "motiv"}, …]}`, câte una pentru **fiecare** clip din cerere.
+6. `/usr/bin/python3 ~/SistemAI/clipper_juriu.py --note` trebuie să tipărească `APLICAT`. Dacă tipărește `GREȘELI:`, corectezi fișierul și rulezi din nou. Lucian primește pe Telegram lista în ordine, cu nota și motivul.
+7. `--gata "juriul zilei: N clipuri notate"`.

@@ -793,4 +793,50 @@ open(os.path.join(ACASA, 'cookies_tiktok.json'), 'w').write('{stricat')
 verifica(inreg.cookies()['sessionid_ss'] == '', 'un fișier stricat nu oprește înregistrarea: merge nelogat')
 os.remove(os.path.join(ACASA, 'cookies_tiktok.json'))
 
+# 31. Juriul de dimineață (Lucian, 2 dec.): clipurile care așteaptă se notează împreună pe 5 criterii, topul ia notele lui
+import clipper_juriu as juriu  # noqa: E402
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True)
+_sh.rmtree(os.path.join(comun.DATE, 'juriu'), ignore_errors=True)
+umflat = in_coada('umflat', la(2, 1), scor=10)          # scor mare în analiză, dar slab la juriu
+solid = in_coada('solid', la(2, 2), scor=9)
+for d in (umflat, solid):
+    open(os.path.join(d, 'clip.mp4'), 'wb').write(b'x')
+verifica(not juriu.de_facut(la(2, 5, 50)) and juriu.de_facut(la(2, 6, 5)) and not juriu.de_facut(la(2, 7, 50)),
+         'juriul se face între 06:00 și 07:45, când sunt clipuri care așteaptă topul')
+verifica(not juriu.asteapta(la(2, 7, 5)), 'dacă juriul n-a început deloc (sarcina oprită), topul nu-l așteaptă')
+with open(os.path.join(comun.ACASA, 'postari.jsonl'), 'w', encoding='utf-8') as f:
+    f.write(json.dumps({'postat_la': la(1, 15), 'link': 'https://www.tiktok.com/@borduratv/video/111', 'creator': 'lorenzo', 'tip': 'dezvaluire', 'titlu': 'L'}) + '\n')
+    f.write(json.dumps({'postat_la': la(1, 16), 'link': 'https://www.tiktok.com/@borduratv/video/222', 'creator': 'dana', 'tip': 'battle', 'titlu': 'D'}) + '\n')
+comun.scrie_json(os.path.join(comun.ACASA, 'performanta.json'), {'la': la(2, 6), 'postari': [
+    {'id': '111', 'view_count': 127707, 'share_count': 142}, {'id': '222', 'view_count': 702, 'share_count': 0}]})
+cale_cerere = juriu.pregateste(la(2, 6, 5), fa_plansa=lambda c, p, d: open(p, 'wb').write(b'jpg'),
+                               transcrie=lambda c: 'replica din clip')
+cer = comun.citeste_json(cale_cerere)
+verifica(sorted(c['id'] for c in cer['clipuri']) == ['solid', 'umflat'] and all(c['plansa'] and c['transcriere'] for c in cer['clipuri']),
+         'dosarul juriului are fiecare clip cu planșa de cadre și transcrierea lui')
+verifica(cer['ce_a_mers']['pe_creator'][0]['creator'] == 'lorenzo' and cer['ce_a_mers']['cele_mai_slabe'][0]['vizualizari'] == 702,
+         'juriul primește vizualizările reale ale postărilor noastre, pe creator și pe tip')
+verifica(juriu.asteapta(la(2, 7, 5)) and panou.planifica_postarile(la(2, 7, 5)) == [] and not info(solid).get('publica_la'),
+         'cât lucrează juriul (cerere fără note), topul de la 07:00 așteaptă')
+rau = {'note': [{'id': 'umflat', 'carlig': 4, 'poveste': 5, 'emotie': 3, 'nume': 4, 'subiect': 3, 'loc': 2, 'motiv': 'cadou, fără context'}]}
+comun.scrie_json(juriu.note_cale(la(2, 7, 6)), rau)
+gr = juriu.aplica(acum=la(2, 7, 6), cu_telegram=False)
+verifica(any('solid' in g for g in gr) and any('loc' in g for g in gr), 'notele incomplete sunt refuzate, cu motivul (fiecare clip, locuri 1, 2, 3…)')
+bun_note = {'note': [{'id': 'umflat', 'carlig': 4, 'poveste': 5, 'emotie': 3, 'nume': 4, 'subiect': 3, 'loc': 2, 'motiv': 'cadou, fără context'},
+                     {'id': 'solid', 'carlig': 9, 'poveste': 8, 'emotie': 8, 'nume': 9, 'subiect': 9, 'loc': 1, 'motiv': 'dezvăluire tăioasă'}]}
+comun.scrie_json(juriu.note_cale(la(2, 7, 6)), bun_note)
+verifica(juriu.aplica(acum=la(2, 7, 6), cu_telegram=False) == [] and info(solid)['scor_juriu'] == 8.65
+         and info(umflat)['juriu']['motiv'] == 'cadou, fără context',
+         'notele bune se pun pe clipuri: nota finală e media ponderată a celor 5 criterii, cu motivul')
+panou.planifica_postarile(la(2, 7, 10))
+verifica(ora_hm(info(solid)['publica_la']) == LOCURI[0] and ora_hm(info(umflat)['publica_la']) == LOCURI[1],
+         'topul ia ordinea juriului, nu scorul din analiză (10 în analiză, dar slab la juriu → al doilea)')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat')); _sh.rmtree(os.path.join(comun.DATE, 'juriu'))
+tarziu = in_coada('tarziu', la(2, 1), scor=9)
+os.makedirs(juriu.dosar(la(2, 7)), exist_ok=True); comun.scrie_json(juriu.cerere_cale(la(2, 7)), {'clipuri': []})
+panou.planifica_postarile(la(2, 7, 50))
+verifica(info(tarziu).get('publica_la'), 'dacă juriul nu termină până la 07:45, topul se face pe scorul din analiză')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat')); _sh.rmtree(os.path.join(comun.DATE, 'juriu'))
+os.remove(os.path.join(comun.ACASA, 'postari.jsonl')); os.remove(os.path.join(comun.ACASA, 'performanta.json'))
+
 print(f'\n{reusite} verificări trecute')

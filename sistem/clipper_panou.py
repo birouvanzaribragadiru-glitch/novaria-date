@@ -147,15 +147,30 @@ def planifica_postarile(acum=None):
     def parti(g):
         return sorted(g, key=lambda x: (x[1].get('parte') or [0])[0])
 
-    def scor(g):
-        return max((x[1].get('scor') or 0) for x in g)
+    def cu_juriu(i):
+        return i.get('scor_juriu') is not None
+
+    juriu_azi = any(cu_juriu(i) for _, i in amanate)  # juriul de dimineață (clipper_juriu) a notat clipurile de azi
+
+    def cheie(g):
+        if juriu_azi:                                 # notele juriului; ce n-a ajuns la juriu vine după
+            return (0 if any(cu_juriu(i) for _, i in g) else 1, -max(i.get('scor_juriu') or 0 for _, i in g),
+                    min((i.get('juriu') or {}).get('loc') or 999 for _, i in g), min(i.get('aprobat_la') or 0 for _, i in g))
+        return (0, -max((i.get('scor') or 0) for _, i in g), 0, min(i.get('aprobat_la') or 0 for _, i in g))
+
+    def juriul_lucreaza():
+        try:
+            import clipper_juriu
+            return clipper_juriu.asteapta(acum)
+        except Exception:                             # juriul nu poate opri topul
+            return False
 
     libere = [t for t in locuri if t > acum]          # în ordinea calității
-    if amanate and impartire <= acum < final:
+    if amanate and impartire <= acum < final and not juriul_lucreaza():
         grupe = {}
         for cale, i in amanate:                       # un apel împărțit în părți = un singur loc în program
             grupe.setdefault((i.get('creator'), i['episod']) if i.get('episod') else cale, []).append((cale, i))
-        clasate = sorted(grupe.values(), key=lambda g: (-scor(g), min(x[1].get('aprobat_la') or 0 for x in g)))
+        clasate = sorted(grupe.values(), key=cheie)
         puse, restul = [], []
         for g in clasate:
             g = parti(g)
@@ -425,6 +440,11 @@ def de_lucru():
                 and not os.path.exists(os.path.join(folder, 'analiza.json')):
             finale.append(folder)
     verificat = []
+    try:
+        import clipper_juriu
+        juriu = ['da'] if clipper_juriu.de_facut() else []
+    except Exception:
+        juriu = []
     postat = planifica_postarile()
     for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
         i = j(cale)
@@ -449,11 +469,12 @@ def de_lucru():
     print('DE_POSTAT', postat)
     print('DE_VERIFICAT', verificat)
     print('INVATARE', ['da'] if invatare else [])
+    print('JURIU', juriu)
     evaluare = sorted(c for c in glob.glob(os.path.join(ACASA, 'evaluari', '*.json')) if not j(c).get('revizuit_de_claude'))[-1:]
     propuneri = [c for c in sorted(glob.glob(os.path.join(DATE, 'propuneri', '*.json'))) if j(c).get('stare') == 'aprobata']
     print('EVALUARE', evaluare)
     print('PROPUNERI_APROBATE', propuneri)
-    if not (live or finale or postat or verificat or invatare or evaluare or propuneri):
+    if not (live or finale or postat or verificat or invatare or evaluare or propuneri or juriu):
         print('NIMIC')
 
 
