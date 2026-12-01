@@ -364,7 +364,8 @@ t = panou.text_panou()
 verifica('🔴 Înregistrez @contul_creatorului' in t and 'editez Ep. 11 „Gigel” · 45%' in t and '💎 99 diamante' in t and '✂️ gata Ep. 11' in t,
          'panoul /acum: live-ul înregistrat, editarea cu procent, chatul în cifre, ultimele întâmplări')
 os.makedirs(os.path.join(banda.PUBLICARE, 'x1'), exist_ok=True)
-comun.scrie_json(os.path.join(banda.PUBLICARE, 'x1', 'info.json'), {'stare': 'aprobat', 'episod': 12, 'titlu': 'Ionel'})
+comun.scrie_json(os.path.join(banda.PUBLICARE, 'x1', 'info.json'), {'stare': 'aprobat', 'episod': 12, 'titlu': 'Ionel',
+                                                                             'publica_la': time.time() - 60})  # programat, i-a venit ora
 import io, contextlib  # noqa: E402
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
@@ -613,5 +614,40 @@ verifica(cp_['conturi'] == ['mio1', 'mio2', 'contactiv'], 'creatorul pus pe pauz
 verifica(comun.creator_al(cont='contpauza')['id'] == 'pauza',
          'un clip deja înregistrat de la creatorul pus pe pauză rămâne la seria lui (nu ajunge la Mioara)')
 os.remove(cale_cfg)
+
+# 28. postarea: ziua (11–23) pleacă pe loc; ce aprobi noaptea pleacă a doua zi, întins între 11:00 și 23:00
+import shutil as _sh  # noqa: E402
+def la(z, h, m=0):
+    return time.mktime((2026, 12, z, h, m, 0, 0, 0, -1))
+def in_coada(ident, aprobat_la, episod=None, parte=None):
+    d = os.path.join(comun.DATE, 'de_publicat', ident); os.makedirs(d, exist_ok=True)
+    comun.scrie_json(os.path.join(d, 'info.json'), {'id': ident, 'stare': 'aprobat', 'aprobat_la': aprobat_la, 'creator': 'x',
+                                                    'episod': episod, 'parte': parte})
+    return d
+def info(d):
+    return comun.citeste_json(os.path.join(d, 'info.json'))
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True)
+ziua = in_coada('zi1', la(2, 13, 59))
+verifica(panou.planifica_postarile(la(2, 14)) == [ziua] and not info(ziua).get('publica_la'),
+         'aprobat ziua (13:59): pleacă pe loc, fără oră programată')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+p1 = in_coada('ap7-1', la(2, 1), episod=7, parte=[1, 2]); p2 = in_coada('ap7-2', la(2, 1), episod=7, parte=[2, 2])
+mo = in_coada('mom', la(2, 2)); ep8 = in_coada('ap8', la(2, 3), episod=8)
+verifica(panou.planifica_postarile(la(2, 2, 30)) == [], 'noaptea (02:30) nu se dă nimic la postat')
+dat = panou.planifica_postarile(la(2, 10, 5))
+ore = {os.path.basename(d): info(d).get('publica_la') for d in (p1, p2, ep8, mo)}
+verifica(ore['ap7-1'] == la(2, 11) and ore['ap7-2'] == la(2, 11) + 120 and ore['ap8'] == la(2, 15) and ore['mom'] == la(2, 19),
+         'la 10:00 cele aprobate noaptea se împart egal între 11:00 și 23:00, episoadele în ordine; părțile aceluiași apel una după alta')
+verifica(sorted(dat) == sorted([p1, p2]), 'sarcina primește doar ce urmează în ora următoare (le programează la ora lor)')
+verifica(sorted(panou.planifica_postarile(la(2, 14, 30))) == sorted([p1, p2, ep8]) and info(ep8)['publica_la'] == la(2, 15),
+         'ora unui clip deja împărțit nu se mai schimbă')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+tarziu = in_coada('tarziu', la(2, 22, 58))
+verifica(panou.planifica_postarile(la(2, 23, 5)) == [], 'aprobat la 22:58, dar sarcina vine după 23:00: așteaptă ziua următoare')
+verifica(panou.planifica_postarile(la(3, 10, 30)) == [tarziu] and info(tarziu)['publica_la'] == la(3, 11),
+         'și a doua zi pleacă la 11:00')
+verifica('mâine' in panou.cand_pleaca(la(2, 23, 30)) and 'azi' in panou.cand_pleaca(la(3, 2)) and panou.cand_pleaca(la(3, 12)) == '',
+         'mesajul de la aprobare spune când pleacă: azi sau mâine, între 11 și 23 (ziua: nimic în plus)')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 
 print(f'\n{reusite} verificări trecute')

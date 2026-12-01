@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.33'
+VERSIUNE = '1.34'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -423,6 +423,14 @@ def decizie_clip(cb):
     json.dump({'decizie': decizie, 'la': time.time(), 'mesaj_id': m.get('message_id')}, open(tmp, 'w', encoding='utf-8'))
     os.replace(tmp, os.path.join(dosar, parti[2] + '.json'))
     eticheta = '✅ Aprobat: se postează' if decizie == 'posteaza' else '🗑 Aruncat'
+    if decizie == 'posteaza':
+        try:                                              # noaptea nu se postează: spune când pleacă
+            import clipper_panou
+            cand = clipper_panou.cand_pleaca()
+            if cand:
+                eticheta = f'✅ Aprobat: pleacă {cand}'
+        except Exception:
+            pass
     telegram('answerCallbackQuery', {'callback_query_id': cb.get('id', ''), 'text': eticheta})
     telegram('editMessageReplyMarkup', {'chat_id': CFG.get('telegram_chat_id', ''), 'message_id': m.get('message_id', ''),
                                         'reply_markup': json.dumps({'inline_keyboard': [[{'text': eticheta, 'callback_data': 'clip:x:' + parti[2]}]]}, ensure_ascii=False)})

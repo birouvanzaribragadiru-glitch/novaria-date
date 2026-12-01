@@ -33,6 +33,68 @@ def scrie(cale, date):
     os.replace(tmp, cale)
 
 
+# -------------------------------------------------------------- când se postează (Lucian, 1 dec. 2026)
+# Ziua (11:00–23:00) ce aprobi pleacă pe loc. Ce aprobi noaptea așteaptă: de la 10:00 se împarte egal între 11:00 și 23:00
+# și primește „publica_la”; sarcina Claude îl programează în vidIQ la ora lui. Părțile aceluiași apel pleacă una după alta.
+POSTARE_ORE = (11, 23)
+ORA_IMPARTIRE = 10
+INAINTE = 75 * 60          # un clip programat ajunge la sarcină cu atât înainte (sarcina de zi rulează din oră în oră)
+INTRE_PARTI = 120
+
+
+def ore_postare():
+    o = j(os.path.join(ACASA, 'config.json')).get('postare_ore') or POSTARE_ORE
+    return int(o[0]), int(o[1])
+
+
+def la_ora(acum, ora):
+    t = time.localtime(acum)
+    return time.mktime((t.tm_year, t.tm_mon, t.tm_mday, ora, 0, 0, 0, 0, -1))
+
+
+def cand_pleaca(acum=None):
+    """Pentru mesajul de la aprobare: gol ziua (pleacă pe loc), altfel când pleacă."""
+    acum = acum or time.time()
+    a, b = ore_postare()
+    if la_ora(acum, a) <= acum < la_ora(acum, b):
+        return ''
+    return f"{'azi' if acum < la_ora(acum, a) else 'mâine'}, între {a}:00 și {b}:00"
+
+
+def planifica_postarile(acum=None):
+    """Dosarele din coada de postare pe care sarcina le ia acum (pe loc sau programate la „publica_la”)."""
+    acum = acum or time.time()
+    a, b = ore_postare()
+    start, final = la_ora(acum, a), la_ora(acum, b)
+    de_dat, amanate = [], []
+    for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
+        i = j(cale)
+        if i.get('stare') != 'aprobat':
+            continue
+        if i.get('publica_la'):
+            if i['publica_la'] <= acum + INAINTE:
+                de_dat.append(os.path.dirname(cale))
+        elif start <= acum < final and (i.get('aprobat_la') or 0) >= start:
+            de_dat.append(os.path.dirname(cale))      # aprobat ziua: pe loc
+        else:
+            amanate.append((cale, i))
+    if amanate and la_ora(acum, ORA_IMPARTIRE) <= acum < final:
+        grupe = {}
+        for cale, i in amanate:                       # un apel împărțit în părți = un singur loc în program
+            grupe.setdefault((i.get('creator'), i['episod']) if i.get('episod') else cale, []).append((cale, i))
+        ordine = sorted(grupe.values(), key=lambda g: (g[0][1].get('episod') is None, g[0][1].get('episod') or 0,
+                                                       min(x[1].get('aprobat_la') or 0 for x in g)))
+        inceput = max(start, acum)
+        pas = (final - inceput) / len(ordine)
+        for k, g in enumerate(ordine):
+            for n, (cale, i) in enumerate(sorted(g, key=lambda x: (x[1].get('parte') or [0])[0])):
+                i['publica_la'] = round(inceput + k * pas) + n * INTRE_PARTI
+                scrie(cale, i)
+                if i['publica_la'] <= acum + INAINTE:
+                    de_dat.append(os.path.dirname(cale))
+    return de_dat
+
+
 def ora(ts, sec=False):
     return time.strftime('%H:%M:%S' if sec else '%H:%M', time.localtime(ts)) if ts else '—'
 
@@ -264,11 +326,10 @@ def de_lucru():
                 and not os.path.exists(os.path.join(folder, 'analiza.json')):
             finale.append(folder)
     verificat = []
+    postat = planifica_postarile()
     for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
         i = j(cale)
-        if i.get('stare') == 'aprobat':
-            postat.append(os.path.dirname(cale))
-        elif i.get('stare') == 'programat' and time.time() > (i.get('programat_pentru') or 0) + 300:
+        if i.get('stare') == 'programat' and time.time() > (i.get('programat_pentru') or 0) + 300:
             verificat.append(os.path.dirname(cale))
     # învățarea: o dată pe săptămână, ziua (o face sarcina de zi), când avem destule postări de comparat
     try:
