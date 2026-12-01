@@ -628,16 +628,23 @@ def info(d):
     return comun.citeste_json(os.path.join(d, 'info.json'))
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True)
 ziua = in_coada('zi1', la(2, 13, 59))
-verifica(panou.planifica_postarile(la(2, 14)) == [ziua] and not info(ziua).get('publica_la'),
-         'aprobat ziua (13:59): pleacă pe loc, fără oră programată')
+verifica(panou.planifica_postarile(la(2, 14)) == [ziua] and info(ziua).get('publica_la') == la(2, 14),
+         'aprobat ziua (13:59): pleacă pe loc')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+vechi = in_coada('vechi', la(2, 13)); i = info(vechi); i.update(stare='postat', postat_la=la(2, 13, 55))
+comun.scrie_json(os.path.join(vechi, 'info.json'), i)
+z1, z2 = in_coada('z1', la(2, 13, 58)), in_coada('z2', la(2, 13, 59))
+dat = panou.planifica_postarile(la(2, 14))
+verifica(info(z1)['publica_la'] == la(2, 14, 6) and info(z2)['publica_la'] == la(2, 14, 17) and sorted(dat) == sorted([z1, z2]),
+         'ziua: între două postări trec mereu cel puțin 11 minute (13:55 postat → 14:06 → 14:17)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 p1 = in_coada('ap7-1', la(2, 1), episod=7, parte=[1, 2]); p2 = in_coada('ap7-2', la(2, 1), episod=7, parte=[2, 2])
 mo = in_coada('mom', la(2, 2)); ep8 = in_coada('ap8', la(2, 3), episod=8)
 verifica(panou.planifica_postarile(la(2, 2, 30)) == [], 'noaptea (02:30) nu se dă nimic la postat')
 dat = panou.planifica_postarile(la(2, 10, 5))
 ore = {os.path.basename(d): info(d).get('publica_la') for d in (p1, p2, ep8, mo)}
-verifica(ore['ap7-1'] == la(2, 11) and ore['ap7-2'] == la(2, 11) + 120 and ore['ap8'] == la(2, 15) and ore['mom'] == la(2, 19),
-         'la 10:00 cele aprobate noaptea se împart egal între 11:00 și 23:00, episoadele în ordine; părțile aceluiași apel una după alta')
+verifica(ore['ap7-1'] == la(2, 11) and ore['ap7-2'] == la(2, 11, 11) and ore['ap8'] == la(2, 15) and ore['mom'] == la(2, 19),
+         'la 10:00 cele aprobate noaptea se împart egal între 11:00 și 23:00, episoadele în ordine; părțile aceluiași apel la 11 minute')
 verifica(sorted(dat) == sorted([p1, p2]), 'sarcina primește doar ce urmează în ora următoare (le programează la ora lor)')
 verifica(sorted(panou.planifica_postarile(la(2, 14, 30))) == sorted([p1, p2, ep8]) and info(ep8)['publica_la'] == la(2, 15),
          'ora unui clip deja împărțit nu se mai schimbă')
@@ -646,6 +653,12 @@ tarziu = in_coada('tarziu', la(2, 22, 58))
 verifica(panou.planifica_postarile(la(2, 23, 5)) == [], 'aprobat la 22:58, dar sarcina vine după 23:00: așteaptă ziua următoare')
 verifica(panou.planifica_postarile(la(3, 10, 30)) == [tarziu] and info(tarziu)['publica_la'] == la(3, 11),
          'și a doua zi pleacă la 11:00')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+multe = [in_coada(f'n{k:02d}', la(2, 1) + k) for k in range(70)]
+panou.planifica_postarile(la(2, 10, 5))
+ore = sorted(info(d)['publica_la'] for d in multe if info(d).get('publica_la'))
+verifica(len(ore) == 66 and min(b - a for a, b in zip(ore, ore[1:])) >= 660 and ore[-1] < la(2, 23),
+         'și când sunt multe: cel puțin 11 minute între postări, iar ce nu încape până la 23:00 rămâne pentru a doua zi')
 verifica('mâine' in panou.cand_pleaca(la(2, 23, 30)) and 'azi' in panou.cand_pleaca(la(3, 2)) and panou.cand_pleaca(la(3, 12)) == '',
          'mesajul de la aprobare spune când pleacă: azi sau mâine, între 11 și 23 (ziua: nimic în plus)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))

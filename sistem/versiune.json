@@ -1,10 +1,10 @@
 {
- "versiune": "1.37",
- "noutati": "Efecte sonore subtile (râsete, huiduieli, greieri...) în loc de voce; analiza alege cel mult 2 pe clip.",
+ "versiune": "1.38",
+ "noutati": "Între două postări trec mereu cel puțin 11 minute.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "1420dac86032993b63c3b2992b0ce9cf9cca765003af84ac8e5e1c48b038129f"
+   "sha256": "1e2e806634a737f0143d5a3abe75538b23de63ddccb852bcd8b750e0006011d7"
   },
   {
    "nume": "clipper.py",
@@ -40,7 +40,7 @@
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "eadf466919cbb2dc067f8e3950d8aef705aad3b564a7a9585d6adb2187f6b0a0"
+   "sha256": "2945264f2ab1e42f45b236ba9c72a283571e5ea7b7bfe3aacb8485f5c6535917"
   },
   {
    "nume": "clipper_evaluare.py",
@@ -48,7 +48,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "a58a97ff3179cc4919d00d23e80429ef27b07f283382988554df98aa3feacd75"
+   "sha256": "03fded81943b793036e7ef4d51dca0e5e46f059737b5b251b623d843a7679377"
   }
  ]
 }

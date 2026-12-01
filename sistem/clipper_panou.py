@@ -39,7 +39,11 @@ def scrie(cale, date):
 POSTARE_ORE = (11, 23)
 ORA_IMPARTIRE = 10
 INAINTE = 75 * 60          # un clip programat ajunge la sarcină cu atât înainte (sarcina de zi rulează din oră în oră)
-INTRE_PARTI = 120
+PAUZA = 11 * 60            # între două postări pe același cont trec mereu cel puțin atâtea secunde (Lucian, 1 dec.)
+
+
+def pauza_postari():
+    return int(float(j(os.path.join(ACASA, 'config.json')).get('postare_pauza_minute') or PAUZA / 60) * 60)
 
 
 def ore_postare():
@@ -62,22 +66,49 @@ def cand_pleaca(acum=None):
 
 
 def planifica_postarile(acum=None):
-    """Dosarele din coada de postare pe care sarcina le ia acum (pe loc sau programate la „publica_la”)."""
+    """Dosarele din coada de postare pe care sarcina le ia acum (pe loc sau programate la „publica_la”).
+    Între două postări pe același cont trec mereu cel puțin `pauza_postari()` secunde; ce nu încape până la final
+    rămâne pentru ziua următoare."""
     acum = acum or time.time()
     a, b = ore_postare()
     start, final = la_ora(acum, a), la_ora(acum, b)
-    de_dat, amanate = [], []
+    pauza = pauza_postari()
+    ocupat, de_dat, de_pus, amanate = {}, [], [], []
     for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
         i = j(cale)
+        t = i.get('publica_la') or (i.get('postat_la') if i.get('stare') == 'postat' else None)
+        if t:
+            ocupat.setdefault(i.get('cont'), []).append(t)
         if i.get('stare') != 'aprobat':
             continue
         if i.get('publica_la'):
             if i['publica_la'] <= acum + INAINTE:
                 de_dat.append(os.path.dirname(cale))
         elif start <= acum < final and (i.get('aprobat_la') or 0) >= start:
-            de_dat.append(os.path.dirname(cale))      # aprobat ziua: pe loc
+            de_pus.append((cale, i))                  # aprobat ziua: cât mai repede
         else:
             amanate.append((cale, i))
+
+    def loc(cont, t):
+        """Primul moment de la t încolo la cel puțin `pauza` de orice altă postare a contului."""
+        while True:
+            prea_aproape = [o for o in ocupat.get(cont, []) if abs(t - o) < pauza]
+            if not prea_aproape:
+                return t
+            t = max(prea_aproape) + pauza
+
+    def pune(cale, i, t):
+        if t >= final:
+            return False                              # nu mai încape azi: rămâne pentru mâine
+        i['publica_la'] = round(t)
+        ocupat.setdefault(i.get('cont'), []).append(i['publica_la'])
+        scrie(cale, i)
+        if i['publica_la'] <= acum + INAINTE:
+            de_dat.append(os.path.dirname(cale))
+        return True
+
+    for cale, i in sorted(de_pus, key=lambda x: x[1].get('aprobat_la') or 0):
+        pune(cale, i, loc(i.get('cont'), acum))
     if amanate and la_ora(acum, ORA_IMPARTIRE) <= acum < final:
         grupe = {}
         for cale, i in amanate:                       # un apel împărțit în părți = un singur loc în program
@@ -87,11 +118,12 @@ def planifica_postarile(acum=None):
         inceput = max(start, acum)
         pas = (final - inceput) / len(ordine)
         for k, g in enumerate(ordine):
-            for n, (cale, i) in enumerate(sorted(g, key=lambda x: (x[1].get('parte') or [0])[0])):
-                i['publica_la'] = round(inceput + k * pas) + n * INTRE_PARTI
-                scrie(cale, i)
-                if i['publica_la'] <= acum + INAINTE:
-                    de_dat.append(os.path.dirname(cale))
+            t = inceput + k * pas
+            for cale, i in sorted(g, key=lambda x: (x[1].get('parte') or [0])[0]):
+                t = loc(i.get('cont'), t)
+                if not pune(cale, i, t):
+                    break
+                t += pauza                            # părțile aceluiași apel, una după alta
     return de_dat
 
 

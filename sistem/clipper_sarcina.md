@@ -109,7 +109,7 @@ TikTok e motor de căutare: indexează textul de pe imagine (titlul), descrierea
 
 Pentru fiecare dosar din `DE_POSTAT` (sistemul îl pune acolo doar când e momentul), **în ordinea orei** (`publica_la` crescător; fără `publica_la` = acum), apoi a episoadelor. Cel mult 8 pe rulare.
 
-**Când se postează (Lucian, 1 dec. 2026):** ziua, între 11:00 și 23:00, ce aprobă pleacă pe loc. Ce aprobă noaptea pleacă a doua zi, întins între 11:00 și 23:00: sistemul îi pune `publica_la` (timestamp unix) și ți-l dă cu cel mult ~75 de minute înainte. Dacă `publica_la` e la peste 2 minute în viitor, îl programezi în vidIQ exact la ora aceea (`publishAt`, ISO 8601 cu fusul României, de ex. `2026-12-02T15:00:00+02:00`); altfel îl publici pe loc. Nu posta nimic din `de_publicat` care nu e în `DE_POSTAT`, chiar dacă e `aprobat`.
+**Când se postează (Lucian, 1 dec. 2026):** ziua, între 11:00 și 23:00, ce aprobă pleacă cât mai repede, dar mereu la **cel puțin 11 minute** de postarea anterioară de pe același cont. Ce aprobă noaptea pleacă a doua zi, întins între 11:00 și 23:00, tot la cel puțin 11 minute unul de altul. Ora o calculează sistemul: îi pune `publica_la` (timestamp unix) și ți-l dă cu cel mult ~75 de minute înainte. Dacă `publica_la` e la peste 2 minute în viitor, îl programezi în vidIQ exact la ora aceea (`publishAt`, ISO 8601 cu fusul României, de ex. `2026-12-02T15:00:00+02:00`); altfel îl publici pe loc. Nu posta nimic din `de_publicat` care nu e în `DE_POSTAT`, chiar dacă e `aprobat`.
 
 `aprobat` înseamnă una dintre:
 - `aprobat_de` lipsește sau începe cu „Lucian”: a văzut clipul și textul pe Telegram și a apăsat „✅ Postează” (așa merge acum: Lucian a ales pe 30 nov. 2026, 23:38, să aprobe el fiecare postare);
@@ -122,7 +122,7 @@ Nu posta nimic care nu are starea `aprobat`. Nu schimba textul.
 3. `vidiq_video_upload` cu `localFile` (`path` = `info.fisier`, `sizeBytes` = `wc -c`, `contentType` = `video/mp4`), rulează comanda primită, apoi `vidiq_video_upload` cu `uploadId` până e gata.
 4. `vidiq_social_post_draft_create` cu `media` = videoul și o destinație TikTok: `platformAccountId`, `text` = `info.text`, plus setările de la pasul 2, plus `publishAt` dacă `publica_la` e la peste 2 minute în viitor. Dacă draftul nu iese `ready`: eroare cu motivul primit.
 5. **Chiar înainte de publicare, citește din nou `info.json`.** Dacă starea nu mai e `aprobat` (Lucian a apăsat „Nu-l posta” între timp), nu publica și treci mai departe.
-6. `vidiq_social_post_publish` cu `postId` și `revision`: pe loc, sau programat la `publica_la` (draftul are atunci `publishAt`). Dacă draftul are `pacing` (vidIQ sfătuiește să distanțezi postările pe același cont), **nu** folosi ora sugerată: ora o dă regula de mai sus (ziua pe loc, ce e aprobat noaptea la `publica_la`); pacing-ul e doar un sfat.
+6. `vidiq_social_post_publish` cu `postId` și `revision`: pe loc, sau programat la `publica_la` (draftul are atunci `publishAt`). Dacă draftul are `pacing` (vidIQ sfătuiește să distanțezi postările pe același cont), **nu** folosi ora sugerată: ora e `publica_la`, pusă de sistem după regula de mai sus; pacing-ul e doar un sfat.
 7. Scrie în `info.json` (păstrând celelalte câmpuri), după `vidiq_social_post_status`:
    - destinația e `scheduled` (programată): `"stare": "programat"`, `"programat_pentru"` (timestamp unix al orei programate), `"postId"`. **Nu** `postat`: încă nu e pe TikTok;
    - e `completed`: `"stare": "postat"`, `"postat_la"` (timestamp unix), `"postId"`, `"link"` (dacă îl dă);
