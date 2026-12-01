@@ -3,7 +3,7 @@
 # Cheia stă doar pe Mac mini, în ~/SistemAI/chei.json (chmod 600): n-apare în jurnale, în mesaje sau în depozit.
 # Lucian o trimite botului cu /zernio <cheie>; botul îi șterge mesajul, o salvează și verifică conturile conectate.
 # Ciornele TikTok ajung în inbox-ul din aplicația TikTok: nu se publică nimic până nu apasă Lucian „Postează” acolo.
-import json, os, subprocess, tempfile
+import json, os, subprocess, tempfile, time
 
 ACASA = os.path.expanduser(os.environ.get('SISTEM_ACASA', '~/SistemAI'))
 CHEI = os.path.join(ACASA, 'chei.json')
@@ -89,10 +89,32 @@ def ciorna_tiktok(cale, cont, text=''):
                                'allow_stitch': False, 'content_preview_confirmed': True, 'express_consent_given': True},
             'publishNow': True}
     cod, r = cere('POST', '/posts', corp, timeout=900)
+    stare, gres = stare_post(r, cod)
+    return stare, gres, (r.get('post') or {}).get('_id')
+
+
+def stare_post(r, cod):
+    """(stare, eroare) pentru TikTok din răspunsul Zernio la o postare."""
     post = r.get('post') or {}
     plat = (post.get('platforms') or r.get('platformResults') or [{}])[0]
     stare = plat.get('status') or post.get('status') or f'HTTP {cod}'
-    gres = plat.get('errorMessage') or plat.get('error') or ('' if cod in (200, 201, 207) else eroare(r))
+    gres = plat.get('errorMessage') or plat.get('error') or ('' if cod in (200, 201, 202, 207) else eroare(r))
+    return stare, gres
+
+
+FINALE = ('published', 'failed', 'cancelled')
+
+
+def urmareste(post_id, minute=20, pas=30):
+    """Așteaptă până când TikTok acceptă sau refuză clipul (Zernio: published / failed). Întoarce (stare, eroare)."""
+    stare, gres = 'necunoscută', ''
+    for _ in range(max(1, int(minute * 60 / pas))):
+        cod, r = cere('GET', f'/posts/{post_id}')
+        if cod == 200:
+            stare, gres = stare_post(r, cod)
+            if stare in FINALE or gres:
+                break
+        time.sleep(pas)
     return stare, gres
 
 
@@ -114,13 +136,17 @@ def verifica_si_ciorna(clip, trimite):
         return
     trimite(text + '\n\n📤 Trimit clipul v3 ca ciornă în TikTok (urcarea durează 1–3 minute)…', sunet=False)
     try:
-        stare, gres = ciorna_tiktok(clip, tiktok[0]['accountId'], 'Test ciornă — nu publica')
+        stare, gres, post_id = ciorna_tiktok(clip, tiktok[0]['accountId'], 'Test ciornă — nu publica')
+        if not gres and stare not in FINALE and post_id:
+            stare, gres = urmareste(post_id)              # nu anunț „a ajuns” până nu confirmă TikTok
     except RuntimeError as e:
         stare, gres = 'failed', str(e)
     cont = tiktok[0].get('username') or tiktok[0].get('displayName')
-    if gres or stare not in ('published', 'publishing', 'processing', 'uploading', 'pending'):
+    if gres or stare in ('failed', 'cancelled'):
         trimite(f'⚠️ Ciorna pentru @{cont} n-a mers ({stare}): {gres}', sunet=False)
-    else:
-        unde = 'e în inbox-ul' if stare == 'published' else f'e acceptată de Zernio ({stare}) și ajunge în câteva minute în inbox-ul'
-        trimite(f'📥 Ciorna {unde} TikTok al @{cont}. O vezi în aplicația TikTok, la notificări / ciorne. '
+    elif stare == 'published':
+        trimite(f'📥 TikTok a primit ciorna în inbox-ul @{cont}. O găsești în aplicația TikTok, la Inbox (notificări). '
                 'N-o publica: e clipul cu oferta abonamentului. Poți s-o ștergi.', sunet=False)
+    else:
+        trimite(f'⏳ Ciorna pentru @{cont} tot nu e confirmată de TikTok după 20 de minute (Zernio: {stare}). '
+                'Verifică postarea în Zernio, la Posts.', sunet=False)

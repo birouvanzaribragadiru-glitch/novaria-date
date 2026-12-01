@@ -1,10 +1,10 @@
 {
- "versiune": "1.41",
- "noutati": "Postare prin Zernio: /zernio <cheie> salvează cheia pe Mac mini (mesajul se șterge), arată conturile și pune clipul Sofiei ca ciornă în TikTok (nu publică).",
+ "versiune": "1.42",
+ "noutati": "Testul Zernio urmărește ciorna până o confirmă sau o refuză TikTok (nu mai anunță la „uploading”).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "31dc3a5cb42ea232998015f70a9655e8d6017071e830c8b7b5e834353115bd43"
+   "sha256": "61f7f910d305d0fd8dfd0ea3d419b4b0b95b837e83976daf2eb56ff1f259249e"
   },
   {
    "nume": "clipper.py",
@@ -56,7 +56,7 @@
   },
   {
    "nume": "postare.py",
-   "sha256": "b885af63ed7d4a1f7936e17dfcec535f491ca03616b5c989e9cfff89b233da35"
+   "sha256": "686b4dcc6a2a71b77dee7279bad6d5327b3357cfeacb4ec0e032a10ecde2c1f3"
   }
  ]
 }

@@ -27,15 +27,19 @@ if url.endswith('/accounts/health'):
     raspunde(200, {{'accounts': json.loads(os.environ.get('FAKE_CONTURI', '[]'))}})
 if url.endswith('/media/presign'):
     raspunde(200, {{'uploadUrl': 'https://stocare.test/sus?sig=1', 'publicUrl': 'https://media.test/clip.mp4', 'expiresIn': 3600}})
+if '/posts/' in url:
+    raspunde(200, json.loads(os.environ.get('FAKE_GET',
+             '{{"post": {{"_id": "p1", "status": "published", "platforms": [{{"platform": "tiktok", "status": "published"}}]}}}}')))
 if url.endswith('/posts'):
     raspunde(int(os.environ.get('FAKE_COD', '200')), json.loads(os.environ.get('FAKE_POST',
-             '{{"post": {{"_id": "p1", "status": "published", "platforms": [{{"platform": "tiktok", "status": "published"}}]}}}}')))
+             '{{"post": {{"_id": "p1", "status": "publishing", "platforms": [{{"platform": "tiktok", "status": "uploading"}}]}}}}')))
 raspunde(404, {{'error': 'necunoscut'}})
 ''')
 os.chmod(CURL, os.stat(CURL).st_mode | stat.S_IEXEC)
 os.environ.update(SISTEM_ACASA=TMP, POSTARE_CURL=CURL, ZERNIO_API='https://zernio.test/api/v1')
 import postare
 importlib.reload(postare)
+postare.time.sleep = lambda s: None
 
 CLIP = os.path.join(TMP, 'clip.mp4')
 open(CLIP, 'wb').write(b'\0' * 1000)
@@ -71,8 +75,15 @@ verifica(corp['tiktokSettings']['draft'] is True and corp['tiktokSettings']['pri
          and corp['platforms'] == [{'platform': 'tiktok', 'accountId': 'tt1'}] and corp['mediaItems'][0]['url'] == 'https://media.test/clip.mp4',
          'cererea spre TikTok e ciornă (inbox), privată, cu clipul urcat și contul conectat')
 verifica(any('-T' in x['args'] and CLIP in x['args'] for x in toate), 'clipul se urcă întreg la adresa presemnată')
-verifica('merge' in mesaje[0] and '@contul_de_test' in mesaje[0] and mesaje[-1].startswith('📥 Ciorna e în inbox-ul TikTok al @contul_de_test'),
-         'Lucian vede conturile conectate, apoi confirmarea ciornei')
+verifica('merge' in mesaje[0] and '@contul_de_test' in mesaje[0] and mesaje[-1].startswith('📥 TikTok a primit ciorna în inbox-ul @contul_de_test'),
+         'Lucian vede conturile conectate, apoi confirmarea ciornei abia după ce TikTok o acceptă (nu la „uploading”)')
+verifica(any(x['args'][-1].endswith('/posts/p1') for x in toate), 'starea ciornei se urmărește după ID-ul postării')
+# 2b. TikTok nu confirmă în 20 de minute → spune asta, nu „a ajuns”
+curat(); os.environ['FAKE_GET'] = json.dumps({'post': {'status': 'publishing', 'platforms': [{'platform': 'tiktok', 'status': 'uploading'}]}})
+postare.verifica_si_ciorna(CLIP, trimite)
+verifica(mesaje[-1].startswith('⏳ Ciorna pentru @contul_de_test tot nu e confirmată') and len([x for x in apeluri() if x['args'][-1].endswith('/posts/p1')]) == 40,
+         'fără confirmare de la TikTok în 20 de minute → mesaj „neconfirmată”, cu 40 de verificări la 30 s')
+del os.environ['FAKE_GET']
 # 3. cheie greșită → mesaj clar, nicio ciornă
 curat(); postare.salveaza_cheie('cheia-rea')
 postare.verifica_si_ciorna(CLIP, trimite)
