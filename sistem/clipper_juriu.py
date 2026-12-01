@@ -25,6 +25,7 @@ CRITERII = {                        # ponderile notei finale
 }
 PERFORMANTA = os.path.join(ACASA, 'performanta.json')   # statisticile reale ale postărilor (le scrie sarcina, din vidIQ)
 POSTARI = os.path.join(ACASA, 'postari.jsonl')
+PIATA = os.path.join(ACASA, 'piata.json')               # clipurile care au spart mediana paginilor lor în România (vidIQ, săptămânal)
 
 
 def zi(acum):
@@ -155,8 +156,10 @@ def pregateste(acum=None, fa_plansa=plansa, transcrie=transcriere):
                         'tip': i.get('tip'), 'titlu': i.get('titlu'), 'text_postare': i.get('text'),
                         'durata': i.get('durata'), 'scor_analiza': i.get('scor'), 'episod': i.get('episod'),
                         'parte': i.get('parte'), 'plansa': p, 'transcriere': i.get('transcriere_clip') or ''})
+    piata = citeste_json(PIATA)
     cerere = {'zi': zi(acum), 'facut_la': round(acum), 'locuri': max_pe_zi(), 'note': note_cale(acum),
-              'criterii': CRITERII, 'ce_a_mers': ce_a_mers(acum), 'clipuri': clipuri, 'probleme': probleme}
+              'criterii': CRITERII, 'ce_merge_in_piata': {'actualizat': piata.get('la'), 'clipuri': (piata.get('clipuri') or [])[:60]},
+              'ce_a_mers': ce_a_mers(acum), 'clipuri': clipuri, 'probleme': probleme}
     scrie_json(cerere_cale(acum), cerere)
     return cerere_cale(acum)
 

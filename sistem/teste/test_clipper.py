@@ -809,6 +809,8 @@ with open(os.path.join(comun.ACASA, 'postari.jsonl'), 'w', encoding='utf-8') as 
     f.write(json.dumps({'postat_la': la(1, 16), 'link': 'https://www.tiktok.com/@borduratv/video/222', 'creator': 'dana', 'tip': 'battle', 'titlu': 'D'}) + '\n')
 comun.scrie_json(os.path.join(comun.ACASA, 'performanta.json'), {'la': la(2, 6), 'postari': [
     {'id': '111', 'view_count': 127707, 'share_count': 142}, {'id': '222', 'view_count': 702, 'share_count': 0}]})
+comun.scrie_json(os.path.join(comun.ACASA, 'piata.json'), {'la': la(2, 1), 'clipuri': [
+    {'pagina': 'sportulearta', 'text': 'Provocare acceptată de Sonia', 'x_fata_de_mediana': 8.6, 'vizualizari': 903800}]})
 cale_cerere = juriu.pregateste(la(2, 6, 5), fa_plansa=lambda c, p, d: open(p, 'wb').write(b'jpg'),
                                transcrie=lambda c: 'replica din clip')
 cer = comun.citeste_json(cale_cerere)
@@ -816,6 +818,8 @@ verifica(sorted(c['id'] for c in cer['clipuri']) == ['solid', 'umflat'] and all(
          'dosarul juriului are fiecare clip cu planșa de cadre și transcrierea lui')
 verifica(cer['ce_a_mers']['pe_creator'][0]['creator'] == 'lorenzo' and cer['ce_a_mers']['cele_mai_slabe'][0]['vizualizari'] == 702,
          'juriul primește vizualizările reale ale postărilor noastre, pe creator și pe tip')
+verifica(cer['ce_merge_in_piata']['clipuri'][0]['x_fata_de_mediana'] == 8.6,
+         'și ce a spart mediana paginilor din piață (toate paginile de clipuri din România, nu doar a noastră)')
 verifica(juriu.asteapta(la(2, 7, 5)) and panou.planifica_postarile(la(2, 7, 5)) == [] and not info(solid).get('publica_la'),
          'cât lucrează juriul (cerere fără note), topul de la 07:00 așteaptă')
 rau = {'note': [{'id': 'umflat', 'carlig': 4, 'poveste': 5, 'emotie': 3, 'nume': 4, 'subiect': 3, 'loc': 2, 'motiv': 'cadou, fără context'}]}
@@ -837,6 +841,6 @@ os.makedirs(juriu.dosar(la(2, 7)), exist_ok=True); comun.scrie_json(juriu.cerere
 panou.planifica_postarile(la(2, 7, 50))
 verifica(info(tarziu).get('publica_la'), 'dacă juriul nu termină până la 07:45, topul se face pe scorul din analiză')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat')); _sh.rmtree(os.path.join(comun.DATE, 'juriu'))
-os.remove(os.path.join(comun.ACASA, 'postari.jsonl')); os.remove(os.path.join(comun.ACASA, 'performanta.json'))
+os.remove(os.path.join(comun.ACASA, 'postari.jsonl')); os.remove(os.path.join(comun.ACASA, 'performanta.json')); os.remove(os.path.join(comun.ACASA, 'piata.json'))
 
 print(f'\n{reusite} verificări trecute')

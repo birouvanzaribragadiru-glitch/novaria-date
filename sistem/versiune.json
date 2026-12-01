@@ -1,10 +1,10 @@
 {
- "versiune": "1.45",
- "noutati": "Juriul de dimineață: înainte de topul de la 07:00, toate clipurile se notează împreună pe 5 criterii (cârlig, poveste, emoție, nume, subiect), calibrat pe vizualizările reale; topul ia ordinea juriului.",
+ "versiune": "1.46",
+ "noutati": "Juriul se calibrează și pe piață: clipurile din România care au spart mediana paginilor lor (vidIQ, săptămânal); statisticile vidIQ se cer rar (credite puține).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "9564a76645bd799dc756b16342fb9be28b35b2533455eb664e6340b8633afa0f"
+   "sha256": "01cb12f4f7ef4cf4501eb6ae4e1ec87f36127b2255632c288acc21904575ecca"
   },
   {
    "nume": "clipper.py",
@@ -48,11 +48,11 @@
   },
   {
    "nume": "clipper_juriu.py",
-   "sha256": "502747f89feb9b95537c4861d29729d8295304375ae4988d57fa837475b2d71e"
+   "sha256": "3f0d5fbc096d174e742bb644194dba58937fb0ba1a2531839fbd73a29dd01d02"
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "d85c68c43ee2cbb4f01df22f6afb7f0ff45df6fd12ce15aa27e1f267ebefebc2"
+   "sha256": "8b222eee0a850a53ae09cf46061f767d0834dae3f96e20f74bbd95669aeb23c2"
   },
   {
    "nume": "sofia.py",
