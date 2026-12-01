@@ -50,7 +50,8 @@ Pentru fiecare folder din listă: citește **în întregime** `cerere_analiza.md
       "prenume": "Dorel", "oras": "Pitești",
       "actiune": "îi cere mâna după 4 minute",
       "titlu": "Dorel îi cere mâna după 4 minute 💍",
-      "hook": [1102.3, 1105.6], "varf": 1102.3, "dezvaluire": 1150.2, "voce": "Ascultă ce i-a promis după 4 minute",
+      "hook": [1102.3, 1105.6], "varf": 1102.3, "dezvaluire": 1150.2,
+      "sunete": [{"t": 1151.5, "fel": "ras"}],
       "replici": [{"start": 950.1, "end": 953.0, "text": "..."}],
       "date_personale": [{"fel": "nume de familie", "text": "Popescu", "t": 845.2}],
       "sigur": true, "motiv_nesigur": null,
@@ -59,7 +60,7 @@ Pentru fiecare folder din listă: citește **în întregime** `cerere_analiza.md
   ],
   "momente": [
     {"start": 1140.0, "end": 1175.0, "prenume": "Dorel", "titlu": "Fața lui când a aflat 😱", "scor": 9, "varf": 1151.0,
-     "voce": "Uite ce față face când află",
+     "sunete": [{"t": 1151.4, "fel": "ooo"}],
      "descriere": "...", "hashtaguri": ["#mioara"], "date_personale": []}
   ]
 }
@@ -75,7 +76,7 @@ Reguli (valabile și la 1A):
 - **hook**: 2–4 s cu cea mai tare replică sau reacție (de obicei vârful sau reacția la dezvăluire). Apare în primele secunde ale clipului, deci trebuie să atragă fără să explice. **varf**: secunda vârfului. **dezvaluire**: secunda în care creatorul spune că e bărbat (`null` dacă nu se întâmplă).
 - **Semnalele din chat** (`>>> secunda | CHAT: val de reacții / val de comentarii / ploaie de inimioare`): publicul a reacționat brusc acolo, deci în cele ~3–20 s **dinainte** de rând s-a întâmplat ceva (o replică, o gafă, o reacție, ceva văzut pe ecran). Citește atent rândurile acelea: acolo e de obicei momentul și `varf`-ul. Semnalul doar arată unde să te uiți: dacă transcrierea nu arată nimic tare acolo (de ex. creatorul a cerut inimioare sau a salutat pe cineva), nu face moment din el. Comentariile din chat **nu apar pe imagine** și nu se citează în titlu sau descriere.
 - **varf** (și la momente): secunda celui mai tare punct (replica, reacția). Acolo clipul face un zoom scurt cu un accent de sunet, deci alege secunda exactă, nu începutul frazei.
-- **voce**: o propoziție scurtă (cel mult ~10 cuvinte) pe care o spune vocea paginii la începutul clipului, ca un prieten care îți arată ceva: stârnește curiozitate fără să strice finalul, fără date private, fără nimic ce nu se vede în clip. Ex.: „Ascultă ce i-a promis după 4 minute”. Se folosește doar după ce Lucian aprobă vocea.
+- **sunete** (opțional, la apeluri și la momente): cel mult 2 efecte sonore subtile, `{"t": secunda din live, "fel": ...}`, puse imediat **după** replica sau gestul la care reacționează (ca un public din sală), niciodată peste o replică importantă. `fel`: `ras` (chicoteli), `ras_mare` (hohote, doar la ceva chiar amuzant), `huiduieli` (minciună prinsă, penibil), `ooo` (replică tăioasă, înțepătură), `soc` (gâfâit, dezvăluire), `aww` (emoție, ceva drăguț), `aplauze` (gest frumos, cadou mare), `greieri` (tăcere stânjenitoare, gafă), `tensiune` (urcă spre o ceartă; pune `t` cu ~2 s înainte de vârf), `bum` (lovitură scurtă la o dezvăluire), `zgarietura` (întorsătură bruscă), `whoosh` (schimbare bruscă de subiect). Mai bine niciunul decât unul care nu se potrivește: un râs pus peste ceva care nu e amuzant sună fals.
 - **replici**: 2–4 cele mai bune replici, cu `start` / `end`.
 - **date_personale** — protecția celor sunați. Prenumele și orașul rămân. Trece **toate** mențiunile despre bărbatul sunat (spuse de el sau de creator) de:
   - `nume de familie`;

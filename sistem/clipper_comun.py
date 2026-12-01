@@ -31,11 +31,9 @@ IMPLICIT = {
     'durata_minima_minute': 3,     # live-urile mai scurte se aruncă
     'subtitrari': False,           # subtitrările cuvânt cu cuvânt (Lucian le-a oprit pe 30 nov.: „slabe”)
     'postare_automata': False,     # True: clipurile se postează singure imediat după tăiere (cu buton „Nu-l posta” pe Telegram)
-    # ce face clipul al paginii, nu doar un live tăiat (Lucian, 1 dec. 2026): reacții din chat, zoom pe vârf, card de final;
-    # vocea paginii la început pornește doar după ce Lucian aprobă o mostră (cheia și vocea ElevenLabs în config)
+    # ce face clipul al paginii, nu doar un live tăiat (Lucian, 1 dec. 2026): zoom pe vârf, card de final, efecte sonore
     'zoom_varf': True,
     'card_final': True,
-    'voce_hook': False,
 }
 
 

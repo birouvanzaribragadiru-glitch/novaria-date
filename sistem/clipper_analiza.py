@@ -371,7 +371,7 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                         'oras': a.get('oras'), 'actiune': a.get('actiune', ''), 'titlu': a.get('titlu', ''),
                         'hook': hook, 'dezvaluire': a.get('dezvaluire'), 'replici': a.get('replici', []),
                         'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar, 'descriere': a.get('descriere', ''),
-                        'hashtaguri': a.get('hashtaguri', []), 'varf': a.get('varf'), 'voce': a.get('voce')})
+                        'hashtaguri': a.get('hashtaguri', []), 'varf': a.get('varf'), 'sunete': a.get('sunete') or []})
     for j, m in enumerate(an.get('momente', [])[:momente_max], nr_moment):
         if not (interval_ok(m.get('start'), durata) and interval_ok(m.get('end'), durata) and 8 <= m['end'] - m['start'] <= 90):
             probleme.append(f'momentul {j}: interval greșit')
@@ -394,7 +394,7 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                         'tip': m.get('tip'), 'scor': m.get('scor'), 'test': bool(m.get('test')),
                         'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar,
                         'descriere': m.get('descriere', ''), 'hashtaguri': m.get('hashtaguri', []), 'varf': m.get('varf'),
-                        'voce': m.get('voce')})
+                        'sunete': m.get('sunete') or []})
     return clipuri, probleme
 
 

@@ -680,7 +680,19 @@ verifica(taie.varf_iesire({'varf': 120.0}, [[100.0, 140.0]], 3.0) == 23.0 and ta
 verifica('PARTEA 2' in taie.text_final({'fel': 'apel'}, (1, 3, [])) and 'EPISODUL' in taie.text_final({'fel': 'apel'}, None)
          and taie.text_final({'fel': 'apel'}, (3, 3, [])).startswith('👉') and 'PROFIL' in taie.text_final({'fel': 'moment'}, None),
          'cardul de final trimite la partea următoare, la episodul următor sau la profil')
-verifica(taie.voce_hook('Florin jură că are 60 de ani', os.path.join(fc, 'v.mp3')) is None,
-         'vocea paginii nu pornește până nu o aprobă Lucian (implicit oprită, fără nicio cerere în rețea)')
+os.makedirs(taie.SUNETE, exist_ok=True)
+for n in ('ras_1.m4a', 'ras_2.m4a', 'huiduieli_1.m4a'):
+    open(os.path.join(taie.SUNETE, n), 'wb').write(b'x')
+sfx = taie.efecte_sonore({'nr': 3, 'sunete': [{'t': 120.0, 'fel': 'ras'}, {'t': 120.8, 'fel': 'huiduieli'},
+                                             {'t': 200.0, 'fel': 'ras'}, {'t': 130.0, 'fel': 'explozie'},
+                                             {'t': 125.0, 'fel': 'aplauze'}, {'t': 132.0, 'fel': 'huiduieli'}]},
+                         [[100.0, 140.0]], 3.0, 43.0)
+verifica([round(o, 1) for o, _ in sfx] == [23.0, 35.0] and os.path.basename(sfx[0][1]).startswith('ras_')
+         and os.path.basename(sfx[1][1]) == 'huiduieli_1.m4a',
+         'efectele sonore cad la secunda aleasă de analiză (după hook), cel mult 2, fără suprapuneri, doar din biblioteca generată')
+verifica(taie.efecte_sonore({'sunete': [{'t': 139.0, 'fel': 'ras'}]}, [[100.0, 140.0]], 0, 40.0) == [],
+         'un efect care ar cădea peste cardul de final nu se pune')
+verifica(not hasattr(taie, 'voce_hook') and 'voce_hook' not in comun.IMPLICIT,
+         'fără voce: Lucian n-a vrut vocea paginii (1 dec.)')
 
 print(f'\n{reusite} verificări trecute')

@@ -1,10 +1,10 @@
 {
- "versiune": "1.36",
- "noutati": "Contul de postare e acum @borduratv (Bordură TV).",
+ "versiune": "1.37",
+ "noutati": "Efecte sonore subtile (râsete, huiduieli, greieri...) în loc de voce; analiza alege cel mult 2 pe clip.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "88b88c0f4611a4ac3f8d76ea24e1432b11cb55139e37232a71ac416acacb22a8"
+   "sha256": "1420dac86032993b63c3b2992b0ce9cf9cca765003af84ac8e5e1c48b038129f"
   },
   {
    "nume": "clipper.py",
@@ -12,7 +12,7 @@
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "027e2e6460f6e649596d6e9f0259718b77a51308e61fabbcba1e10ac93c2a90a"
+   "sha256": "938a791c2792bb8682489a3a33095bc8319888e6c59bee26bfa9f1e3f3e1a270"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -28,11 +28,11 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "dab11f3da1573034bfe474e77511d3729460859e69464228e47e2e8d900a01f6"
+   "sha256": "e7938770c9b69939a713550ebbbfdc0e7c196475e6086780ebbdbab5ecdbe72b"
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "0ddc911646f0adde4f0920b705cdb4e77d8b2e43409010a2cf7f508ceb9b39ae"
+   "sha256": "f0d0ea0d1e2c7b665d25a4e6c09f96d23a92ac3102415f72050ed80d416fc03f"
   },
   {
    "nume": "clipper_banda.py",
@@ -48,7 +48,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "32b7ccbedfec03ecea04f128824f6d1e6861dc2a7d9eb58642f78f6905313a53"
+   "sha256": "a58a97ff3179cc4919d00d23e80429ef27b07f283382988554df98aa3feacd75"
   }
  ]
 }
