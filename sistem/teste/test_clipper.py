@@ -468,6 +468,29 @@ cl = clipper.Clipper.__new__(clipper.Clipper)
 cl.inreg, cl.benzi = {'x': {}}, {}
 verifica(cl.liber_de_treaba(), 'cu înregistrări în curs, dar nimic greu în lucru, se poate reporni pentru cod nou')
 
+# 18b. TikTok blochează IP-ul (WAF): verificările se opresc o vreme, nu insistăm la 90 s (insistența lungește blocarea)
+cw = clipper.Clipper.__new__(clipper.Clipper)
+cw.c = {'conturi': ['a', 'b', 'c'], 'max_inregistrari': 20}
+cw.inreg, cw.esuat, cw.conturi, cw.stare, cw.erori_din, cw.camere = {}, {}, {}, {}, None, {}
+intrebate = []
+def raspuns_waf(cont):
+    intrebate.append(cont)
+    return cont, False, 'UserLiveError: Your IP is blocked by TikTok WAF. Please change your IP address.'
+cw.verifica_unul = raspuns_waf
+cw.verifica_conturile()
+n1 = len(intrebate)
+cw.verifica_conturile()
+verifica(n1 == 3 and len(intrebate) == 3 and cw.pauza_pana - time.time() >= 600,
+         'după blocarea IP-ului de către TikTok, verificările stau cel puțin 10 minute')
+pauza1 = cw.pauza_waf
+cw.pauza_pana = 0
+cw.verifica_conturile()
+verifica(cw.pauza_waf == 2 * pauza1, 'dacă blocarea continuă, pauza se dublează')
+cw.pauza_pana = 0
+cw.verifica_unul = lambda cont: (cont, False, None)
+cw.verifica_conturile()
+verifica(cw.pauza_waf == 0, 'când TikTok răspunde din nou, verificările revin la ritmul normal')
+
 # 19. două benzi: transcrierea (audio) și editarea (video) pornesc în paralel; live-urile își iau rândul la transcriere
 class BB(banda.Banda):
     c = {'cont_postare': 'x', 'pastrare_zile': 3}

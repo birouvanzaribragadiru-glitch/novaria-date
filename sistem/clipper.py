@@ -14,7 +14,7 @@ from clipper_comun import (ACASA, DATE, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER,
                            cfg, citeste_json, creator_al, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json,
                            stare_prioritate, trimite)
 
-VERSIUNE_CLIPPER = '1.4'
+VERSIUNE_CLIPPER = '1.5'
 PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
 AICI = os.path.dirname(os.path.abspath(__file__))
 ALERTA_REPETATA = 6 * 3600
@@ -56,6 +56,9 @@ def comanda(pid):
 
 
 class Clipper(Banda):
+    pauza_waf = 0                       # TikTok a blocat IP-ul: câte secunde stau verificările (se dublează cât ține blocarea)
+    pauza_pana = 0.0
+
     def __init__(self):
         self.c = cfg()
         self.inreg = {}                 # cont -> {'proc', 'chat', 'cafea', 'folder', 'de_la'}
@@ -117,10 +120,23 @@ class Clipper(Banda):
     def verifica_conturile(self):
         """Toate conturile, câte VERIFICARI_PARALELE deodată (un tur de 39 de conturi: ~40 s în loc de ~4 min);
         înregistrările pornesc apoi pe rând, în ordinea din config (prioritatea)."""
+        if time.time() < self.pauza_pana:
+            return                                        # IP blocat de TikTok: fiecare cerere în plus lungește blocarea
         reusite = 0
         de_verificat = [c for c in self.c['conturi'] if c not in self.inreg and time.time() - self.esuat.get(c, 0) >= 1800]
         with ThreadPoolExecutor(max_workers=VERIFICARI_PARALELE) as ex:
             rezultate = {c: (live, err) for c, live, err in ex.map(self.verifica_unul, de_verificat)}
+        if any('WAF' in (err or '') for _live, err in rezultate.values()):
+            self.pauza_waf = min(self.pauza_waf * 2, 7200) if self.pauza_waf else 900
+            self.pauza_pana = time.time() + self.pauza_waf
+            jurnal(f'TikTok a blocat IP-ul (WAF): opresc verificările {self.pauza_waf // 60} min; înregistrările în curs merg mai departe')
+            if self.alerta('waf'):
+                trimite(f'⚠️ TikTok a blocat temporar IP-ul Mac mini-ului: clipperul nu mai vede live-urile noi.\n'
+                        f'Opresc verificările {self.pauza_waf // 60} min (insistența lungește blocarea), apoi încerc din nou. '
+                        'Înregistrările deja pornite merg mai departe.', sunet=True)
+            return
+        if any(err is None for _live, err in rezultate.values()):
+            self.pauza_waf = 0
         for cont in de_verificat:
             live, err = rezultate[cont]
             self.conturi[cont] = {'live': live, 'verificat': time.time(), 'eroare': err}
