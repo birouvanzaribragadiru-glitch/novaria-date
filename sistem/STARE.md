@@ -66,3 +66,5 @@
 - Dacă Mac mini-ul se oprește de tot (curent, internet), nu poate trimite alarmă.
 
 **v1.30 (1 dec., 02:40):** viteză maximă la munca grea: transcrierea și montajul pornesc cu nice 5 pe toate nucleele (înainte: `taskpolicy -b` + nice 15, doar nucleele eficiente), iar frâna de fundal moștenită de la jobul launchd se scoate de pe procesul de lucru. La pornire, jurnalul scrie prioritatea supraveghetorului („nice …, fundal da/nu”). Reper înainte (1 dec., 01:45–02:15): transcrierea la 4–7,7× timp real (ex. 2530 s audio în 414 s). De măsurat după, în `clipper.log`.
+
+**v1.31 (1 dec., 02:55):** reparat: cu multe live-uri, coada de lucru greu nu se golea niciodată, deci supraveghetorul nu se mai repornea pe codul nou (rula din 01:01 cu codul de atunci; v1.25–v1.30 nu intraseră în el, doar în procesele de transcriere/tăiere). Acum, când vede cod nou, termină ce e în curs, nu mai pornește altceva și se repornește (înregistrările merg mai departe). O singură dată a fost nevoie de o repornire de mână (`launchctl kill SIGKILL gui/$(id -u)/ro.lucian.clipper`: fără SIGTERM, care ar opri înregistrările).

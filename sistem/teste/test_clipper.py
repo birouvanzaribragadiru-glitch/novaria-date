@@ -487,6 +487,13 @@ comun.scrie_json(os.path.join(fa, 'p.json'), {'clipuri': [{'fel': 'moment', 'nr'
 bb.banda()
 verifica('taiere_live' in bb.pornite and 'transcriere_live' in bb.pornite and set(bb.benzi) == {'audio', 'video'},
          'transcrierea și editarea pornesc în paralel, pe benzi diferite')
+# 19b. cod nou: nu mai pornește lucru greu nou, ca benzile să se golească și supraveghetorul să se repornească pe codul nou
+bc = BB(); bc.fara_lucru_nou = True
+bc.banda()
+verifica(bc.pornite == [], 'cu cod nou așteptând, coada nu mai pornește lucru greu (altfel, cu live-uri multe, nu se repornește niciodată)')
+bc.fara_lucru_nou = False
+bc.banda()
+verifica('transcriere_live' in bc.pornite, 'fără cod nou, coada merge normal')
 
 # 20. locul pe disc: brutul pleacă imediat după tăiere la creatorii cu momente (nu și la Mioara); clipul postat pleacă imediat
 fb = os.path.join(comun.LIVE, '2026-12-07_20-00_cont_v'); os.makedirs(fb)

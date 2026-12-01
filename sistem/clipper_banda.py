@@ -78,6 +78,7 @@ class Banda:
         return next((g for g in (self.benzi or {}).values() if g), None)
     ultima_live = {}                                      # folder -> ultima rulare a transcrierii live
     doar_folder = None                                    # ajutorul temporar: doar pașii din timpul live-ului, doar aici
+    fara_lucru_nou = False                                # cod nou așteaptă: termin ce e în curs, nu pornesc altceva, apoi repornesc
 
     # -------------------------------------------------------------- ajutoare
     def sesiuni(self):
@@ -198,6 +199,8 @@ class Banda:
                 self.seteaza(folder, alerta_analiza=time.time())
                 trimite(f'⏳ Live-ul @{s.get("cont")} e transcris de peste 3 ore, dar analiza n-a venit. '
                         'E deschisă aplicația Claude pe Mac mini? Sarcina „Clipper TikTok” rulează la 10 minute.', sunet=True)
+        if self.fara_lucru_nou:
+            return
         if not self.benzi.get('video'):
             self.porneste_video()
         if not self.benzi.get('audio'):

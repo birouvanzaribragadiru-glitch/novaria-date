@@ -1,14 +1,14 @@
 {
- "versiune": "1.30",
- "noutati": "Viteză maximă: transcrierea și montajul folosesc toate nucleele (nu doar pe cele eficiente); Colectorul trece tot înainte când se întâlnesc.",
+ "versiune": "1.31",
+ "noutati": "Reparat: cu multe live-uri, clipperul nu se mai repornea pe codul nou; acum termină lucrul în curs și se repornește singur.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "1125409409d4aee4042634ab31294832cf307f973e6e39089245c2f5ddb4ee55"
+   "sha256": "77985e585faf002dbbcdaac08727ccc3a502e3a1d3e7d28de5d0aff80bf596ea"
   },
   {
    "nume": "clipper.py",
-   "sha256": "1f698d1891988b33a04ad78e21a02fbf62fc5768fb8742bf3094efd9a31e7a67"
+   "sha256": "2c89abc8635564b8ffaf09fec72bee652120d5da3e25d20e926986a949916f90"
   },
   {
    "nume": "clipper_comun.py",
@@ -36,7 +36,7 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "e17f9c00c89ff59eeedc9d984b0eb1b31a135ecc337e75bd780badc2343dfee7"
+   "sha256": "0fce182899fa1032a3fc8fc9003bf6274de712be038903afb35d56d3cfec9ad9"
   },
   {
    "nume": "clipper_panou.py",

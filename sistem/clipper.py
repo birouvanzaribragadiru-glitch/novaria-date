@@ -14,7 +14,7 @@ from clipper_comun import (ACASA, DATE, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER,
                            cfg, citeste_json, creator_al, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json,
                            stare_prioritate, trimite)
 
-VERSIUNE_CLIPPER = '1.3'
+VERSIUNE_CLIPPER = '1.4'
 PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
 AICI = os.path.dirname(os.path.abspath(__file__))
 ALERTA_REPETATA = 6 * 3600
@@ -395,11 +395,15 @@ class Clipper(Banda):
             completa = time.time() - ultima_completa >= self.c['interval_secunde']
             if completa:
                 ultima_completa = time.time()
+            cod_nou = self.amprenta_cod() != self.cod_la_pornire
+            if cod_nou and not self.fara_lucru_nou:
+                jurnal('cod nou (actualizare automată): termin lucrul greu în curs, nu pornesc altul, apoi repornesc')
+            self.fara_lucru_nou = cod_nou                 # cu live-uri multe, coada nu se golește niciodată singură
             try:
                 self.tura(completa)
             except Exception as e:
                 jurnal(f'tura a dat eroare: {type(e).__name__}: {e}')
-            if self.amprenta_cod() != self.cod_la_pornire and self.liber_de_treaba():
+            if cod_nou and self.liber_de_treaba():
                 jurnal('cod nou (actualizare automată): repornesc; înregistrările în curs merg mai departe'
                        + (f' ({", ".join("@" + c for c in self.inreg)})' if self.inreg else ''))
                 self.salveaza_active()
