@@ -9,6 +9,7 @@
 - `sistem.py` — agentul: verificări la 5 minute, alarme Telegram, `/stare`, panoul web (port 8790, doar citire)
 - `config.json` — setările (chmod 600; conține tokenul botului, nu se trimite nimănui)
 - `stare.json` — ultima stare a fiecărei verificări; `sistem.log`, `launchd.log` — jurnale
+- `sofia.py` — studioul Sofiei (clipurile de numerologie): instalează pachetul din `sofia/pachet/` în `~/SofiaStudio` și rulează testul de randare (`/sofia`); vezi `../sofia/README.md`
 - `clipper*.py` — Clipperul TikTok, job separat `ro.lucian.clipper` (vezi mai jos); `sistem.py` îi primește butoanele din Telegram și răspunde la `/clipper`
 
 **Clipperul TikTok (din 30 nov. 2026):** pândește live-urile unui creator (cu acordul lui), le înregistrează curat (fluxul video, nu ecranul), transcrie local, taie un clip pe apel + 1–3 momente, 9:16 cu subtitrări și bip pe datele private, și le trimite pe Telegram cu „Postează / Aruncă”. Postează doar ce aprobă Lucian, pe un cont nou de clipuri.

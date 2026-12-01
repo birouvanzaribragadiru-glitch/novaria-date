@@ -1,10 +1,10 @@
 {
- "versiune": "1.39",
- "noutati": "Clipurile căzute la editare în timpul live-ului se reîncearcă după live; erorile de montaj se păstrează complet.",
+ "versiune": "1.40",
+ "noutati": "Studioul Sofiei: instalează pachetul de randare și face un test (clipul v3 pe Mac mini, timp + memorie + previzualizare pe Telegram); /sofia îl repornește.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "3d770bbfccda0981ae172fec9ae2f8d13f3e5fd380886b8e4c6736829af24194"
+   "sha256": "3c57ad0d20255a905f50366f4f81b12a3c65cac796adb9bbbdbc03e56cfa2452"
   },
   {
    "nume": "clipper.py",
@@ -49,6 +49,10 @@
   {
    "nume": "clipper_sarcina.md",
    "sha256": "03fded81943b793036e7ef4d51dca0e5e46f059737b5b251b623d843a7679377"
+  },
+  {
+   "nume": "sofia.py",
+   "sha256": "db8655b51acff8ce6c24904065deb8a0ee0049ad0801d0fdb74c8d62a63b08b2"
   }
  ]
 }

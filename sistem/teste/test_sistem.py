@@ -279,5 +279,20 @@ coduri = [subprocess.run([sys.executable, os.path.join(L, 'porneste.py')], env=e
 verifica(coduri[:3] == [3, 3, 3], 'versiunea stricată cade de 3 ori (launchd o tot repornește)')
 verifica(coduri[3] == 0 and open(os.path.join(L, 'a_pornit')).read() == 'vechi' and json.load(open(os.path.join(L, 'revenit.json')))['versiune'] == '2.0'
          and not os.path.exists(os.path.join(L, 'proba.json')), 'a patra oară lansatorul pune la loc versiunea veche și notează revenirea')
+# testul studioului Sofiei: o singură dată de la sine; /sofia îl repornește; o eroare nu oprește sistemul
+import types
+rulari = []
+falsa = types.ModuleType('sofia')
+falsa.test_si_raport = lambda: rulari.append(1) or {'secunde': 250}
+sys.modules['sofia'] = falsa
+s.test_sofia(); s.test_sofia()
+verifica(len(rulari) == 1 and s.citeste_stare()['sofia_test']['secunde'] == 250, 'testul Sofiei rulează o singură dată de la sine și își ține minte rezultatul')
+s.test_sofia(True)
+verifica(len(rulari) == 2, '/sofia îl rulează din nou')
+def cade(): raise RuntimeError('ffmpeg lipsește')
+falsa.test_si_raport = cade; trimise.clear()
+s.test_sofia(True)
+verifica('ffmpeg lipsește' in s.citeste_stare()['sofia_test']['eroare'] and 'Testul studioului Sofiei a dat eroare' in mesaje()[-1],
+         'testul care cade → mesaj cu eroarea, sistemul merge mai departe')
 print(f'\n{reusite} verificări trecute')
 shutil.rmtree(FAKE); shutil.rmtree(ACASA)

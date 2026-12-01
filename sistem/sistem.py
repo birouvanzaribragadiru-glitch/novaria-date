@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.39'
+VERSIUNE = '1.40'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -457,6 +457,36 @@ def rezumat_clipper():
     return '\n'.join(linii)
 
 
+# ------------------------------------------------------------------ Studioul Sofiei: instalarea și testul de randare (sofia.py)
+SOFIA = threading.Lock()                                  # un singur test odată
+
+
+def test_sofia(fortat=False):
+    """O dată după instalare (sau la /sofia): randează clipul v3 pe Mac mini și trimite timpul, memoria și o previzualizare."""
+    with blocaj:
+        st = citeste_stare()
+        if st.get('sofia_test') and not fortat:
+            return
+        st['sofia_test'] = {'pornit': time.time()}
+        scrie_stare(st)
+    if not SOFIA.acquire(blocking=False):
+        trimite('Testul studioului Sofiei rulează deja.', sunet=False)
+        return
+    try:
+        import sofia
+        r = sofia.test_si_raport()
+    except Exception as e:                                # testul nu oprește alarmele
+        r = {'eroare': f'{type(e).__name__}: {e}'}
+        trimite(f"⚠️ Testul studioului Sofiei a dat eroare: {r['eroare']}", sunet=False)
+    finally:
+        SOFIA.release()
+    jurnal(f'testul studioului Sofiei: {r}')
+    with blocaj:
+        st = citeste_stare()
+        st['sofia_test'] = dict(r, la=time.time())
+        scrie_stare(st)
+
+
 # ------------------------------------------------------------------ /acum: ce face Mac mini-ul, într-un mesaj care se actualizează singur
 PANOU = {'id': None, 'pana_la': 0.0, 'text': '', 'ultima': 0.0}
 PANOU_VIU = 15 * 60                                       # cât timp se actualizează singur după /acum sau 🔄
@@ -572,10 +602,13 @@ def asculta():
                 trimite_panou()
             elif text.startswith('/clipper'):
                 trimite(rezumat_clipper(), sunet=False)
+            elif text.startswith('/sofia'):
+                trimite('🎬 Pornesc testul studioului Sofiei: randez clipul v3 (câteva minute) și îți trimit timpul și clipul.', sunet=False)
+                threading.Thread(target=test_sofia, args=(True,), daemon=True).start()
             elif text.startswith('/test'):
                 trimite('🔔 Test: așa arată o alarmă. Dacă ai auzit-o, alarmele merg.')
             elif text.startswith('/'):
-                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/acum — ce face Mac mini-ul acum (clipperul: înregistrare, editare, postare), se actualizează singur\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/test — trimite o alarmă de probă', sunet=False)
+                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/acum — ce face Mac mini-ul acum (clipperul: înregistrare, editare, postare), se actualizează singur\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/sofia — testul studioului Sofiei: randează clipul v3 și măsoară timpul\n/test — trimite o alarmă de probă', sunet=False)
 
 
 # ------------------------------------------------------------------ panoul (rețeaua locală, doar citire)
@@ -648,6 +681,7 @@ def main():
     actualizeaza_si_reporneste()
     if prima:
         trimite('✅ Sistemul AI a pornit pe Mac mini.\n\n' + rezumat() + '\n\nScrie /stare oricând vrei să vezi cum stau.')
+    threading.Thread(target=test_sofia, daemon=True).start()       # o singură dată: testul studioului Sofiei
     with blocaj:
         st = citeste_stare()
         if 'ultimul_raport_zi' not in st:                 # primul raport vine mâine dimineață, nu imediat după instalare
