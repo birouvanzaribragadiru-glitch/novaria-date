@@ -565,5 +565,11 @@ os.remove(cp)
 ba.clipuri_pierdute()
 verifica(comun.citeste_json(banda.REGISTRU)['astept-1']['stare'] == 'pierdut' and 501 in retrase,
          'clipul fără fișier e scos de pe Telegram și nu se mai poate posta')
+# 26. viteză maximă: munca grea nu mai e închisă pe nucleele eficiente (taskpolicy -b), doar puțin sub prioritatea normală
+arg = comun.jos_prioritate()
+verifica('taskpolicy' not in ' '.join(arg) and arg[:2] == ['/usr/bin/nice', '-n'] and 0 < int(arg[2]) <= 5,
+         'transcrierea și montajul pornesc pe toate nucleele, cu Colectorul înainte doar când se întâlnesc (nice ≤ 5)')
+verifica((sys.platform == 'darwin' or comun.scoate_din_fundal(os.getpid()) is False) and 'nice' in comun.stare_prioritate(),
+         'scoaterea frânei de fundal nu strică nimic în afara macOS, iar jurnalul arată prioritatea')
 
 print(f'\n{reusite} verificări trecute')

@@ -16,7 +16,7 @@ import json, os, re, shutil, subprocess, time
 
 from clipper_analiza import plan, plan_live, pregateste, pregateste_live
 from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, cfg, citeste_json, creator_al, creatori, durata, eveniment, retrage_mesaj, verifica_fisier,
-                           jos_prioritate, jurnal, ore_minute, scrie_json, trimite, trimite_video)
+                           jos_prioritate, jurnal, ore_minute, scoate_din_fundal, scrie_json, trimite, trimite_video)
 
 AICI = os.path.dirname(os.path.abspath(__file__))
 REGISTRU = os.path.join(DATE, 'clipuri.json')           # id -> {folder, cid, stare, nr}
@@ -115,6 +115,7 @@ class Banda:
                    HF_HOME=os.path.join(ACASA, 'modele'), HF_HUB_DISABLE_TELEMETRY='1')
         jur = open(os.path.join(folder, fel + '.log'), 'a')
         p = subprocess.Popen(jos_prioritate() + [PYTHON] + args, stdout=jur, stderr=subprocess.STDOUT, env=env, cwd=folder)
+        scoate_din_fundal(p.pid)
         if self.benzi is None:
             self.benzi = {}
         self.benzi[self.BANDA.get(fel, 'video')] = dict(proc=p, fel=fel, folder=folder, de_la=time.time(), text=text, **extra)

@@ -64,3 +64,5 @@
 - În apelurile video, fața bărbatului poate apărea în live; sistemul bipuiește datele, dar nu blurează fețe.
 - Panoul se vede doar în rețeaua locală; de oriunde merge /stare și /clipper în Telegram.
 - Dacă Mac mini-ul se oprește de tot (curent, internet), nu poate trimite alarmă.
+
+**v1.30 (1 dec., 02:40):** viteză maximă la munca grea: transcrierea și montajul pornesc cu nice 5 pe toate nucleele (înainte: `taskpolicy -b` + nice 15, doar nucleele eficiente), iar frâna de fundal moștenită de la jobul launchd se scoate de pe procesul de lucru. La pornire, jurnalul scrie prioritatea supraveghetorului („nice …, fundal da/nu”). Reper înainte (1 dec., 01:45–02:15): transcrierea la 4–7,7× timp real (ex. 2530 s audio în 414 s). De măsurat după, în `clipper.log`.

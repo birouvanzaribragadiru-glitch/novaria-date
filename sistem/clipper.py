@@ -11,9 +11,10 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_banda import Banda  # noqa: E402
 from clipper_comun import (ACASA, DATE, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER, STARE,  # noqa: E402
-                           cfg, citeste_json, creator_al, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json, trimite)
+                           cfg, citeste_json, creator_al, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json,
+                           stare_prioritate, trimite)
 
-VERSIUNE_CLIPPER = '1.2'
+VERSIUNE_CLIPPER = '1.3'
 PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
 AICI = os.path.dirname(os.path.abspath(__file__))
 ALERTA_REPETATA = 6 * 3600
@@ -379,7 +380,7 @@ class Clipper(Banda):
         self.scrie_starea()
 
     def ruleaza(self):
-        jurnal(f'clipper v{VERSIUNE_CLIPPER} pornit; urmăresc: ' + ', '.join('@' + c for c in self.c['conturi']))
+        jurnal(f'clipper v{VERSIUNE_CLIPPER} pornit ({stare_prioritate()}); urmăresc: ' + ', '.join('@' + c for c in self.c['conturi']))
         self.preia_active()
         preluate = {os.path.basename(r['folder']) for r in self.inreg.values()}
         for f in os.listdir(LIVE):                        # o înregistrare întreruptă de o repornire trece la încheiere

@@ -4,7 +4,7 @@
 #   • 1–3 clipuri scurte de moment
 #   • vertical 9:16 (1080×1920), pauzele moarte scoase, bip peste datele private (ies și din subtitrări)
 #   • subtitrări mari, cuvânt cu cuvânt (dacă sunt pornite în config), copertă JPG și o copie mică pentru Telegram
-# Rulează cu prioritate mică (taskpolicy -b + nice). Encodare hardware Apple (h264_videotoolbox), deci CPU puțin.
+# Rulează puțin sub prioritatea normală (nice 5, pe toate nucleele). Encodare hardware Apple (h264_videotoolbox).
 # Folosire: clipper_taie.py <folder> --de-la N                     după live: tot plan_taiere.json
 #          clipper_taie.py <folder> <id_clip> <nr_episod>           un singur clip, renumerotat
 #          clipper_taie.py <folder> --plan <plan_live_K.json> <id_clip> [<nr_episod>]

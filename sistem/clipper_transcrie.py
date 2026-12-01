@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Transcriere locală în română (Whisper pe Apple Silicon, prin MLX), cu momentul fiecărui cuvânt.
-# Rulează cu prioritate mică (o pornește supraveghetorul prin taskpolicy -b + nice), pe bucăți de 10 minute,
+# Rulează puțin sub prioritatea normală (o pornește supraveghetorul prin nice 5, pe toate nucleele), pe bucăți de 10 minute,
 # ca să nu țină în memorie un live întreg (Mac mini-ul are 8 GB și Colectorul are nevoie de ei).
 #
 #   clipper_transcrie.py --live <folder>   în timpul live-ului: transcrie fiecare bucată de 5 minute deja înregistrată

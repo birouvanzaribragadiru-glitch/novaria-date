@@ -1,5 +1,6 @@
 # Decizii
 
+- **1 dec. 2026, 02:30** — Munca grea a clipperului (transcriere, montaj) nu mai rulează cu frâna de fundal (`taskpolicy -b` + nice 15, doar cele 4 nuclee eficiente), ci cu nice 5 pe toate nucleele; frâna moștenită de la jobul launchd se scoate de pe procesul de lucru. *Motiv: Lucian vrea viteză maximă („să le ducă”); transcrierea mergea doar de 4–8× timp real, iar live-urile stăteau la coadă peste o oră. Colectorul trece tot înainte când se întâlnesc (nice), și stă oricum mai mult în așteptare.*
 - **26 nov. 2026** — Module alese: panou + tura de noapte, ziarul zilei în română, memorie de business. În locul „long to short”: banda completă a unui anunț Novaria (poze HDR + curățare, reel, tur 360, anunț pe novaria.ro și Storia, postare pe toate rețelele). *Motiv: Lucian vrea automatizare completă pe fluxul lui real.*
 - **26 nov. 2026** — Nimic nu se publică fără „da” de la Lucian (aprobare pe Telegram). *Motiv: regula lui de publicare.*
 - **26 nov. 2026** — TikTok: cerem auditul aplicației; până trece, IG și FB merg automat, iar pe TikTok clipul vine gata și îl publică el. *Motiv: fără audit, API-ul TikTok publică doar privat.*

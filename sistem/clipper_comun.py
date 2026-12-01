@@ -4,7 +4,7 @@
 #   ~/ClipperTikTok/            mediul Python, ffmpeg, recorderul open-source, config.json (conturile urmărite), jurnalul
 #   ~/Movies/ClipperTikTok/     înregistrările și clipurile (se șterg singure)
 # Tokenul botului se citește din ~/SistemAI/config.json; nu se copiază nicăieri.
-import json, os, re, shutil, subprocess, time
+import json, os, re, shutil, subprocess, sys, time
 from datetime import datetime
 
 SISTEM = os.path.expanduser(os.environ.get('SISTEM_ACASA', '~/SistemAI'))
@@ -285,5 +285,36 @@ def ore_minute(sec):
 
 
 def jos_prioritate():
-    """Argumente care pornesc o comandă cu prioritate mică (nucleele eficiente, I/O lent), ca să nu încetinească Colectorul."""
-    return ['/usr/sbin/taskpolicy', '-b', '/usr/bin/nice', '-n', '15']
+    """Argumente care pornesc munca grea (transcriere, montaj) puțin sub prioritatea normală: folosește și nucleele de performanță,
+    dar când se întâlnește cu Colectorul (Chrome), Colectorul trece înainte. Până la v1.29 era taskpolicy -b + nice 15,
+    adică doar cele 4 nuclee eficiente și I/O lent; Lucian a cerut viteză maximă (1 dec. 2026)."""
+    return ['/usr/bin/nice', '-n', '5']
+
+
+def scoate_din_fundal(pid):
+    """Un job launchd cu ProcessType Background își trece frâna (doar nucleele eficiente, I/O lent) și copiilor.
+    O scoatem de pe procesul de muncă grea: setpriority(PRIO_DARWIN_PROCESS, pid, 0). Pe alt sistem decât macOS nu face nimic."""
+    if sys.platform != 'darwin':
+        return False
+    try:
+        import ctypes
+        return ctypes.CDLL(None, use_errno=True).setpriority(4, int(pid), 0) == 0
+    except Exception:
+        return False
+
+
+def stare_prioritate():
+    """Pentru jurnal: nice-ul supraveghetorului și dacă rulează ca proces de fundal (frâna macOS)."""
+    try:
+        nice = os.getpriority(os.PRIO_PROCESS, 0)
+    except (AttributeError, OSError):
+        nice = '?'
+    fundal = '?'
+    if sys.platform == 'darwin':
+        try:
+            import ctypes
+            r = ctypes.CDLL(None).getpriority(4, 0)
+            fundal = 'da' if r > 0 else 'nu' if r == 0 else '?'
+        except Exception:
+            pass
+    return f'nice {nice}, fundal {fundal}'
