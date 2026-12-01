@@ -305,19 +305,23 @@ class Banda:
 
     def taie_urmatorul_live(self, folder):
         L = self.stare_live(folder)
-        if not L.get('de_taiat'):
+        live = citeste_json(os.path.join(folder, 'sesiune.json')).get('etapa') in ETAPE_LIVE
+        coada = L.get('de_taiat') or []
+        k = next((k for k, x in enumerate(coada) if not (x.get('dupa_live') and live)), None)   # reîncercările: abia după live
+        if k is None:
             return False
-        x = L['de_taiat'][0]
+        x, rest = coada[k], coada[:k] + coada[k + 1:]
         clip = next((c for c in citeste_json(os.path.join(folder, x['plan'])).get('clipuri', [])
                      if f"{c['fel']}{c['nr']:02d}" == x['cid']), None)
         if not clip:
-            self.stare_live(folder, de_taiat=L['de_taiat'][1:])
+            self.stare_live(folder, de_taiat=rest)
             return False
         nr = (x.get('nr') or self.numar_episod(folder=folder)) if clip['fel'] == 'apel' else None
         x = dict(x, nr=nr)
-        self.stare_live(folder, de_taiat=L['de_taiat'][1:], in_lucru=x)
+        self.stare_live(folder, de_taiat=rest, in_lucru=x)
         self.porneste_greu('taiere_live', [os.path.join(AICI, 'clipper_taie.py'), folder, '--plan', x['plan'], x['cid'], str(nr or '')],
-                           folder, text=eticheta_clip(clip, nr), cid=x['cid'], plan=x['plan'], nr=nr)
+                           folder, text=eticheta_clip(clip, nr), cid=x['cid'], plan=x['plan'], nr=nr,
+                           reincercat=bool(x.get('reincercat')))
         return True
 
     # -------------------------------------------------------------- după transcriere / tăiere / renumerotare
@@ -356,6 +360,13 @@ class Banda:
                     ok = self.livreaza(folder, s, clip, cheie, rez, sarite, erori) or ok
                 if not ok and self.automat():
                     self.elibereaza_numar(g.get('nr'), self.creator(folder)['id'])
+                if erori and not ok and not g.get('reincercat'):
+                    # o eroare la editare în timpul live-ului nu pierde clipul: se mai încearcă o dată, din înregistrarea completă
+                    self.stare_live(folder, de_taiat=self.stare_live(folder).get('de_taiat', []) + [
+                        {'plan': g['plan'], 'cid': g['cid'], 'dupa_live': True, 'reincercat': True}])
+                    trimite(f'⚠️ {eticheta_clip(clip, None)} a dat eroare la editare; îl mai încerc o dată după ce se termină live-ul.')
+                    eveniment(f'🔁 {eticheta_clip(clip, None)}: reîncerc editarea după live')
+                    erori = []
                 for x in sarite:
                     trimite(f'⏭ Sărit (protecția datelor): {x}')
                 for x in erori:

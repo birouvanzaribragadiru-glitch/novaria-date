@@ -9,7 +9,7 @@
 #          clipper_taie.py <folder> <id_clip> <nr_episod>           un singur clip, renumerotat
 #          clipper_taie.py <folder> --plan <plan_live_K.json> <id_clip> [<nr_episod>]
 #                                     în timpul live-ului: un clip din bucata care încă se înregistrează
-import json, math, os, re, subprocess, sys
+import json, math, os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_analiza import cronologie_live, cuvinte, norm  # noqa: E402
@@ -153,6 +153,21 @@ FELURI_SUNET = ('ras', 'ras_mare', 'huiduieli', 'ooo', 'soc', 'aww', 'aplauze', 
                 'zgarietura', 'whoosh')
 SUNETE_MAX = 2
 SUNET_VOLUM = 0.8      # biblioteca e la -20 LUFS, vorba după loudnorm la -14: efectele stau ~8 dB sub vorbă
+
+
+def pastreaza_eroarea(nume, cmd, graf_cale, stderr):
+    """Tot ce trebuie ca să se înțeleagă un montaj eșuat (comanda, graful, mesajele ffmpeg), în ~/ClipperTikTok/erori_montaj:
+    sesiunea se poate șterge între timp. Întoarce primul rând de eroare din ffmpeg, pentru jurnal."""
+    d = os.path.join(ACASA, 'erori_montaj')
+    os.makedirs(d, exist_ok=True)
+    try:
+        graf = open(graf_cale, encoding='utf-8').read()
+    except OSError:
+        graf = ''
+    cale = os.path.join(d, time.strftime('%Y%m%d-%H%M%S_') + nume + '.txt')
+    open(cale, 'w', encoding='utf-8').write(' '.join(cmd) + '\n\n' + graf + '\n\n' + stderr[-12000:])
+    linii = [l.strip() for l in stderr.splitlines() if re.search(r'error|invalid|failed|cannot|no such', l, re.I)]
+    return (linii[0] if linii else stderr.strip()[-200:])[:240] + f' (detalii: erori_montaj/{os.path.basename(cale)})'
 
 
 def efecte_sonore(clip, principal, lung_hook, total):
@@ -531,13 +546,14 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     for incercare in (1, 2):                              # verificat prin decodare; un fișier stricat se reface o dată
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0 and (zoom or final_png or sfx):
-            jurnal(f'{nume}: montajul cu zoom/card/efecte a dat eroare ({r.stderr[-300:].strip()}); îl refac fără ele')
+            jurnal(f'{nume}: montajul cu zoom/card/efecte a dat eroare: {pastreaza_eroarea(nume, cmd, graf_cale, r.stderr)}; '
+                   'îl refac fără ele')
             for f in (graf_cale, titlu_png, marca_png, final_png):
                 if f and os.path.exists(f):
                     os.remove(f)
             return randeaza(folder, clip, nr_episod, subtitrari, lista, marca, parte, adaugiri=False)
         if r.returncode != 0:
-            raise RuntimeError('ffmpeg: ' + r.stderr[-1500:])
+            raise RuntimeError('ffmpeg: ' + pastreaza_eroarea(nume, cmd, graf_cale, r.stderr) + ' … ' + r.stderr[-800:])
         stricat = verifica_fisier(final) or verifica_fisier(previzualizare)
         if not stricat:
             break

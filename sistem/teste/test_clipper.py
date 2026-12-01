@@ -331,6 +331,29 @@ ba.publicari()
 verifica(not os.path.exists(os.path.join(banda.PUBLICARE, IA)) and comun.citeste_json(banda.EPISOADE)['urmatorul'] == 10,
          '„Nu-l posta”: clipul iese din coadă, iar Ep. 10 se refolosește')
 
+# un clip tăiat în timpul live-ului care dă eroare nu se pierde: se mai încearcă o dată, după ce se termină live-ul
+ses_fl = comun.citeste_json(os.path.join(fl, 'sesiune.json'))
+comun.scrie_json(os.path.join(fl, 'sesiune.json'), dict(ses_fl, etapa='inregistrare'))
+comun.scrie_json(os.path.join(fl, 'live_stare.json'), dict(comun.citeste_json(os.path.join(fl, 'live_stare.json')), de_taiat=[], in_lucru=None))
+comun.scrie_json(os.path.join(fl, 'clipuri.json'), {'apel01': {'eroare': 'ffmpeg: Terminating thread with return code -22', 'clip': gclip}})
+mesaje.clear(); pornite.clear()
+ba.benzi = {'video': {'proc': P(), 'fel': 'taiere_live', 'folder': fl, 'de_la': time.time(), 'cid': 'apel01', 'plan': 'plan_live_1.json', 'nr': 10}}
+ba.banda()
+coada_fl = comun.citeste_json(os.path.join(fl, 'live_stare.json')).get('de_taiat', [])
+verifica([x['cid'] for x in coada_fl] == ['apel01'] and coada_fl[0].get('dupa_live') and not any(p[0] == 'taiere_live' for p in pornite)
+         and any('după ce se termină live-ul' in m for m in mesaje),
+         'tăierea live dă eroare: clipul se pune deoparte și se reîncearcă după live (nu în timpul lui)')
+comun.scrie_json(os.path.join(fl, 'sesiune.json'), dict(ses_fl, etapa='inregistrat'))
+verifica(ba.taie_urmatorul_live(fl) and pornite[-1][0] == 'taiere_live' and pornite[-1][1][-2] == 'apel01',
+         'după ce s-a terminat live-ul, clipul se taie din nou, din înregistrarea completă')
+mesaje.clear()
+ba.benzi = {'video': {'proc': P(), 'fel': 'taiere_live', 'folder': fl, 'de_la': time.time(), 'cid': 'apel01', 'plan': 'plan_live_1.json',
+                      'nr': 10, 'reincercat': True}}
+ba.banda()
+verifica(not comun.citeste_json(os.path.join(fl, 'live_stare.json')).get('de_taiat') and any('n-a ieșit' in m for m in mesaje),
+         'a doua oară nu se mai reîncearcă: vine mesajul că n-a ieșit')
+comun.scrie_json(os.path.join(fl, 'sesiune.json'), ses_fl)
+
 sar, err = [], []
 ok = ba.livreaza(fl, {'cont': 'x'}, gclip, 'apel01', {'eroare': 'ffmpeg: [in#0/flv @ 0x1] Packet mismatch -45077 [Parsed_concat_26] Input link in0:v0'}, sar, err)
 video.clear()
