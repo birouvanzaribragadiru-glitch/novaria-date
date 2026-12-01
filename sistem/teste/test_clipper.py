@@ -650,4 +650,37 @@ verifica('mâine' in panou.cand_pleaca(la(2, 23, 30)) and 'azi' in panou.cand_pl
          'mesajul de la aprobare spune când pleacă: azi sau mâine, între 11 și 23 (ziua: nimic în plus)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 
+# 29. chatul arată unde s-a întâmplat ceva (val de reacții, ploaie de inimioare necerută); pe ecran nu apare
+fc = os.path.join(comun.LIVE, '2026-12-09_21-00_cont_chat'); os.makedirs(fc)
+t0 = 1800000000.0
+ses = {'etapa': 'gata', 'cont': 'cont_v', 'parti': [{'start': t0, 'durata': 600}]}
+comun.scrie_json(os.path.join(fc, 'sesiune.json'), ses)
+ev_chat = [{'w': t0 + t, 'tip': 'com', 'text': 'salut'} for t in range(0, 600, 20)]                 # chat obișnuit
+ev_chat += [{'w': t0 + t, 'tip': 'like', 'n': 12} for t in range(0, 600, 10)]                      # inimioare obișnuite
+ev_chat += [{'w': t0 + 201 + k, 'tip': 'com', 'text': x} for k, x in
+            enumerate(['hahahaha 😂', 'nu pot 🤣', 'ce a zis?? 😱', 'hahah', 'mincinos 😂', 'doamne'])]
+ev_chat += [{'w': t0 + 403, 'tip': 'like', 'n': 300}]                                              # ploaie necerută
+ev_chat += [{'w': t0 + 503, 'tip': 'like', 'n': 400}]                                              # după „dați tap”
+with open(os.path.join(fc, 'chat.jsonl'), 'w', encoding='utf-8') as fp:
+    fp.write('\n'.join(json.dumps(e, ensure_ascii=False) for e in sorted(ev_chat, key=lambda e: e['w'])) + '\n')
+segs = [{'start': float(t), 'end': t + 5.0, 'text': x} for t, x in
+        [(190, 'și atunci i-am zis că am 25 de ani'), (215, 'gata, mergem mai departe'), (390, 'uite ce face'),
+         (492, 'hai dați tap tap pe ecran să ajungem la 10 mii'), (520, 'mulțumesc')]]
+ex = an.explozii_chat(fc, ses, 0, 600, segs)
+verifica([round(x['secunda']) for x in ex] == [200, 400] and ex[0]['fel'] != 'inimioare' and ex[1]['fel'] == 'inimioare',
+         'chatul arată valul de reacții și ploaia de inimioare, la secunda lor; inimioarele cerute („dați tap”) nu contează')
+lin = an.linii_transcriere(fc, ses, segs, 0, 600)
+i = next((k for k, x in enumerate(lin) if x.startswith('>>> 200')), -1)
+verifica(i > 0 and lin[i - 1].startswith('190.0 |') and lin[i + 1].startswith('215.0 |') and 'dinainte' in lin[i],
+         'analiza vede semnalul din chat chiar în transcriere, după replica la care a reacționat publicul')
+verifica('chat_pe_ecran' not in comun.IMPLICIT and not hasattr(taie, 'comentarii_chat'),
+         'comentariile din chat nu apar pe ecran (Lucian, 1 dec.)')
+verifica(taie.varf_iesire({'varf': 120.0}, [[100.0, 140.0]], 3.0) == 23.0 and taie.varf_iesire({}, [[100.0, 140.0]], 0) is None,
+         'zoomul cade exact pe vârful ales de analiză (socotit după hook), iar fără vârf nu se pune')
+verifica('PARTEA 2' in taie.text_final({'fel': 'apel'}, (1, 3, [])) and 'EPISODUL' in taie.text_final({'fel': 'apel'}, None)
+         and taie.text_final({'fel': 'apel'}, (3, 3, [])).startswith('👉') and 'PROFIL' in taie.text_final({'fel': 'moment'}, None),
+         'cardul de final trimite la partea următoare, la episodul următor sau la profil')
+verifica(taie.voce_hook('Florin jură că are 60 de ani', os.path.join(fc, 'v.mp3')) is None,
+         'vocea paginii nu pornește până nu o aprobă Lucian (implicit oprită, fără nicio cerere în rețea)')
+
 print(f'\n{reusite} verificări trecute')

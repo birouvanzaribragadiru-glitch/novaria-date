@@ -122,6 +122,98 @@ def deseneaza_marca(text, cale):
     img.save(cale)
 
 
+# ------------------------------------------------------------------ ce face clipul al paginii (Lucian, 1 dec. 2026)
+# TikTok scoate din „Pentru tine” ce e doar preluat, fără nimic nou: clipul primește un zoom scurt pe vârf cu un accent
+# de sunet discret, un card de final și (după ce o aprobă Lucian) vocea paginii la început. Comentariile din chat NU apar
+# pe ecran (Lucian, 1 dec.): chatul doar arată analizei unde s-a întâmplat ceva.
+ZOOM = 1.12
+ZOOM_SECUNDE = 1.4
+FINAL_SECUNDE = 1.8
+
+
+def varf_iesire(clip, principal, lung_hook):
+    """Secunda din clipul final a vârfului ales de analiză (în corpul clipului, după hook), sau None."""
+    t = clip.get('varf')
+    if t is None:
+        return None
+    o = la_iesire(principal)(float(t))
+    return None if o is None else lung_hook + o
+
+
+def text_final(clip, parte):
+    if parte and parte[0] < parte[1]:
+        return f'👉 PARTEA {parte[0] + 1} E PE PROFIL'
+    if clip.get('fel') == 'apel':
+        return '👉 URMĂREȘTE PENTRU EPISODUL URMĂTOR'
+    return '👉 MAI MULTE MOMENTE PE PROFIL'
+
+
+def voce_hook(text, cale):
+    """Vocea paginii la începutul clipului (ElevenLabs). Doar cu „voce_hook” pornit și cheia + vocea în config; altfel None."""
+    c = cfg()
+    if not (c.get('voce_hook') and c.get('elevenlabs_cheie') and c.get('elevenlabs_voce') and (text or '').strip()):
+        return None
+    if os.path.exists(cale) and os.path.getsize(cale) > 1000:      # deja generată: nu plătim de două ori
+        return cale
+    import urllib.request
+    cerere = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{c['elevenlabs_voce']}?output_format=mp3_44100_128",
+        data=json.dumps({'text': text.strip()[:160], 'model_id': c.get('elevenlabs_model') or 'eleven_multilingual_v2'}).encode(),
+        headers={'xi-api-key': c['elevenlabs_cheie'], 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'})
+    try:
+        with urllib.request.urlopen(cerere, timeout=40) as r:
+            open(cale, 'wb').write(r.read())
+    except Exception as e:
+        jurnal(f'vocea de la început n-a mers ({type(e).__name__}); clipul iese fără ea')
+        return None
+    return cale if os.path.getsize(cale) > 1000 else None
+
+
+def scrie_rand(img, x, y, text, marime, culoare):
+    """Un rând de text cu emoji colorate (ca la titlu). Întoarce lățimea."""
+    from PIL import ImageDraw, ImageFont, Image
+    font = ImageFont.truetype(FONT_TITLU, marime)
+    try:
+        font_e = ImageFont.truetype(FONT_EMOJI, 160)
+    except OSError:
+        font_e = None
+    d = ImageDraw.Draw(img)
+    x0 = x
+    for f, em in bucati(text):
+        if em:
+            if not font_e:
+                continue
+            for ch in [c for c in f if ord(c) not in (0xFE0F, 0x200D)]:
+                if img is not None:
+                    e_img = Image.new('RGBA', (180, 180), (0, 0, 0, 0))
+                    ImageDraw.Draw(e_img).text((0, 0), ch, font=font_e, embedded_color=True)
+                    e_img = e_img.crop(e_img.getbbox() or (0, 0, 1, 1)).resize((int(marime * 1.05), int(marime * 1.05)))
+                    img.alpha_composite(e_img, (int(x + marime * 0.05), int(y + marime * 0.1)))
+                x += marime * 1.15
+        else:
+            d.text((x, y), f, font=font, fill=culoare)
+            x += font.getlength(f)
+    return x - x0
+
+
+def latime_rand(text, marime):
+    from PIL import ImageFont
+    font = ImageFont.truetype(FONT_TITLU, marime)
+    return sum(marime * 1.15 * len([c for c in f if ord(c) not in (0xFE0F, 0x200D)]) if em else font.getlength(f)
+               for f, em in bucati(text))
+
+
+def deseneaza_final(text, cale):
+    """Cardul de final, pe treimea de jos (nu acoperă reacția de la sfârșit)."""
+    from PIL import Image, ImageDraw
+    m, pad = 50, 30
+    w = min(L - 60, int(latime_rand(text, m)) + 2 * pad)
+    img = Image.new('RGBA', (w, m + 2 * pad + 10), (0, 0, 0, 0))
+    ImageDraw.Draw(img).rounded_rectangle([0, 0, w - 1, m + 2 * pad + 9], radius=34, fill=(235, 30, 70, 240))
+    scrie_rand(img, (w - latime_rand(text, m)) / 2, pad - 4, text, m, (255, 255, 255, 255))
+    img.save(cale)
+
+
 def fps_sursa(cale):
     """Cadrele pe secundă ale fluxului (live-urile TikTok au 25): le păstrăm, ca mișcarea să nu sacadeze."""
     try:
@@ -284,8 +376,9 @@ def sursa_video(folder, clip):
     return os.path.join(folder, 'brut.mp4'), 0.0
 
 
-def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, parte=None):
-    """parte = (k, n, intervale): partea k din n a unui apel prea lung; doar prima are hook."""
+def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, parte=None, adaugiri=True):
+    """parte = (k, n, intervale): partea k din n a unui apel prea lung; doar prima are hook.
+    adaugiri = zoomul pe vârf, cardul de final și vocea; dacă ffmpeg cade cu ele, clipul se reface o dată fără ele."""
     brut, decalaj_sursa = sursa_video(folder, clip)
     FPS = fps_sursa(brut)
     if lista is None:
@@ -315,6 +408,15 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     bipuri = [b for b in clip.get('bipuri', []) if b[1] >= min(s0, hook[0] if hook else s0) and b[0] <= max(s1, hook[1] if hook else s1)]
     lung_hook = (hook[1] - hook[0]) if hook else 0.0
     total = sum(b - a for a, b in segmente)
+    c = cfg() if adaugiri else {'zoom_varf': False, 'card_final': False}
+    zoom = None                                           # (secunda din sursă, secunda din clip, durata)
+    tv = varf_iesire(clip, principal, lung_hook) if c.get('zoom_varf', True) else None
+    if tv is not None:
+        v = float(clip['varf'])
+        capat = next(b for a, b in principal if a <= v <= b)
+        dz = min(ZOOM_SECUNDE, capat - v, total - FINAL_SECUNDE - tv)  # doar pe o bucată netăiată, înainte de card
+        if dz >= 0.6:
+            zoom = (v, tv, dz)
 
     titlu_png = os.path.join(out_dir, nume + '_titlu.png')
     eticheta = f'EP. {nr_episod}' if (clip['fel'] == 'apel' and nr_episod) else ('MOMENTUL' if clip['fel'] == 'moment' else '')
@@ -359,13 +461,47 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     marca_png = os.path.join(out_dir, nume + '_marca.png') if marca else None
     if marca_png:
         deseneaza_marca(marca, marca_png)
+    final_png = None
+    if c.get('card_final', True) and total >= 12:
+        final_png = os.path.join(out_dir, nume + '_final.png')
+        deseneaza_final(text_final(clip, parte), final_png)
+    voce, dv = None, 0.0
+    if adaugiri and (not parte or parte[0] == 1):        # vocea paginii doar la începutul primei părți
+        voce = voce_hook(clip.get('voce'), os.path.join(out_dir, nume + '_voce.mp3'))
+        dv = (durata(voce) or 0) if voce else 0.0
+        if voce and not (0.5 < dv <= min(6.0, total - 3)):
+            voce = None
+    # intrările, în ordine: sursa, hook, titlu, semnătură, vârful (pentru zoom), cardul de final, vocea
+    urm = titlu_in + 1 + (1 if marca_png else 0)
+    zoom_in, final_in, voce_in = urm, urm + (1 if zoom else 0), urm + (1 if zoom else 0) + (1 if final_png else 0)
+    if zoom:                                              # vârful mai aproape: citit separat din sursă, ca la hook
+        graf += [f"[{zoom_in}:v]{vert},fps={FPS},format=yuv420p,crop=iw/{ZOOM}:ih/{ZOOM},scale={L}:{H}:flags=bicubic,setsar=1,"
+                 f"setpts=PTS-STARTPTS+{zoom[1]:.3f}/TB[vz]", '[vc][vz]overlay=0:0:eof_action=pass[vcz]']
+        fundal = fundal.replace('[vc]', '[vcz]', 1)
     graf += [fundal + '[vs]',
              # titlul: o singură imagine, decodată o dată și ținută pe ecran doar primele secunde
-             f"[vs][{titlu_in}:v]overlay=0:0:eof_action=repeat:enable='between(t,0,{durata_titlu:.2f})'" + ('[vt]' if marca_png else '[vout]')]
+             f"[vs][{titlu_in}:v]overlay=0:0:eof_action=repeat:enable='between(t,0,{durata_titlu:.2f})'[vt]"]
+    imagine = '[vt]'
     if marca_png:                                         # semnătura seriei, discretă, în stânga, pe tot clipul
-        graf += [f'[vt][{titlu_in + 1}:v]overlay=36:600:eof_action=repeat[vout]']
+        graf += [f'[vt][{titlu_in + 1}:v]overlay=36:600:eof_action=repeat[vsem]']
+        imagine = '[vsem]'
+    if final_png:                                         # cardul de final, sub subtitrări, în ultimele secunde
+        graf += [f"{imagine}[{final_in}:v]overlay=(W-w)/2:1420:eof_action=repeat:enable='gte(t,{total - FINAL_SECUNDE:.2f})'[vfin0]"]
+        imagine = '[vfin0]'
+    graf += [f'{imagine}null[vout]']
+    sunet_final = '[ac]'
+    if zoom:                                              # un accent jos și scurt pe vârf, discret, nu efect de joc
+        graf += [f"aevalsrc='0.35*sin(2*PI*(48+90*exp(-14*t))*t)*exp(-6*t)':s=48000:d=0.7,"
+                 f"aformat=sample_fmts=fltp:channel_layouts=stereo,adelay={int(zoom[1] * 1000)}:all=1[acc]",
+                 '[ac][acc]amix=inputs=2:normalize=0:duration=first[aacc]']
+        sunet_final = '[aacc]'
+    if voce:                                              # vocea peste începutul clipului, cu originalul coborât sub ea
+        graf += [f'[{voce_in}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,adelay=150:all=1[vox]',
+                 f"{sunet_final}volume=0.3:enable='between(t,0.15,{0.15 + dv:.2f})'[aduc]",
+                 '[aduc][vox]amix=inputs=2:normalize=0:duration=first[avox]']
+        sunet_final = '[avox]'
     graf += [
-             '[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,asplit=2[aout][apre]',
+             f'{sunet_final}loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,asplit=2[aout][apre]',
              # o singură trecere: clipul pentru TikTok și copia mică pentru Telegram ies din aceeași decodare și același filtru
              '[vout]split=2[vfin][vpre0]', '[vpre0]scale=720:1280:flags=bicubic[vpre]']
     graf_cale = os.path.join(out_dir, nume + '.graf')
@@ -380,13 +516,21 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     previzualizare = os.path.join(out_dir, nume + '_telegram.mp4')
     kbps = max(500, int(TELEGRAM_MB * 8000 / max(total, 1)) - 100)
     cmd = [FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-progress', PROGRES_FFMPEG] + intrari + [
-           '-i', titlu_png] + (['-i', marca_png] if marca_png else []) + ['-/filter_complex', graf_cale, '-map', '[vfin]', '-map', '[aout]',
+           '-i', titlu_png] + (['-i', marca_png] if marca_png else []) + (
+           ['-hwaccel', 'videotoolbox', '-reinit_filter', '0', '-ss', f'{zoom[0] - ds:.3f}', '-t', f'{zoom[2]:.3f}', '-i', brut]
+           if zoom else []) + (['-i', final_png] if final_png else []) + (['-i', voce] if voce else []) + ['-/filter_complex', graf_cale, '-map', '[vfin]', '-map', '[aout]',
            '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', '10M', '-maxrate', '14M', '-bufsize', '20M', '-profile:v', 'high',
            '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final,
            '-map', '[vpre]', '-map', '[apre]', '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', f'{min(kbps, 2500)}k',
            '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', previzualizare]
     for incercare in (1, 2):                              # verificat prin decodare; un fișier stricat se reface o dată
         r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0 and (zoom or final_png or voce):
+            jurnal(f'{nume}: montajul cu zoom/card/voce a dat eroare ({r.stderr[-300:].strip()}); îl refac fără ele')
+            for f in (graf_cale, titlu_png, marca_png, final_png):
+                if f and os.path.exists(f):
+                    os.remove(f)
+            return randeaza(folder, clip, nr_episod, subtitrari, lista, marca, parte, adaugiri=False)
         if r.returncode != 0:
             raise RuntimeError('ffmpeg: ' + r.stderr[-1500:])
         stricat = verifica_fisier(final) or verifica_fisier(previzualizare)
@@ -400,7 +544,7 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     coperta = os.path.join(out_dir, nume + '_coperta.jpg')
     subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-ss', '1.0', '-i', final, '-frames:v', '1',
                     '-q:v', '3', coperta], capture_output=True)
-    for f in (graf_cale, titlu_png, marca_png):
+    for f in (graf_cale, titlu_png, marca_png, final_png):
         if f and os.path.exists(f):
             os.remove(f)
     return {'fisier': final, 'telegram': previzualizare, 'coperta': coperta, 'durata': round(lung, 1),

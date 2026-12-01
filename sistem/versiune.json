@@ -1,18 +1,18 @@
 {
- "versiune": "1.34",
- "noutati": "Ore de postare: ziua (11–23) pe loc; ce aprobi noaptea pleacă a doua zi, întins între 11:00 și 23:00.",
+ "versiune": "1.35",
+ "noutati": "Chatul (valuri de râs/șoc, inimioare necerute) arată analizei unde e momentul; pe ecran nu apar comentarii. Clipurile au zoom + accent pe vârf și card de final; vocea paginii rămâne oprită până o aprobă Lucian.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "cfd08791c1cf600642b61118a341afbb38897ab0b598ca6fb98f0472bae4c05a"
+   "sha256": "6f5d3168fb410c80bb8c2b34d2a5c3d2e1a09e87391c367660465df441485f74"
   },
   {
    "nume": "clipper.py",
-   "sha256": "979b3eaace9b79e1d6f5eb175a614f092514e7e4083545338ea5d4076c416552"
+   "sha256": "4b5dd4dc9e2f1fb4933fa271eeefb3dd4de3cd48a3449b9778749f3723e3aa3b"
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "1ed361fe4043c312d1146282488f27beafbab40811fcbce0ff2dbf884b71b392"
+   "sha256": "027e2e6460f6e649596d6e9f0259718b77a51308e61fabbcba1e10ac93c2a90a"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -28,11 +28,11 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "c6bb4a5fe04f405fd0507864ce2ae741df2221fc200389211748d2b348f42456"
+   "sha256": "dab11f3da1573034bfe474e77511d3729460859e69464228e47e2e8d900a01f6"
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "302be52c48bcb8988df1cf0f1c3677ad72ad9f0d030175114ce601c6530244a9"
+   "sha256": "0ddc911646f0adde4f0920b705cdb4e77d8b2e43409010a2cf7f508ceb9b39ae"
   },
   {
    "nume": "clipper_banda.py",
@@ -48,7 +48,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "b3d4af89c566824868226d6e47fdd4b6f95dea675af30a0031b9dace64d1ac25"
+   "sha256": "9caca69724e781b7b85ad586beb3a896908442eef3fa093fa97f7bb6469dfbb0"
   }
  ]
 }

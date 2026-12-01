@@ -28,7 +28,7 @@ Ordinea contează (live-ul încă merge, iar Lucian vrea clipurile cât mai repe
 
 Pentru fiecare folder din listă:
 
-1. Citește **în întregime** `cerere_live.md`. Începutul ei spune până la ce secundă e transcris live-ul, de la ce secundă încep rândurile, ce apeluri s-au tăiat deja și câte momente mai sunt permise. Urmează transcrierea Whisper (`secunda | text`, cu secundele live-ului întreg) și chatul pe minut.
+1. Citește **în întregime** `cerere_live.md`. Începutul ei spune până la ce secundă e transcris live-ul, de la ce secundă încep rândurile, ce apeluri s-au tăiat deja și câte momente mai sunt permise. Urmează transcrierea Whisper (`secunda | text`, cu secundele live-ului întreg), cu semnalele din chat printre rânduri (`>>> secunda | CHAT: ...`, vezi regulile), și chatul pe minut.
 2. Scrie `analiza_live.json` (întâi `analiza_live.json.tmp`, apoi `mv`), cu structura de la 1B, plus:
    - `"gata_pana_la"`: secunda până la care ai terminat. Dacă la final e un apel care încă merge (sau abia începe), e **începutul** lui; altfel, aproape de secunda până la care e transcris.
    - în `apeluri` intră **doar** apelurile încheiate sigur: după ele urmează vorbă cu chatul, alt apel sau închiderea. Un apel neterminat la final **nu intră**; îl primești întreg în cererea următoare.
@@ -50,7 +50,7 @@ Pentru fiecare folder din listă: citește **în întregime** `cerere_analiza.md
       "prenume": "Dorel", "oras": "Pitești",
       "actiune": "îi cere mâna după 4 minute",
       "titlu": "Dorel îi cere mâna după 4 minute 💍",
-      "hook": [1102.3, 1105.6], "varf": 1102.3, "dezvaluire": 1150.2,
+      "hook": [1102.3, 1105.6], "varf": 1102.3, "dezvaluire": 1150.2, "voce": "Ascultă ce i-a promis după 4 minute",
       "replici": [{"start": 950.1, "end": 953.0, "text": "..."}],
       "date_personale": [{"fel": "nume de familie", "text": "Popescu", "t": 845.2}],
       "sigur": true, "motiv_nesigur": null,
@@ -58,7 +58,8 @@ Pentru fiecare folder din listă: citește **în întregime** `cerere_analiza.md
     }
   ],
   "momente": [
-    {"start": 1140.0, "end": 1175.0, "prenume": "Dorel", "titlu": "Fața lui când a aflat 😱", "scor": 9,
+    {"start": 1140.0, "end": 1175.0, "prenume": "Dorel", "titlu": "Fața lui când a aflat 😱", "scor": 9, "varf": 1151.0,
+     "voce": "Uite ce față face când află",
      "descriere": "...", "hashtaguri": ["#mioara"], "date_personale": []}
   ]
 }
@@ -72,6 +73,9 @@ Reguli (valabile și la 1A):
 - **actiune**: ce face el memorabil, scurt, la persoana a 3-a („îi cere mâna după 4 minute”, „îi cântă la telefon”, „își prezintă mama”), cu durata când contează.
 - **titlu**: „Prenume + acțiune + un emoji potrivit”, cel mult 50 de caractere, fără ghilimele și fără numărul episodului (îl pune sistemul). E și primul rând al descrierii și textul scris pe imagine (TikTok îl citește pentru căutare), deci vezi regulile SEO de mai jos.
 - **hook**: 2–4 s cu cea mai tare replică sau reacție (de obicei vârful sau reacția la dezvăluire). Apare în primele secunde ale clipului, deci trebuie să atragă fără să explice. **varf**: secunda vârfului. **dezvaluire**: secunda în care creatorul spune că e bărbat (`null` dacă nu se întâmplă).
+- **Semnalele din chat** (`>>> secunda | CHAT: val de reacții / val de comentarii / ploaie de inimioare`): publicul a reacționat brusc acolo, deci în cele ~3–20 s **dinainte** de rând s-a întâmplat ceva (o replică, o gafă, o reacție, ceva văzut pe ecran). Citește atent rândurile acelea: acolo e de obicei momentul și `varf`-ul. Semnalul doar arată unde să te uiți: dacă transcrierea nu arată nimic tare acolo (de ex. creatorul a cerut inimioare sau a salutat pe cineva), nu face moment din el. Comentariile din chat **nu apar pe imagine** și nu se citează în titlu sau descriere.
+- **varf** (și la momente): secunda celui mai tare punct (replica, reacția). Acolo clipul face un zoom scurt cu un accent de sunet, deci alege secunda exactă, nu începutul frazei.
+- **voce**: o propoziție scurtă (cel mult ~10 cuvinte) pe care o spune vocea paginii la începutul clipului, ca un prieten care îți arată ceva: stârnește curiozitate fără să strice finalul, fără date private, fără nimic ce nu se vede în clip. Ex.: „Ascultă ce i-a promis după 4 minute”. Se folosește doar după ce Lucian aprobă vocea.
 - **replici**: 2–4 cele mai bune replici, cu `start` / `end`.
 - **date_personale** — protecția celor sunați. Prenumele și orașul rămân. Trece **toate** mențiunile despre bărbatul sunat (spuse de el sau de creator) de:
   - `nume de familie`;
@@ -93,7 +97,7 @@ TikTok e motor de căutare: indexează textul de pe imagine (titlul), descrierea
 - **descrierea** (2–3 propoziții, cel mult ~220 de caractere înainte de hashtaguri): prima propoziție conține numele seriei (pentru Mioara: „Mioara Show”) și cuvântul cheie principal din cercetare (de ex. „Farsă la telefon în Mioara Show: îl sună pe …”); dacă lipsește, sistemul îl pune singur în față, iar hashtagul seriei (`#mioarashow`) îl adaugă singur; apoi contextul amuzant, apoi o întrebare scurtă care cere comentarii („Voi ce i-ați fi zis?”). Cu diacritice, fără date private, fără să strice finalul (dezvăluirea), fără să copieze titlul cuvânt cu cuvânt.
 - **hashtaguri**: 4–6, în ordinea asta: brand (`#mioara` și, dacă cercetarea o arată, numele seriei), 2–3 de nișă care chiar aduc vizualizări în România pentru farse telefonice (din cercetare), 1 de subiect larg (umor/comedie românească). Fără diacritice în hashtaguri. Fără hashtaguri generice de umplutură (`#fyp`, `#foryou`, `#viral`, `#pentrutine`) dacă cercetarea nu arată că ajută, și niciodată hashtaguri fără legătură cu clipul.
 - Fiecare clip din același live are titlu și descriere **diferite** (TikTok penalizează textele repetate); hashtagurile pot fi aceleași în proporție de cel mult jumătate.
-- **momente**: clipuri scurte (15–60 s) cu cele mai tari momente, cu `scor` 1–10 și `tip` (codul din ghidul viral: de ex. `cearta`, `minciuna`, `gafa`, `reactie_cadou`, `emotie`, `amuzant`, `dezvaluire`, `battle`). Primele 1–2 secunde trebuie să prindă (începe direct în miezul momentului), iar clipul se termină după reacție. Folosește și vârfurile din chat (comentarii și diamante pe minut). Aceleași câmpuri și aceleași reguli pentru date private. Lucian vrea cât mai mulți urmăritori: alege ce ar opri pe cineva din scroll (certuri, intrigi, minciuni prinse, gafe, scăpări, momente amuzante, reacții extreme, confruntări în battle), nu ce e doar „drăguț”; cadourile mari singure nu fac un moment. Scor 9–10 doar pentru ce ar distribui oamenii.
+- **momente**: clipuri scurte (15–60 s) cu cele mai tari momente, cu `scor` 1–10 și `tip` (codul din ghidul viral: de ex. `cearta`, `minciuna`, `gafa`, `reactie_cadou`, `emotie`, `amuzant`, `dezvaluire`, `battle`). Primele 1–2 secunde trebuie să prindă (începe direct în miezul momentului), iar clipul se termină după reacție. Folosește semnalele `>>> CHAT` și vârfurile din chat pe minut. Aceleași câmpuri și aceleași reguli pentru date private. Lucian vrea cât mai mulți urmăritori: alege ce ar opri pe cineva din scroll (certuri, intrigi, minciuni prinse, gafe, scăpări, momente amuzante, reacții extreme, confruntări în battle), nu ce e doar „drăguț”; cadourile mari singure nu fac un moment. Scor 9–10 doar pentru ce ar distribui oamenii.
 - **Testăm și învățăm continuu.** Lucian vrea să postăm de toate și să vedem ce prinde. În fiecare analiză, dacă ai candidați, alege momente de **tipuri diferite**; respectă proporțiile din „Ce a mers la noi” (ghidul viral) și pune cel puțin un moment dintr-un tip mai puțin încercat, cu `"test": true`. Până la primele ~50 de postări (sau dacă ghidul n-are încă proporții), amestecă toate tipurile cam în părți egale.
 - **Ce nu intră niciodată, oricât de viral ar fi:** date private (adresă, telefon, numele complet al unei persoane private), ce pare un minor, nuditate sau conținut sexual, autovătămare, ură; „dezvăluit din greșeală” e bun doar când e despre creator și live-ul lui (s-a contrazis, a uitat că e live, a scăpat o vorbă), nu un secret al altei persoane private.
 - La creatorii cu formatul „momente” (alții decât Mioara), descrierea are creditul creatorului („🎥 @contul_lui”) și numele lui (oamenii îl caută după nume), iar `prenume` = numele creatorului.

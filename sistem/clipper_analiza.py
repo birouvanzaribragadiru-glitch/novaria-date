@@ -27,6 +27,8 @@ FERESTRE_MAX = 8              # la creatorii cu momente: câte ferestre de inter
 # ce scrie publicul când se întâmplă ceva: râs, șoc, ceartă (cadourile și like-urile NU spun dacă un moment e viral)
 REACTII_CHAT = re.compile(r'(😂|🤣|😭|😱|😳|🤯|💀|🤬|😡|haha|hah|=\)\)|lol|ce\?!|ce ai|ce a zis|nu pot|nu se poate|minte|mincinos|'
                           r'mincinoasa|rusine|ceart|bataie|ba |taci|jign|prost|penibil|fake|frate|wtf|omg|doamne)', re.I)
+CHAT_PAS = 10                 # secunde: pasul pe care se caută exploziile din chat
+CERE_TAP = re.compile(r'(\btap|dati like|dati inim|inimioar|apasati pe ecran|bateti in ecran|like-uri)')
 FEREASTRA = 150               # secunde pe fereastră (± 75 în jurul minutului cu cel mai mult interes)
 # cuvinte care anunță ceartă, minciună, emoție, șoc, cadouri: triajul local, gratis, înainte de analiza lui Claude
 SEMNALE = re.compile(r'(mint|minciun|mincinos|cearta|certat|nu e adevarat|ba da|ba nu|scuze|iarta|plang|lacrim|nu mai pot|'
@@ -80,21 +82,78 @@ def ora_la_video(sesiune):
     return f
 
 
-def chat_pe_minut(folder, sesiune, de_la=0.0, pana_la=1e12):
+def evenimente_chat(folder, sesiune, de_la=0.0, pana_la=1e12):
+    """(secunda din brut.mp4, eveniment) pentru tot ce a venit din chat în [de_la, pana_la)."""
     conv = ora_la_video(sesiune)
-    minute = {}
     try:
         linii = open(os.path.join(folder, 'chat.jsonl'), encoding='utf-8').read().splitlines()
     except OSError:
-        return []
+        return
     for l in linii:
         try:
             e = json.loads(l)
         except ValueError:
             continue
         t = conv(e.get('w', 0))
-        if t is None or not (de_la <= t < pana_la):
+        if t is not None and de_la <= t < pana_la:
+            yield t, e
+
+
+def e_reactie(text):
+    return bool(REACTII_CHAT.search(fara_diacritice(text) + ' ' + text))
+
+
+def explozii_chat(folder, sesiune, de_la=0.0, pana_la=1e12, segmente=()):
+    """Unde explodează chatul (pe câte CHAT_PAS secunde): val de reacții (râs, șoc, ceartă), val de comentarii sau ploaie de
+    inimioare. Publicul reacționează la câteva secunde după ce s-a întâmplat ceva, deci momentul e în secundele dinainte.
+    Inimioarele cerute de creator („dați tap”, în transcriere cu cel mult 45 s înainte) nu se pun. Comentariile nu apar pe ecran."""
+    pas = {}
+    for t, e in evenimente_chat(folder, sesiune, de_la, pana_la):
+        b = pas.setdefault(int(t // CHAT_PAS), {'r': 0, 'c': 0, 'l': 0, 'ex': []})
+        if e.get('tip') == 'com':
+            text = ' '.join(str(e.get('text') or '').split())
+            b['c'] += 1
+            if e_reactie(text):
+                b['r'] += 1
+                if len(b['ex']) < 3 and len(text) <= 40:
+                    b['ex'].append(text.replace('|', '/'))
+        elif e.get('tip') == 'like':
+            b['l'] += int(e.get('n') or 0)
+    if not pas:
+        return []
+    toate = range(int(de_la // CHAT_PAS), max(pas) + 1)
+
+    def mediana(k):
+        v = sorted(pas.get(i, {}).get(k, 0) for i in toate)
+        return v[len(v) // 2]
+    mr, mc, ml = mediana('r'), mediana('c'), mediana('l')
+    cerut = [x['start'] for x in segmente if CERE_TAP.search(norm(x.get('text', '')))]
+    rez = []
+    for i in sorted(pas):
+        b, t = pas[i], i * CHAT_PAS
+        if b['r'] >= max(4, 3 * mr + 2):
+            ce, fel = f'val de reacții ({b["r"]} în {CHAT_PAS} s)', 'reactii'
+        elif b['c'] >= max(8, 3 * mc + 3):
+            ce, fel = f'val de comentarii ({b["c"]} în {CHAT_PAS} s)', 'comentarii'
+        elif b['l'] >= max(50, 5 * ml) and not any(t - 45 <= c <= t + CHAT_PAS for c in cerut):
+            ce, fel = f'ploaie de inimioare (×{b["l"] / max(ml, 1):.0f} față de restul live-ului)', 'inimioare'
+        else:
             continue
+        if rez and t - rez[-1]['secunda'] <= CHAT_PAS * rez[-1]['pasi'] and rez[-1]['fel'] == fel:
+            rez[-1]['pasi'] += 1                          # același val, încă 10 s
+            continue
+        rez.append({'secunda': float(t), 'fel': fel, 'ce': ce, 'exemple': b['ex'], 'pasi': 1})
+    return rez
+
+
+def marcaj_chat(x):
+    ex = f' („{"”, „".join(x["exemple"])}”)' if x['exemple'] else ''
+    return f'>>> {x["secunda"]:.0f} | CHAT: {x["ce"]}{ex} — s-a întâmplat ceva în ~3–20 s dinainte'
+
+
+def chat_pe_minut(folder, sesiune, de_la=0.0, pana_la=1e12):
+    minute = {}
+    for t, e in evenimente_chat(folder, sesiune, de_la, pana_la):
         m = minute.setdefault(int(t // 60), {'com': 0, 'reactii': 0, 'diamante': 0, 'like': 0, 'privitori': 0, 'exemple': []})
         if e['tip'] == 'com':
             m['com'] += 1
@@ -126,8 +185,9 @@ def doar_momente(s):
 
 def ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat=None, max_ferestre=None, extra=None):
     """Triajul local, gratis: scor pe minut din cât reacționează publicul (val de comentarii, comentarii cu râs / șoc /
-    ceartă), din vârfurile de sunet (`extra`: țipete, râsete) și din cuvintele-semnal din transcriere. Cadourile și like-urile
-    nu contează: arată cât dă publicul, nu dacă s-a întâmplat ceva de văzut. Întoarce cel mult FERESTRE_MAX intervale."""
+    ceartă), din exploziile din chat (și ploile de inimioare necerute, ca semnal mai slab), din vârfurile de sunet (`extra`:
+    țipete, râsete) și din cuvintele-semnal din transcriere. Cadourile nu contează: arată cât dă publicul, nu dacă s-a
+    întâmplat ceva de văzut. Întoarce cel mult FERESTRE_MAX intervale."""
     if segmente or pana_la > 1e9:
         pana_la = min(pana_la, max([x.get('end', x['start']) for x in segmente] or [de_la]) + 1)
     chat = {m['minut']: m for m in chat_pe_minut(folder, sesiune_chat or s, de_la, pana_la)}
@@ -145,6 +205,10 @@ def ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat=None, max
         return {m: (chat.get(m, {}).get(cheie, 0) - med) / (dev or 1) for m in minute}
     zc, zr = z('com'), z('reactii')
     scor = {m: zc[m] + 1.5 * zr[m] + (extra or {}).get(m, 0) + 1.5 * vorbe.get(m, 0) for m in minute}
+    for x in explozii_chat(folder, sesiune_chat or s, de_la, pana_la, segmente):
+        m = int(x['secunda'] // 60)
+        if m in scor:
+            scor[m] += 1.0 if x['fel'] == 'inimioare' else 2.0
     alese = []
     for m in sorted(scor, key=lambda k: -scor[k]):
         if len(alese) >= (max_ferestre or FERESTRE_MAX) or scor[m] <= 0:
@@ -169,13 +233,20 @@ def despre_creator(s):
 
 
 def linii_transcriere(folder, s, segmente, de_la, pana_la, sesiune_chat=None):
-    """Rândurile de transcriere pentru cerere: tot intervalul (Mioara, apeluri) sau doar ferestrele de interes."""
+    """Rândurile de transcriere pentru cerere: tot intervalul (Mioara, apeluri) sau doar ferestrele de interes. Exploziile din
+    chat apar printre rânduri (`>>> secunda | CHAT: ...`), după replica la care a reacționat publicul."""
+    explozii = explozii_chat(folder, sesiune_chat or s, max(0.0, de_la - 60), pana_la, segmente)
+
+    def bucata(a, b):
+        r = [(x['start'], f'{x["start"]:.1f} | ' + re.sub(r' -(?=\w)', '-', x['text'])) for x in segmente if a <= x['start'] < b]
+        r += [(x['secunda'] + 0.01, marcaj_chat(x)) for x in explozii if a <= x['secunda'] < b]
+        return [l for _, l in sorted(r, key=lambda p: p[0])]
     if not doar_momente(s):
-        return [f'{x["start"]:.1f} | ' + re.sub(r' -(?=\w)', '-', x['text']) for x in segmente if de_la - 1 <= x['start'] < pana_la]
+        return bucata(de_la - 1, pana_la)
     linii = []
     for k, (a, b) in enumerate(ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat), 1):
         linii.append(f'--- fereastra {k}: secundele {a:.0f}–{b:.0f} ---')
-        linii += [f'{x["start"]:.1f} | ' + re.sub(r' -(?=\w)', '-', x['text']) for x in segmente if a <= x['start'] < b]
+        linii += bucata(a, b)
     return linii
 
 
@@ -300,7 +371,7 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                         'oras': a.get('oras'), 'actiune': a.get('actiune', ''), 'titlu': a.get('titlu', ''),
                         'hook': hook, 'dezvaluire': a.get('dezvaluire'), 'replici': a.get('replici', []),
                         'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar, 'descriere': a.get('descriere', ''),
-                        'hashtaguri': a.get('hashtaguri', [])})
+                        'hashtaguri': a.get('hashtaguri', []), 'varf': a.get('varf'), 'voce': a.get('voce')})
     for j, m in enumerate(an.get('momente', [])[:momente_max], nr_moment):
         if not (interval_ok(m.get('start'), durata) and interval_ok(m.get('end'), durata) and 8 <= m['end'] - m['start'] <= 90):
             probleme.append(f'momentul {j}: interval greșit')
@@ -322,7 +393,8 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
         clipuri.append({'fel': 'moment', 'nr': j, 'start': m['start'], 'end': m['end'], 'prenume': m.get('prenume', ''),
                         'tip': m.get('tip'), 'scor': m.get('scor'), 'test': bool(m.get('test')),
                         'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar,
-                        'descriere': m.get('descriere', ''), 'hashtaguri': m.get('hashtaguri', [])})
+                        'descriere': m.get('descriere', ''), 'hashtaguri': m.get('hashtaguri', []), 'varf': m.get('varf'),
+                        'voce': m.get('voce')})
     return clipuri, probleme
 
 
