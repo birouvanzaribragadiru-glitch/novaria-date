@@ -40,10 +40,16 @@ POSTARE_ORE = (11, 23)
 ORA_IMPARTIRE = 10
 INAINTE = 75 * 60          # un clip programat ajunge la sarcină cu atât înainte (sarcina de zi rulează din oră în oră)
 PAUZA = 11 * 60            # între două postări pe același cont trec mereu cel puțin atâtea secunde (Lucian, 1 dec.)
+MAX_ZI = 15                # TikTok: ~15 postări prin aplicații în 24 de ore pe cont (spam_risk_too_many_posts la a 16-a)
+ZI = 24 * 3600
 
 
 def pauza_postari():
     return int(float(j(os.path.join(ACASA, 'config.json')).get('postare_pauza_minute') or PAUZA / 60) * 60)
+
+
+def max_pe_zi():
+    return int(j(os.path.join(ACASA, 'config.json')).get('postare_max_zi') or MAX_ZI)
 
 
 def ore_postare():
@@ -67,12 +73,12 @@ def cand_pleaca(acum=None):
 
 def planifica_postarile(acum=None):
     """Dosarele din coada de postare pe care sarcina le ia acum (pe loc sau programate la „publica_la”).
-    Între două postări pe același cont trec mereu cel puțin `pauza_postari()` secunde; ce nu încape până la final
-    rămâne pentru ziua următoare."""
+    Între două postări pe același cont trec mereu cel puțin `pauza_postari()` secunde și în orice 24 de ore intră cel mult
+    `max_pe_zi()` postări (limita TikTok pentru postările prin aplicații); ce nu încape până la final rămâne pentru mâine."""
     acum = acum or time.time()
     a, b = ore_postare()
     start, final = la_ora(acum, a), la_ora(acum, b)
-    pauza = pauza_postari()
+    pauza, cap = pauza_postari(), max_pe_zi()
     ocupat, de_dat, de_pus, amanate = {}, [], [], []
     for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
         i = j(cale)
@@ -89,13 +95,22 @@ def planifica_postarile(acum=None):
         else:
             amanate.append((cale, i))
 
+    def incape(cont, t):
+        """Nicio fereastră de 24 de ore care conține t nu are deja `cap` postări ale contului."""
+        pts = sorted(x for x in ocupat.get(cont, []) if abs(x - t) < ZI)
+        inceputuri = [p for p in pts if p <= t] + [q - ZI + 1e-3 for q in pts if q > t] + [t]
+        return all(sum(1 for p in pts if w <= p < w + ZI) < cap for w in inceputuri)
+
     def loc(cont, t):
-        """Primul moment de la t încolo la cel puțin `pauza` de orice altă postare a contului."""
+        """Primul moment de la t încolo la cel puțin `pauza` de orice altă postare a contului și sub limita pe 24 de ore."""
         while True:
             prea_aproape = [o for o in ocupat.get(cont, []) if abs(t - o) < pauza]
-            if not prea_aproape:
+            if prea_aproape:
+                t = max(prea_aproape) + pauza
+            elif t < final and not incape(cont, t):
+                t += 60
+            else:
                 return t
-            t = max(prea_aproape) + pauza
 
     def pune(cale, i, t):
         if t >= final:
@@ -116,7 +131,7 @@ def planifica_postarile(acum=None):
         ordine = sorted(grupe.values(), key=lambda g: (g[0][1].get('episod') is None, g[0][1].get('episod') or 0,
                                                        min(x[1].get('aprobat_la') or 0 for x in g)))
         inceput = max(start, acum)
-        pas = (final - inceput) / len(ordine)
+        pas = (final - inceput) / min(len(ordine), cap)  # cu mai mult decât încape, primele `cap` se întind pe toată ziua
         for k, g in enumerate(ordine):
             t = inceput + k * pas
             for cale, i in sorted(g, key=lambda x: (x[1].get('parte') or [0])[0]):

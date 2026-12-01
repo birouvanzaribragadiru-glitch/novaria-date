@@ -330,6 +330,17 @@ comun.scrie_json(os.path.join(banda.PUBLICARE, IA, 'info.json'), info)
 ba.publicari()
 verifica(not os.path.exists(os.path.join(banda.PUBLICARE, IA)) and comun.citeste_json(banda.EPISOADE)['urmatorul'] == 10,
          '„Nu-l posta”: clipul iese din coadă, iar Ep. 10 se refolosește')
+# TikTok refuză postarea pentru limita zilnică: clipul nu e pierdut, ci trece înapoi în coadă (cu o oră nouă, mâine)
+lim = os.path.join(banda.PUBLICARE, 'lim1'); os.makedirs(lim, exist_ok=True)
+comun.scrie_json(os.path.join(lim, 'info.json'), {'id': 'lim1', 'stare': 'eroare', 'cont': 'borduratv', 'titlu': 'X', 'publica_la': 1,
+                                                  'postId': 'p1', 'eroare': 'TikTok: s-a atins limita zilnică de postări prin aplicații (spam_risk_too_many_posts)'})
+mesaje.clear()
+ba.publicari()
+il = comun.citeste_json(os.path.join(lim, 'info.json'))
+verifica(il.get('stare') == 'aprobat' and 'publica_la' not in il and 'postId' not in il and il.get('amanat_la')
+         and len(mesaje) == 1 and 'mâine' in mesaje[0] and 'N-am putut posta' not in mesaje[0],
+         'limita zilnică TikTok: clipul se întoarce în coadă pentru mâine, cu un singur mesaj, nu cu eroare')
+__import__('shutil').rmtree(lim)
 
 # un clip tăiat în timpul live-ului care dă eroare nu se pierde: se mai încearcă o dată, după ce se termină live-ul
 ses_fl = comun.citeste_json(os.path.join(fl, 'sesiune.json'))
@@ -680,8 +691,17 @@ _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 multe = [in_coada(f'n{k:02d}', la(2, 1) + k) for k in range(70)]
 panou.planifica_postarile(la(2, 10, 5))
 ore = sorted(info(d)['publica_la'] for d in multe if info(d).get('publica_la'))
-verifica(len(ore) == 66 and min(b - a for a, b in zip(ore, ore[1:])) >= 660 and ore[-1] < la(2, 23),
-         'și când sunt multe: cel puțin 11 minute între postări, iar ce nu încape până la 23:00 rămâne pentru a doua zi')
+verifica(len(ore) == 15 and min(b - a for a, b in zip(ore, ore[1:])) >= 660 and la(2, 21) <= ore[-1] < la(2, 23),
+         'când sunt multe: cel mult 15 pe zi (limita TikTok pentru postări prin aplicații), întinse pe toată ziua; restul rămân pentru mâine')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+for k in range(15):
+    d = in_coada(f'p{k:02d}', la(2, 10)); i = info(d); i.update(stare='postat', postat_la=la(2, 11) + k * 660)
+    comun.scrie_json(os.path.join(d, 'info.json'), i)
+tarziu = in_coada('tarziu', la(2, 14, 30))
+panou.planifica_postarile(la(2, 14, 31))
+verifica(not info(tarziu).get('publica_la'), 'după 15 postări în 24 de ore, un clip aprobat ziua nu se mai programează azi')
+panou.planifica_postarile(la(3, 10, 5))
+verifica(info(tarziu).get('publica_la', 0) >= la(3, 11), 'a doua zi intră la împărțirea de la 10:00, de la 11:00 încolo')
 verifica('mâine' in panou.cand_pleaca(la(2, 23, 30)) and 'azi' in panou.cand_pleaca(la(3, 2)) and panou.cand_pleaca(la(3, 12)) == '',
          'mesajul de la aprobare spune când pleacă: azi sau mâine, între 11 și 23 (ziua: nimic în plus)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))

@@ -26,6 +26,7 @@ ASTEPTARE_ANALIZA = 3 * 3600
 ASTEPTARE_LIVE_LA_FINAL = 30 * 60                       # după live, o cerere live fără răspuns se mai așteaptă atât
 INTERVAL_LIVE = 60                                      # cât de des se uită după o bucată nouă de 5 minute, în timpul live-ului
 PASTRARE_CLIPURI_ZILE = 7
+LIMITA_ZILNICA = re.compile(r'spam_risk_too_many_posts|limita zilnic', re.I)
 STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat', 'pierdut')
 ETAPE_LIVE = ('inregistrare', 'pauza')
 
@@ -595,6 +596,7 @@ class Banda:
         if not os.path.isdir(PUBLICARE):
             return
         reg = citeste_json(REGISTRU)
+        amanate = {}
         for ident in os.listdir(PUBLICARE):
             dosar = os.path.join(PUBLICARE, ident)
             info = citeste_json(os.path.join(dosar, 'info.json'))
@@ -629,6 +631,13 @@ class Banda:
                 else:
                     trimite(f"🕒 {nume} e programat pe TikTok @{info.get('cont')} la {cand}. Îți scriu când apare.", sunet=False)
                     eveniment(f'🕒 programat {nume} la {cand}')
+            elif info.get('stare') == 'eroare' and LIMITA_ZILNICA.search(str(info.get('eroare') or '')):
+                # TikTok nu mai primește azi postări prin aplicații pe cont: clipul nu e pierdut, se întoarce în coadă
+                for k in ('publica_la', 'postId', 'revision', 'programat_pentru', 'eroare', 'anuntat', 'anuntat_programat'):
+                    info.pop(k, None)
+                info.update(stare='aprobat', amanat_la=time.time())
+                scrie_json(os.path.join(dosar, 'info.json'), info)
+                amanate.setdefault(info.get('cont'), []).append(nume)
             elif info.get('stare') == 'eroare' and not info.get('anuntat'):
                 info['anuntat'] = time.time()
                 scrie_json(os.path.join(dosar, 'info.json'), info)
@@ -643,6 +652,11 @@ class Banda:
                 eveniment(f'🚫 anulat {nume}')
             elif info.get('stare') == 'postat' and time.time() - info.get('anuntat', time.time()) > 2 * 86400:
                 shutil.rmtree(dosar, ignore_errors=True)      # postat de 2 zile: fișierul nu mai trebuie
+        for cont, nume_lista in amanate.items():
+            trimite(f"⏳ TikTok nu mai primește azi postări prin aplicații pe @{cont} (limita lor e ~15 pe zi). "
+                    f"{len(nume_lista)} {'clip trece' if len(nume_lista) == 1 else 'clipuri trec'} pe mâine, de la 11:00: "
+                    + ', '.join(nume_lista[:5]) + (' …' if len(nume_lista) > 5 else ''), sunet=False)
+            eveniment(f'⏳ limita zilnică TikTok: {len(nume_lista)} clipuri trec pe mâine')
         scrie_json(REGISTRU, reg)
 
     def clipuri_pierdute(self):

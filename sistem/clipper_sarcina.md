@@ -127,7 +127,7 @@ Nu posta nimic care nu are starea `aprobat`. Nu schimba textul.
    - destinația e `scheduled` (programată): `"stare": "programat"`, `"programat_pentru"` (timestamp unix al orei programate), `"postId"`. **Nu** `postat`: încă nu e pe TikTok;
    - e `completed`: `"stare": "postat"`, `"postat_la"` (timestamp unix), `"postId"`, `"link"` (dacă îl dă);
    - e încă `submitted` / `inProgress`: mai verifici de câteva ori, la ~20 s, cel mult ~3 minute (Lucian vrea confirmarea repede); dacă tot nu e gata: `"stare": "programat"`, `"programat_pentru"` = acum, `"postId"` (se verifică la rularea următoare);
-   - a eșuat: `"stare": "eroare"` și `"eroare"`: motivul pe scurt, în română.
+   - a eșuat: `"stare": "eroare"` și `"eroare"`: motivul pe scurt, în română. Dacă motivul e limita zilnică TikTok (`spam_risk_too_many_posts`), scrie în `eroare` exact acest cod: sistemul îl pune singur înapoi în coadă pentru a doua zi; **nu mai încerca** alte postări pe același cont în rularea asta.
    Sistemul de pe Mac anunță singur pe Telegram.
 
 **Verificarea programărilor (`DE_VERIFICAT`):** pentru fiecare `info.json` din listă (`"stare": "programat"`, cu ora trecută), `vidiq_social_post_status` cu `postId`: `completed` → `"stare": "postat"`, `"postat_la"`, `"link"` (dacă există); eșuat → `"stare": "eroare"` cu motivul; încă în lucru sau programat → lași așa. Nu publica nimic aici.
