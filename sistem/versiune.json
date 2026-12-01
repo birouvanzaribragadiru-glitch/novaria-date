@@ -1,10 +1,10 @@
 {
- "versiune": "1.35",
- "noutati": "Chatul (valuri de râs/șoc, inimioare necerute) arată analizei unde e momentul; pe ecran nu apar comentarii. Clipurile au zoom + accent pe vârf și card de final; vocea paginii rămâne oprită până o aprobă Lucian.",
+ "versiune": "1.36",
+ "noutati": "Contul de postare e acum @borduratv (Bordură TV).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "6f5d3168fb410c80bb8c2b34d2a5c3d2e1a09e87391c367660465df441485f74"
+   "sha256": "88b88c0f4611a4ac3f8d76ea24e1432b11cb55139e37232a71ac416acacb22a8"
   },
   {
    "nume": "clipper.py",
@@ -48,7 +48,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "9caca69724e781b7b85ad586beb3a896908442eef3fa093fa97f7bb6469dfbb0"
+   "sha256": "32b7ccbedfec03ecea04f128824f6d1e6861dc2a7d9eb58642f78f6905313a53"
   }
  ]
 }
