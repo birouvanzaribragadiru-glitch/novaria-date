@@ -1,10 +1,10 @@
 {
- "versiune": "1.43",
- "noutati": "Intră pe Mac mini ce n-a ajuns din cauza numărului 1.42 dublat: limita TikTok (clipurile refuzate trec pe mâine), doar clipuri cu scor 9–10, top 15 la 07:00 în locurile de seară.",
+ "versiune": "1.44",
+ "noutati": "Recorderul poate intra logat în live-urile care cer cont (18+), cu contul de urmărire din ~/ClipperTikTok/cookies_tiktok.json.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "ef806693c59cd6800a4851fb94f4cbad3381842f5e19c68e6c8ecbb3096fe4e0"
+   "sha256": "44168a92302fa29c124b70fbdd77a09b921232f30e2d18b43b38d9e01bc2d1c5"
   },
   {
    "nume": "clipper.py",
@@ -16,7 +16,7 @@
   },
   {
    "nume": "clipper_inregistreaza.py",
-   "sha256": "d38871d5ed4bbad6ae68a7c28dd9e0af438cb2dd276edbd46862f32fbf0ed534"
+   "sha256": "5a320a7020e5a31ae3fd0544eae26267eb4a2f79a7e46b4a0362c7c276ca1cc8"
   },
   {
    "nume": "clipper_chat.py",

@@ -782,4 +782,15 @@ verifica(taie.efecte_sonore({'sunete': [{'t': 139.0, 'fel': 'ras'}]}, [[100.0, 1
 verifica(not hasattr(taie, 'voce_hook') and 'voce_hook' not in comun.IMPLICIT,
          'fără voce: Lucian n-a vrut vocea paginii (1 dec.)')
 
+# 30. Contul de urmărire pentru live-urile care cer login (2 dec.: @claudiukis7 — „Live is private, login required”)
+import clipper_inregistreaza as inreg  # noqa: E402
+verifica(inreg.cookies() == {'sessionid_ss': '', 'tt-target-idc': 'useast2a'},
+         'fără fișierul cu contul, recorderul merge ca până acum, nelogat')
+json.dump({'sessionid_ss': 'x1', 'tt-target-idc': 'eu-ttp2'}, open(os.path.join(ACASA, 'cookies_tiktok.json'), 'w'))
+verifica(inreg.cookies() == {'sessionid_ss': 'x1', 'tt-target-idc': 'eu-ttp2'},
+         'cu ~/ClipperTikTok/cookies_tiktok.json, recorderul intră logat în live')
+open(os.path.join(ACASA, 'cookies_tiktok.json'), 'w').write('{stricat')
+verifica(inreg.cookies()['sessionid_ss'] == '', 'un fișier stricat nu oprește înregistrarea: merge nelogat')
+os.remove(os.path.join(ACASA, 'cookies_tiktok.json'))
+
 print(f'\n{reusite} verificări trecute')
