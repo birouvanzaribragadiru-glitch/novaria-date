@@ -73,6 +73,15 @@ verifica(not c[('apel', 2)]['sari'] and 'nu găsesc' in c[('apel', 2)]['avertism
 verifica(not c[('apel', 3)]['sari'] and c[('apel', 3)]['avertisment'] == 'pare minor', 'apel marcat nesigur de analiză → se face, cu motivul ca avertisment')
 verifica(c[('moment', 1)]['bipuri'] == [] or all(b[0] >= 38 for b in c[('moment', 1)]['bipuri']), 'momentul din apelul lui Dorel moștenește doar bipurile din intervalul lui')
 
+# 4b. doar clipuri foarte bune (Lucian, 1 dec.): sub scorul minim (9) nu se taie nimic, nici apel, nici moment
+cl_s, _ = an.planifica(comun.citeste_json(os.path.join(f, 'transcriere.json')), {'apeluri': [
+    {'start': 9, 'end': 60, 'prenume': 'Dorel', 'titlu': 'A', 'scor': 7, 'sigur': True},
+    {'start': 299, 'end': 340, 'prenume': 'Vasile', 'titlu': 'B', 'scor': 10, 'sigur': True},
+    {'start': 400, 'end': 450, 'prenume': 'X', 'titlu': 'C', 'sigur': True}],
+    'momente': [{'start': 38, 'end': 55, 'titlu': 'M8', 'scor': 8}, {'start': 300, 'end': 320, 'titlu': 'M9', 'scor': 9}]})
+verifica(sorted(x['titlu'] for x in cl_s) == ['B', 'C', 'M9'] and all(x.get('scor') in (None, 9, 10) for x in cl_s),
+         'sub scorul 9 nu se taie nimic; scorul merge mai departe cu clipul (pentru topul zilei)')
+
 # 5. subtitrările: cuvintele bipuite și cifrele nu apar scrise
 ass = os.path.join(f, 's.ass')
 L5 = an.cuvinte(comun.citeste_json(os.path.join(f, 'transcriere.json')))
@@ -325,6 +334,7 @@ verifica(info.get('stare') == 'aprobat' and 'automat' in info['aprobat_de'] and 
          and video[-1][1] == [[('🚫 Nu-l posta', 'clip:n:' + IA)]] and 'Se postează singur' in video[-1][0],
          'clipul tăiat intră direct în coada de postare; pe Telegram vine cu „Nu-l posta”')
 verifica(comun.citeste_json(os.path.join(fl, 'live_stare.json'))['apeluri'][0].get('episod') == 10, 'live_stare ține minte episodul tăiat')
+verifica('scor' in info and info['scor'] == gclip.get('scor'), 'scorul clipului ajunge în coada de postare (pentru topul zilei)')
 info['stare'] = 'anulat'
 comun.scrie_json(os.path.join(banda.PUBLICARE, IA, 'info.json'), info)
 ba.publicari()
@@ -341,6 +351,13 @@ verifica(il.get('stare') == 'aprobat' and 'publica_la' not in il and 'postId' no
          and len(mesaje) == 1 and 'mâine' in mesaje[0] and 'N-am putut posta' not in mesaje[0],
          'limita zilnică TikTok: clipul se întoarce în coadă pentru mâine, cu un singur mesaj, nu cu eroare')
 __import__('shutil').rmtree(lim)
+exp = os.path.join(banda.PUBLICARE, 'exp1'); os.makedirs(exp, exist_ok=True)
+comun.scrie_json(os.path.join(exp, 'info.json'), {'id': 'exp1', 'stare': 'expirat', 'cont': 'borduratv', 'titlu': 'Y', 'scor': 9,
+                                                  'motiv_expirat': 'n-a intrat în cele mai bune 15 ale zilei'})
+mesaje.clear()
+ba.publicari()
+verifica(not os.path.exists(exp) and len(mesaje) == 1 and '15' in mesaje[0],
+         'clipurile care n-au intrat în topul zilei ies din coadă, cu un singur mesaj')
 
 # un clip tăiat în timpul live-ului care dă eroare nu se pierde: se mai încearcă o dată, după ce se termină live-ul
 ses_fl = comun.citeste_json(os.path.join(fl, 'sesiune.json'))
@@ -693,6 +710,18 @@ panou.planifica_postarile(la(2, 10, 5))
 ore = sorted(info(d)['publica_la'] for d in multe if info(d).get('publica_la'))
 verifica(len(ore) == 15 and min(b - a for a, b in zip(ore, ore[1:])) >= 660 and la(2, 21) <= ore[-1] < la(2, 23),
          'când sunt multe: cel mult 15 pe zi (limita TikTok pentru postări prin aplicații), întinse pe toată ziua; restul rămân pentru mâine')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+cand = []
+for k in range(20):
+    d = in_coada(f's{k:02d}', la(2, 1) + k); i = info(d); i['scor'] = 10 if k % 4 == 0 else 9
+    comun.scrie_json(os.path.join(d, 'info.json'), i); cand.append(d)
+vechi_fara_scor = in_coada('vechi', la(1, 20))
+panou.planifica_postarile(la(2, 10, 5))
+alese = [d for d in cand + [vechi_fara_scor] if info(d).get('publica_la')]
+iesite = [d for d in cand + [vechi_fara_scor] if info(d).get('stare') == 'expirat']
+verifica(len(alese) == 15 and len(iesite) == 6 and vechi_fara_scor in iesite,
+         'în fiecare zi pleacă doar cele mai bune 15 (după scor); restul ies din coadă')
+verifica(all(info(d).get('publica_la') for d in cand if info(d)['scor'] == 10), 'toate clipurile de 10 intră în top')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 for k in range(15):
     d = in_coada(f'p{k:02d}', la(2, 10)); i = info(d); i.update(stare='postat', postat_la=la(2, 11) + k * 660)

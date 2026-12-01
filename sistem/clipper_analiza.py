@@ -17,11 +17,12 @@
 import difflib, json, os, re, sys, time, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clipper_comun import citeste_json, creator_al, durata, scrie_json  # noqa: E402
+from clipper_comun import cfg, citeste_json, creator_al, durata, scrie_json  # noqa: E402
 
 PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
 MOMENTE_MAX = 3
 SCOR_MOMENT_LIVE = 8          # în timpul live-ului se taie doar momentele foarte tari (scor 8–10)
+SCOR_MINIM = 9                # Lucian, 1 dec.: doar clipuri foarte, foarte bune — sub 9 nu se taie nimic (config: scor_minim)
 CERERE_LIVE_MINIM = 240       # o cerere nouă de analiză după cel puțin atâtea secunde transcrise în plus
 FERESTRE_MAX = 8              # la creatorii cu momente: câte ferestre de interes primește analiza dintr-o cerere
 # ce scrie publicul când se întâmplă ceva: râs, șoc, ceartă (cadourile și like-urile NU spun dacă un moment e viral)
@@ -170,6 +171,10 @@ def chat_pe_minut(folder, sesiune, de_la=0.0, pana_la=1e12):
 
 
 # ------------------------------------------------------------------ cererea de analiză
+def scor_minim():
+    return float(cfg().get('scor_minim') or SCOR_MINIM)
+
+
 def profil(s):
     return creator_al(cont=s.get('cont'), ident=s.get('creator'))
 
@@ -349,6 +354,12 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
     apeluri = [a for a in an.get('apeluri', []) if not (isinstance(a.get('start'), (int, float)) and a['start'] < de_la - 30)]
     if len(apeluri) < len(an.get('apeluri', [])):
         probleme.append(f'{len(an["apeluri"]) - len(apeluri)} apeluri erau deja tăiate în timpul live-ului; le-am sărit')
+    prag = scor_minim()
+    slabe = [x for x in apeluri + an.get('momente', []) if isinstance(x.get('scor'), (int, float)) and x['scor'] < prag]
+    if slabe:
+        probleme.append(f'{len(slabe)} clipuri sub scorul minim {prag:g}; nu le tai')
+    apeluri = [a for a in apeluri if a not in slabe]
+    momente = [m for m in an.get('momente', []) if m not in slabe]
     for i, a in enumerate(apeluri, nr_apel):
         eticheta = f'apelul {i} ({a.get("prenume", "?")})'
         if not (interval_ok(a.get('start'), durata) and interval_ok(a.get('end'), durata) and a['end'] - a['start'] >= 20):
@@ -368,11 +379,11 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
         bipuri += [[round(x - 0.12, 2), round(y + 0.12, 2)] for x, y in siruri_de_cifre(lista, a['start'], a['end'])]
         hook = a.get('hook') or [a.get('varf', a['start']), a.get('varf', a['start']) + 3]
         clipuri.append({'fel': 'apel', 'nr': i, 'start': a['start'], 'end': a['end'], 'prenume': a.get('prenume', ''),
-                        'oras': a.get('oras'), 'actiune': a.get('actiune', ''), 'titlu': a.get('titlu', ''),
+                        'oras': a.get('oras'), 'actiune': a.get('actiune', ''), 'titlu': a.get('titlu', ''), 'scor': a.get('scor'),
                         'hook': hook, 'dezvaluire': a.get('dezvaluire'), 'replici': a.get('replici', []),
                         'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar, 'descriere': a.get('descriere', ''),
                         'hashtaguri': a.get('hashtaguri', []), 'varf': a.get('varf'), 'sunete': a.get('sunete') or []})
-    for j, m in enumerate(an.get('momente', [])[:momente_max], nr_moment):
+    for j, m in enumerate(momente[:momente_max], nr_moment):
         if not (interval_ok(m.get('start'), durata) and interval_ok(m.get('end'), durata) and 8 <= m['end'] - m['start'] <= 90):
             probleme.append(f'momentul {j}: interval greșit')
             continue
@@ -535,7 +546,7 @@ def plan_live(folder):
             gata = min(gata, a['start'] - 1)
     apeluri = [a for a in apeluri if isinstance(a.get('start'), (int, float)) and a['end'] <= gata + 1]
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
-    prag = float(profil(s).get('scor_minim') or SCOR_MOMENT_LIVE)
+    prag = max(float(profil(s).get('scor_minim') or SCOR_MOMENT_LIVE), scor_minim())
     momente = sorted([m for m in an.get('momente', []) if (m.get('scor') or 0) >= prag
                       and isinstance(m.get('end'), (int, float)) and m['end'] <= gata + 1], key=lambda m: -(m.get('scor') or 0))
     clipuri, probleme = planifica(tr, {'apeluri': apeluri, 'momente': momente}, len(L.get('apeluri', [])) + 1,

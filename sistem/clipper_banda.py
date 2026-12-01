@@ -579,6 +579,7 @@ class Banda:
             'aprobat_de': 'automat (postare automată cerută de Lucian)' if automat else 'Lucian, cu butonul din Telegram',
             'creator': cr.get('id'), 'cont': cr.get('cont_postare') or self.c.get('cont_postare'),
             'titlu': clip.get('titlu'), 'episod': nr, 'parte': rez.get('parte'), 'tip': clip.get('tip') or clip.get('fel'), 'test': bool(clip.get('test')),
+            'scor': clip.get('scor'),                     # pentru topul zilei (clipper_panou)
             'text': text_postare(clip, nr, cr.get('marca') or cr.get('nume'), rez.get('parte')),
             'secunda_coperta': rez.get('secunda_coperta', 1.0), 'durata': rez.get('durata'),
             'fisier': os.path.join(dosar, 'clip.mp4')})
@@ -596,7 +597,7 @@ class Banda:
         if not os.path.isdir(PUBLICARE):
             return
         reg = citeste_json(REGISTRU)
-        amanate = {}
+        amanate, iesite = {}, []
         for ident in os.listdir(PUBLICARE):
             dosar = os.path.join(PUBLICARE, ident)
             info = citeste_json(os.path.join(dosar, 'info.json'))
@@ -643,6 +644,13 @@ class Banda:
                 scrie_json(os.path.join(dosar, 'info.json'), info)
                 trimite(f"⚠️ N-am putut posta {nume}: {info.get('eroare', 'motiv necunoscut')}", sunet=True)
                 eveniment(f'⚠️ n-a mers postarea {nume}')
+            elif info.get('stare') == 'expirat':         # n-a intrat în topul zilei (clipper_panou)
+                if ident in reg:
+                    reg[ident]['stare'] = 'expirat'
+                self.elibereaza_numar(info.get('episod'), info.get('creator'))
+                shutil.rmtree(dosar, ignore_errors=True)
+                iesite.append(nume)
+                jurnal(f'clip {ident}: scos din coadă ({info.get("motiv_expirat", "expirat")})')
             elif info.get('stare') == 'anulat':          # „Nu-l posta” din Telegram (îl scrie sistem.py)
                 if ident in reg:
                     reg[ident]['stare'] = 'anulat'
@@ -652,6 +660,12 @@ class Banda:
                 eveniment(f'🚫 anulat {nume}')
             elif info.get('stare') == 'postat' and time.time() - info.get('anuntat', time.time()) > 2 * 86400:
                 shutil.rmtree(dosar, ignore_errors=True)      # postat de 2 zile: fișierul nu mai trebuie
+        if iesite:
+            from clipper_panou import max_pe_zi
+            trimite(f"🗂 Topul zilei: au rămas doar cele mai bune {max_pe_zi()} clipuri. {len(iesite)} "
+                    f"{'n-a intrat și a fost scos' if len(iesite) == 1 else 'n-au intrat și au fost scoase'} din coadă: "
+                    + ', '.join(iesite[:5]) + (' …' if len(iesite) > 5 else ''), sunet=False)
+            eveniment(f'🗂 topul zilei: {len(iesite)} clipuri scoase din coadă')
         for cont, nume_lista in amanate.items():
             trimite(f"⏳ TikTok nu mai primește azi postări prin aplicații pe @{cont} (limita lor e ~15 pe zi). "
                     f"{len(nume_lista)} {'clip trece' if len(nume_lista) == 1 else 'clipuri trec'} pe mâine, de la 11:00: "

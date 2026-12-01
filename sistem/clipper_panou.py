@@ -125,20 +125,32 @@ def planifica_postarile(acum=None):
     for cale, i in sorted(de_pus, key=lambda x: x[1].get('aprobat_la') or 0):
         pune(cale, i, loc(i.get('cont'), acum))
     if amanate and la_ora(acum, ORA_IMPARTIRE) <= acum < final:
+        # topul zilei (Lucian, 1 dec.): din ce așteaptă pleacă doar cele mai bune `cap`, după scor; restul ies din coadă
         grupe = {}
         for cale, i in amanate:                       # un apel împărțit în părți = un singur loc în program
             grupe.setdefault((i.get('creator'), i['episod']) if i.get('episod') else cale, []).append((cale, i))
-        ordine = sorted(grupe.values(), key=lambda g: (g[0][1].get('episod') is None, g[0][1].get('episod') or 0,
-                                                       min(x[1].get('aprobat_la') or 0 for x in g)))
+
+        def scor(g):
+            return max((x[1].get('scor') or 0) for x in g)
+        clasate = sorted(grupe.values(), key=lambda g: (-scor(g), min(x[1].get('aprobat_la') or 0 for x in g)))
+        alese, restul = clasate[:cap], clasate[cap:]
+        alese.sort(key=lambda g: (g[0][1].get('episod') is None, g[0][1].get('episod') or 0, -scor(g)))  # episoadele în ordine
         inceput = max(start, acum)
-        pas = (final - inceput) / min(len(ordine), cap)  # cu mai mult decât încape, primele `cap` se întind pe toată ziua
-        for k, g in enumerate(ordine):
+        pas = (final - inceput) / len(alese)
+        for k, g in enumerate(alese):
             t = inceput + k * pas
-            for cale, i in sorted(g, key=lambda x: (x[1].get('parte') or [0])[0]):
+            parti = sorted(g, key=lambda x: (x[1].get('parte') or [0])[0])
+            for n, (cale, i) in enumerate(parti):
                 t = loc(i.get('cont'), t)
                 if not pune(cale, i, t):
+                    restul.append(parti[n:])          # n-a mai încăput azi: iese și el
                     break
                 t += pauza                            # părțile aceluiași apel, una după alta
+        for g in restul:
+            for cale, i in g:
+                i.update(stare='expirat', expirat_la=round(acum), motiv_expirat=f'n-a intrat în cele mai bune {cap} ale zilei')
+                i.pop('publica_la', None)
+                scrie(cale, i)
     return de_dat
 
 

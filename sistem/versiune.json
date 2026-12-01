@@ -1,6 +1,6 @@
 {
  "versiune": "1.42",
- "noutati": "Cel mult 15 postări pe zi pe cont (limita TikTok); clipurile refuzate pentru limită trec pe mâine.",
+ "noutati": "Doar clipuri cu scor 9–10 și doar cele mai bune 15 pe zi.",
  "fisiere": [
   {
    "nume": "sistem.py",
@@ -28,7 +28,7 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "e7938770c9b69939a713550ebbbfdc0e7c196475e6086780ebbdbab5ecdbe72b"
+   "sha256": "5e3e29110e7a1371e8af6fcc23be0500f047f04c4e0d7dbcb18ed7fe392274ad"
   },
   {
    "nume": "clipper_taie.py",
@@ -36,11 +36,11 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "a43e38cfac2626308557a18271bed51ff9271b068e4630f03eb2bcbb8917e8d3"
+   "sha256": "989985cbb2a3cee28525bd2e511eb163e90bb49bde359af6fb7a20487975f3e8"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "0eb6daf1d412971527f7a949b3f26c49878ca8f26d39b901b59de5c62cde888b"
+   "sha256": "8689a1b7b7be1a9608ea885a8d56b7b85ecd019149f0a924c6338130cbc58511"
   },
   {
    "nume": "clipper_evaluare.py",
@@ -48,7 +48,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "ab4ec999d5e53aa4a4d492ea84e423ec839feaa4d9d951c33b9cabf86881f051"
+   "sha256": "95711ee6a88b6841ef96d366cedce41f8d9c191cb8ae821c1d5f9d2a0809e789"
   },
   {
    "nume": "sofia.py",

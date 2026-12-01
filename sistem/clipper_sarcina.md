@@ -33,7 +33,7 @@ Pentru fiecare folder din listă:
    - `"gata_pana_la"`: secunda până la care ai terminat. Dacă la final e un apel care încă merge (sau abia începe), e **începutul** lui; altfel, aproape de secunda până la care e transcris.
    - în `apeluri` intră **doar** apelurile încheiate sigur: după ele urmează vorbă cu chatul, alt apel sau închiderea. Un apel neterminat la final **nu intră**; îl primești întreg în cererea următoare.
    - nu repeta apelurile din lista „Deja tăiate”.
-   - `momente`: doar cele foarte tari, fiecare cu `"scor"` 1–10 (sistemul taie live doar scor 8–10), cel mult câte spune cererea.
+   - `momente`: doar cele foarte tari, fiecare cu `"scor"` 1–10 (sistemul taie doar scor 9–10), cel mult câte spune cererea.
 3. Verifică JSON-ul cu `python3 -c "import json; json.load(open('<cale>'))"`.
 
 Sistemul taie imediat fiecare apel din înregistrarea care încă merge și i-l trimite lui Lucian pe Telegram (sau, cu postarea automată pornită, direct în coada de postare).
@@ -47,7 +47,7 @@ Pentru fiecare folder din listă: citește **în întregime** `cerere_analiza.md
   "apeluri": [
     {
       "start": 812.4, "end": 1190.0,
-      "prenume": "Dorel", "oras": "Pitești",
+      "prenume": "Dorel", "oras": "Pitești", "scor": 9,
       "actiune": "îi cere mâna după 4 minute",
       "titlu": "Dorel îi cere mâna după 4 minute 💍",
       "hook": [1102.3, 1105.6], "varf": 1102.3, "dezvaluire": 1150.2,
@@ -73,6 +73,7 @@ Reguli (valabile și la 1A):
 - **prenume**: cum îl spune bărbatul (corectează greșelile evidente de auz). Dacă nu-l spune: o poreclă după ce face („Violonistul”). **oras**: doar dacă îl spune el, altfel `null`.
 - **actiune**: ce face el memorabil, scurt, la persoana a 3-a („îi cere mâna după 4 minute”, „îi cântă la telefon”, „își prezintă mama”), cu durata când contează.
 - **titlu**: „Prenume + acțiune + un emoji potrivit”, cel mult 50 de caractere, fără ghilimele și fără numărul episodului (îl pune sistemul). E și primul rând al descrierii și textul scris pe imagine (TikTok îl citește pentru căutare), deci vezi regulile SEO de mai jos.
+- **scor** (la apeluri și la momente, 1–10): **regula lui Lucian din 1 dec. 2026: doar clipuri foarte, foarte bune.** Sub 9 nu se taie nimic, iar în fiecare zi pleacă doar cele mai bune 15 (după scor), restul ies din coadă. Scorează cinstit: **9** = l-ar opri din scroll aproape pe oricine și l-ar trimite unui prieten; **10** = viral sigur. Un apel obișnuit, fără o reacție sau o replică memorabilă, e 6–8, deci nu se taie. Nu umfla scorurile ca să treacă un clip: un 9 dat ușor ia locul unuia mai bun.
 - **hook**: 2–4 s cu cea mai tare replică sau reacție (de obicei vârful sau reacția la dezvăluire). Apare în primele secunde ale clipului, deci trebuie să atragă fără să explice. **varf**: secunda vârfului. **dezvaluire**: secunda în care creatorul spune că e bărbat (`null` dacă nu se întâmplă).
 - **Semnalele din chat** (`>>> secunda | CHAT: val de reacții / val de comentarii / ploaie de inimioare`): publicul a reacționat brusc acolo, deci în cele ~3–20 s **dinainte** de rând s-a întâmplat ceva (o replică, o gafă, o reacție, ceva văzut pe ecran). Citește atent rândurile acelea: acolo e de obicei momentul și `varf`-ul. Semnalul doar arată unde să te uiți: dacă transcrierea nu arată nimic tare acolo (de ex. creatorul a cerut inimioare sau a salutat pe cineva), nu face moment din el. Comentariile din chat **nu apar pe imagine** și nu se citează în titlu sau descriere.
 - **varf** (și la momente): secunda celui mai tare punct (replica, reacția). Acolo clipul face un zoom scurt cu un accent de sunet, deci alege secunda exactă, nu începutul frazei.
