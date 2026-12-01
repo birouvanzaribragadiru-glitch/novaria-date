@@ -36,12 +36,18 @@ def scrie(cale, date):
 # -------------------------------------------------------------- când se postează (Lucian, 1 dec. 2026)
 # Ziua (11:00–23:00) ce aprobi pleacă pe loc. Ce aprobi noaptea așteaptă: de la 10:00 se împarte egal între 11:00 și 23:00
 # și primește „publica_la”; sarcina Claude îl programează în vidIQ la ora lui. Părțile aceluiași apel pleacă una după alta.
-POSTARE_ORE = (11, 23)
-ORA_IMPARTIRE = 10
+# Programul zilei (Lucian, 1 dec. 2026): 15 locuri, la orele când TikTok are cel mai mult public, cele mai multe seara
+# (studiile mari pe 2026 pun vârful de vizualizări seara, ~18–21; urmează prânzul și dimineața devreme). Ordinea de mai
+# jos e de la cel mai bun loc la cel mai slab: cel mai bun clip al zilei ia primul loc. Se poate schimba din config
+# (`postare_sloturi`).
+SLOTURI = ('20:15', '21:00', '19:30', '21:45', '18:45', '22:30', '18:00', '23:15',
+           '13:00', '17:15', '12:15', '13:45', '16:30', '08:45', '08:00')
+ORA_IMPARTIRE = 7          # topul zilei se face dimineața, înaintea primului loc
 INAINTE = 75 * 60          # un clip programat ajunge la sarcină cu atât înainte (sarcina de zi rulează din oră în oră)
 PAUZA = 11 * 60            # între două postări pe același cont trec mereu cel puțin atâtea secunde (Lucian, 1 dec.)
 MAX_ZI = 15                # TikTok: ~15 postări prin aplicații în 24 de ore pe cont (spam_risk_too_many_posts la a 16-a)
 ZI = 24 * 3600
+ABATERE = 10 * 60          # cât se poate muta un loc ca să respecte pauza sau limita
 
 
 def pauza_postari():
@@ -52,32 +58,38 @@ def max_pe_zi():
     return int(j(os.path.join(ACASA, 'config.json')).get('postare_max_zi') or MAX_ZI)
 
 
-def ore_postare():
-    o = j(os.path.join(ACASA, 'config.json')).get('postare_ore') or POSTARE_ORE
-    return int(o[0]), int(o[1])
+def sloturi():
+    return list(j(os.path.join(ACASA, 'config.json')).get('postare_sloturi') or SLOTURI)
 
 
-def la_ora(acum, ora):
+def la_ora(acum, ora, minut=0):
     t = time.localtime(acum)
-    return time.mktime((t.tm_year, t.tm_mon, t.tm_mday, ora, 0, 0, 0, 0, -1))
+    return time.mktime((t.tm_year, t.tm_mon, t.tm_mday, ora, minut, 0, 0, 0, -1))
+
+
+def locurile_zilei(acum):
+    """Momentele locurilor din ziua lui `acum`, de la cel mai bun la cel mai slab."""
+    return [la_ora(acum, int(x[:2]), int(x[3:5])) for x in sloturi()]
 
 
 def cand_pleaca(acum=None):
-    """Pentru mesajul de la aprobare: gol ziua (pleacă pe loc), altfel când pleacă."""
+    """Pentru mesajul de la aprobare: gol ziua (ia primul loc liber din program), altfel când pleacă."""
     acum = acum or time.time()
-    a, b = ore_postare()
-    if la_ora(acum, a) <= acum < la_ora(acum, b):
+    loc = locurile_zilei(acum)
+    if la_ora(acum, ORA_IMPARTIRE) <= acum < max(loc):
         return ''
-    return f"{'azi' if acum < la_ora(acum, a) else 'mâine'}, între {a}:00 și {b}:00"
+    return f"{'azi' if acum < la_ora(acum, ORA_IMPARTIRE) else 'mâine'}, într-unul din cele 15 locuri ale zilei (cele mai multe seara)"
 
 
 def planifica_postarile(acum=None):
     """Dosarele din coada de postare pe care sarcina le ia acum (pe loc sau programate la „publica_la”).
-    Între două postări pe același cont trec mereu cel puțin `pauza_postari()` secunde și în orice 24 de ore intră cel mult
-    `max_pe_zi()` postări (limita TikTok pentru postările prin aplicații); ce nu încape până la final rămâne pentru mâine."""
+    Postările merg doar în cele 15 locuri ale zilei (SLOTURI). La 07:00 se face topul: din ce așteaptă, cele mai bune
+    după scor iau cele mai bune locuri, restul ies din coadă; ce se aprobă după aceea ia primul loc liber de azi.
+    Mereu: cel puțin `pauza_postari()` între postări și cel mult `max_pe_zi()` în orice 24 de ore pe același cont."""
     acum = acum or time.time()
-    a, b = ore_postare()
-    start, final = la_ora(acum, a), la_ora(acum, b)
+    locuri = locurile_zilei(acum)
+    final = max(locuri) + 60
+    impartire = la_ora(acum, ORA_IMPARTIRE)
     pauza, cap = pauza_postari(), max_pe_zi()
     ocupat, de_dat, de_pus, amanate = {}, [], [], []
     for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
@@ -90,10 +102,10 @@ def planifica_postarile(acum=None):
         if i.get('publica_la'):
             if i['publica_la'] <= acum + INAINTE:
                 de_dat.append(os.path.dirname(cale))
-        elif start <= acum < final and (i.get('aprobat_la') or 0) >= start:
-            de_pus.append((cale, i))                  # aprobat ziua: cât mai repede
+        elif (i.get('aprobat_la') or 0) >= impartire:
+            de_pus.append((cale, i))                  # aprobat după topul de azi: primul loc liber
         else:
-            amanate.append((cale, i))
+            amanate.append((cale, i))                 # intră în topul de dimineață
 
     def incape(cont, t):
         """Nicio fereastră de 24 de ore care conține t nu are deja `cap` postări ale contului."""
@@ -112,45 +124,73 @@ def planifica_postarile(acum=None):
             else:
                 return t
 
-    def pune(cale, i, t):
-        if t >= final:
-            return False                              # nu mai încape azi: rămâne pentru mâine
+    def rezerva(g, t0):
+        """Orele pentru părțile unui grup, începând de la locul t0, sau None dacă nu încap acolo."""
+        ore, t = [], t0
+        for cale, i in g:
+            t = loc(i.get('cont'), t)
+            if t - t0 > ABATERE * (len(ore) + 1) + pauza * len(ore) or t >= final:
+                for o in ore:
+                    ocupat[i.get('cont')].remove(o)
+                return None
+            ore.append(t)
+            ocupat.setdefault(i.get('cont'), []).append(t)
+            t += pauza                                # părțile aceluiași apel, una după alta
+        return ore
+
+    def scrie_ora(cale, i, t):
         i['publica_la'] = round(t)
-        ocupat.setdefault(i.get('cont'), []).append(i['publica_la'])
         scrie(cale, i)
         if i['publica_la'] <= acum + INAINTE:
             de_dat.append(os.path.dirname(cale))
-        return True
 
-    for cale, i in sorted(de_pus, key=lambda x: x[1].get('aprobat_la') or 0):
-        pune(cale, i, loc(i.get('cont'), acum))
-    if amanate and la_ora(acum, ORA_IMPARTIRE) <= acum < final:
-        # topul zilei (Lucian, 1 dec.): din ce așteaptă pleacă doar cele mai bune `cap`, după scor; restul ies din coadă
+    def parti(g):
+        return sorted(g, key=lambda x: (x[1].get('parte') or [0])[0])
+
+    def scor(g):
+        return max((x[1].get('scor') or 0) for x in g)
+
+    libere = [t for t in locuri if t > acum]          # în ordinea calității
+    if amanate and impartire <= acum < final:
         grupe = {}
         for cale, i in amanate:                       # un apel împărțit în părți = un singur loc în program
             grupe.setdefault((i.get('creator'), i['episod']) if i.get('episod') else cale, []).append((cale, i))
-
-        def scor(g):
-            return max((x[1].get('scor') or 0) for x in g)
         clasate = sorted(grupe.values(), key=lambda g: (-scor(g), min(x[1].get('aprobat_la') or 0 for x in g)))
-        alese, restul = clasate[:cap], clasate[cap:]
-        alese.sort(key=lambda g: (g[0][1].get('episod') is None, g[0][1].get('episod') or 0, -scor(g)))  # episoadele în ordine
-        inceput = max(start, acum)
-        pas = (final - inceput) / len(alese)
-        for k, g in enumerate(alese):
-            t = inceput + k * pas
-            parti = sorted(g, key=lambda x: (x[1].get('parte') or [0])[0])
-            for n, (cale, i) in enumerate(parti):
-                t = loc(i.get('cont'), t)
-                if not pune(cale, i, t):
-                    restul.append(parti[n:])          # n-a mai încăput azi: iese și el
+        puse, restul = [], []
+        for g in clasate:
+            g = parti(g)
+            for t0 in list(libere):
+                ore = rezerva(g, t0)
+                if ore:
+                    libere.remove(t0)
+                    puse.append((g, ore))
                     break
-                t += pauza                            # părțile aceluiași apel, una după alta
+            else:
+                restul.append(g)
+        # episoadele aceluiași creator pleacă în ordinea numerelor: își schimbă între ele orele primite
+        pe_creator = {}
+        for k, (g, ore) in enumerate(puse):
+            if g[0][1].get('episod') and len(g) == 1:
+                pe_creator.setdefault(g[0][1].get('creator'), []).append(k)
+        for idx in pe_creator.values():
+            ore_sortate = sorted(puse[k][1][0] for k in idx)
+            for k, t in zip(sorted(idx, key=lambda k: puse[k][0][0][1]['episod']), ore_sortate):
+                puse[k] = (puse[k][0], [t])
+        for g, ore in puse:
+            for (cale, i), t in zip(g, ore):
+                scrie_ora(cale, i, t)
         for g in restul:
             for cale, i in g:
                 i.update(stare='expirat', expirat_la=round(acum), motiv_expirat=f'n-a intrat în cele mai bune {cap} ale zilei')
                 i.pop('publica_la', None)
                 scrie(cale, i)
+    for cale, i in sorted(de_pus, key=lambda x: x[1].get('aprobat_la') or 0):
+        for t0 in sorted(libere):                     # aprobat ziua: primul loc liber, în ordinea orelor
+            ore = rezerva([(cale, i)], t0)
+            if ore:
+                libere.remove(t0)
+                scrie_ora(cale, i, ore[0])
+                break
     return de_dat
 
 

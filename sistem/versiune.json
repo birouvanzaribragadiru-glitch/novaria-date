@@ -1,6 +1,6 @@
 {
  "versiune": "1.42",
- "noutati": "Doar clipuri cu scor 9–10 și doar cele mai bune 15 pe zi.",
+ "noutati": "Postările merg în 15 locuri pe zi, la orele cu cel mai mult public (mai ales seara); topul se face la 07:00.",
  "fisiere": [
   {
    "nume": "sistem.py",
@@ -40,7 +40,7 @@
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "8689a1b7b7be1a9608ea885a8d56b7b85ecd019149f0a924c6338130cbc58511"
+   "sha256": "0986f5a8503fcae70c18940c72ea84b9284b5f9d87305ccf97ec547125fb04aa"
   },
   {
    "nume": "clipper_evaluare.py",
@@ -48,7 +48,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "95711ee6a88b6841ef96d366cedce41f8d9c191cb8ae821c1d5f9d2a0809e789"
+   "sha256": "5780e49e1e1d1d2626c281fac1f2d228759c32ef54e0d981ce986e95345636c9"
   },
   {
    "nume": "sofia.py",

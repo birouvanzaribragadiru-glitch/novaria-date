@@ -666,73 +666,75 @@ verifica(comun.creator_al(cont='contpauza')['id'] == 'pauza',
          'un clip deja înregistrat de la creatorul pus pe pauză rămâne la seria lui (nu ajunge la Mioara)')
 os.remove(cale_cfg)
 
-# 28. postarea: ziua (11–23) pleacă pe loc; ce aprobi noaptea pleacă a doua zi, întins între 11:00 și 23:00
+# 28. postarea (Lucian, 1 dec.): 15 locuri pe zi la orele care prind (seara mai ales); topul zilei se face la 07:00
 import shutil as _sh  # noqa: E402
 def la(z, h, m=0):
     return time.mktime((2026, 12, z, h, m, 0, 0, 0, -1))
-def in_coada(ident, aprobat_la, episod=None, parte=None):
+def in_coada(ident, aprobat_la, episod=None, parte=None, scor=None):
     d = os.path.join(comun.DATE, 'de_publicat', ident); os.makedirs(d, exist_ok=True)
     comun.scrie_json(os.path.join(d, 'info.json'), {'id': ident, 'stare': 'aprobat', 'aprobat_la': aprobat_la, 'creator': 'x',
-                                                    'episod': episod, 'parte': parte})
+                                                    'episod': episod, 'parte': parte, 'scor': scor})
     return d
 def info(d):
     return comun.citeste_json(os.path.join(d, 'info.json'))
+def ora_hm(t):
+    return time.strftime('%H:%M', time.localtime(t))
+LOCURI = panou.SLOTURI
+verifica(len(LOCURI) == 15 and sum(1 for x in LOCURI if x >= '18:00') >= 8 and LOCURI[0] >= '19:00',
+         'programul zilei: 15 locuri, cele mai multe seara, cel mai bun loc între 19 și 22')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True)
-ziua = in_coada('zi1', la(2, 13, 59))
-verifica(panou.planifica_postarile(la(2, 14)) == [ziua] and info(ziua).get('publica_la') == la(2, 14),
-         'aprobat ziua (13:59): pleacă pe loc')
+bun, mediu, slab = in_coada('bun', la(2, 1), scor=10), in_coada('mediu', la(2, 2), scor=9), in_coada('slab', la(2, 3))
+verifica(panou.planifica_postarile(la(2, 2, 30)) == [], 'noaptea (02:30) nu se programează nimic')
+panou.planifica_postarile(la(2, 7, 5))
+verifica(ora_hm(info(bun)['publica_la']) == LOCURI[0] and ora_hm(info(mediu)['publica_la']) == LOCURI[1]
+         and ora_hm(info(slab)['publica_la']) == LOCURI[2],
+         'la 07:00 cel mai bun clip ia cel mai bun loc al zilei, al doilea pe al doilea, și tot așa')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
-vechi = in_coada('vechi', la(2, 13)); i = info(vechi); i.update(stare='postat', postat_la=la(2, 13, 55))
-comun.scrie_json(os.path.join(vechi, 'info.json'), i)
-z1, z2 = in_coada('z1', la(2, 13, 58)), in_coada('z2', la(2, 13, 59))
-dat = panou.planifica_postarile(la(2, 14))
-verifica(info(z1)['publica_la'] == la(2, 14, 6) and info(z2)['publica_la'] == la(2, 14, 17) and sorted(dat) == sorted([z1, z2]),
-         'ziua: între două postări trec mereu cel puțin 11 minute (13:55 postat → 14:06 → 14:17)')
+e13, e12 = in_coada('ep13', la(2, 1), episod=13, scor=10), in_coada('ep12', la(2, 2), episod=12, scor=9)
+panou.planifica_postarile(la(2, 7, 5))
+verifica(info(e12)['publica_la'] < info(e13)['publica_la'], 'episoadele alese pleacă în ordinea numerelor (Ep. 12 înaintea lui Ep. 13)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
-p1 = in_coada('ap7-1', la(2, 1), episod=7, parte=[1, 2]); p2 = in_coada('ap7-2', la(2, 1), episod=7, parte=[2, 2])
-mo = in_coada('mom', la(2, 2)); ep8 = in_coada('ap8', la(2, 3), episod=8)
-verifica(panou.planifica_postarile(la(2, 2, 30)) == [], 'noaptea (02:30) nu se dă nimic la postat')
-dat = panou.planifica_postarile(la(2, 10, 5))
-ore = {os.path.basename(d): info(d).get('publica_la') for d in (p1, p2, ep8, mo)}
-verifica(ore['ap7-1'] == la(2, 11) and ore['ap7-2'] == la(2, 11, 11) and ore['ap8'] == la(2, 15) and ore['mom'] == la(2, 19),
-         'la 10:00 cele aprobate noaptea se împart egal între 11:00 și 23:00, episoadele în ordine; părțile aceluiași apel la 11 minute')
-verifica(sorted(dat) == sorted([p1, p2]), 'sarcina primește doar ce urmează în ora următoare (le programează la ora lor)')
-verifica(sorted(panou.planifica_postarile(la(2, 14, 30))) == sorted([p1, p2, ep8]) and info(ep8)['publica_la'] == la(2, 15),
-         'ora unui clip deja împărțit nu se mai schimbă')
+p1 = in_coada('ap7-1', la(2, 1), episod=7, parte=[1, 2], scor=9); p2 = in_coada('ap7-2', la(2, 1), episod=7, parte=[2, 2], scor=9)
+panou.planifica_postarile(la(2, 7, 5))
+verifica(info(p2)['publica_la'] - info(p1)['publica_la'] >= 660, 'părțile aceluiași apel pleacă una după alta, la cel puțin 11 minute')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
-tarziu = in_coada('tarziu', la(2, 22, 58))
-verifica(panou.planifica_postarile(la(2, 23, 5)) == [], 'aprobat la 22:58, dar sarcina vine după 23:00: așteaptă ziua următoare')
-verifica(panou.planifica_postarile(la(3, 10, 30)) == [tarziu] and info(tarziu)['publica_la'] == la(3, 11),
-         'și a doua zi pleacă la 11:00')
+ziua = in_coada('zi1', la(2, 13, 59), scor=9)
+panou.planifica_postarile(la(2, 14))
+urm = min(t for t in (la(2, int(x[:2]), int(x[3:])) for x in LOCURI) if t > la(2, 14))
+verifica(info(ziua)['publica_la'] == urm, 'aprobat ziua: ia primul loc liber din programul de azi')
+z2 = in_coada('zi2', la(2, 14, 1), scor=9)
+panou.planifica_postarile(la(2, 14, 2))
+verifica(info(z2)['publica_la'] > info(ziua)['publica_la'] and info(z2)['publica_la'] - info(ziua)['publica_la'] >= 660,
+         'al doilea ia locul următor (cel puțin 11 minute mai târziu)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
-multe = [in_coada(f'n{k:02d}', la(2, 1) + k) for k in range(70)]
-panou.planifica_postarile(la(2, 10, 5))
-ore = sorted(info(d)['publica_la'] for d in multe if info(d).get('publica_la'))
-verifica(len(ore) == 15 and min(b - a for a, b in zip(ore, ore[1:])) >= 660 and la(2, 21) <= ore[-1] < la(2, 23),
-         'când sunt multe: cel mult 15 pe zi (limita TikTok pentru postări prin aplicații), întinse pe toată ziua; restul rămân pentru mâine')
+tarziu = in_coada('tarziu', la(2, 23, 50), scor=9)
+verifica(panou.planifica_postarile(la(2, 23, 55)) == [] and not info(tarziu).get('publica_la'),
+         'aprobat după ultimul loc al zilei: așteaptă topul de mâine')
+panou.planifica_postarile(la(3, 7, 5))
+verifica(ora_hm(info(tarziu)['publica_la']) == LOCURI[0], 'și mâine intră în top la 07:00, pe cel mai bun loc')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
-cand = []
-for k in range(20):
-    d = in_coada(f's{k:02d}', la(2, 1) + k); i = info(d); i['scor'] = 10 if k % 4 == 0 else 9
-    comun.scrie_json(os.path.join(d, 'info.json'), i); cand.append(d)
+cand = [in_coada(f's{k:02d}', la(2, 1) + k, scor=10 if k % 4 == 0 else 9) for k in range(20)]
 vechi_fara_scor = in_coada('vechi', la(1, 20))
-panou.planifica_postarile(la(2, 10, 5))
+dat = panou.planifica_postarile(la(2, 7, 5))
 alese = [d for d in cand + [vechi_fara_scor] if info(d).get('publica_la')]
 iesite = [d for d in cand + [vechi_fara_scor] if info(d).get('stare') == 'expirat']
-verifica(len(alese) == 15 and len(iesite) == 6 and vechi_fara_scor in iesite,
-         'în fiecare zi pleacă doar cele mai bune 15 (după scor); restul ies din coadă')
-verifica(all(info(d).get('publica_la') for d in cand if info(d)['scor'] == 10), 'toate clipurile de 10 intră în top')
+ore = sorted(info(d)['publica_la'] for d in alese)
+verifica(len(alese) == 15 and len(iesite) == 6 and vechi_fara_scor in iesite and min(b - a for a, b in zip(ore, ore[1:])) >= 660,
+         'în fiecare zi pleacă doar cele mai bune 15 (după scor), la cel puțin 11 minute; restul ies din coadă')
+verifica(all(info(d).get('publica_la') for d in cand if info(d)['scor'] == 10)
+         and all(ora_hm(info(d)['publica_la']) in LOCURI[:5] for d in cand if info(d)['scor'] == 10),
+         'clipurile de 10 iau cele mai bune locuri ale zilei')
+verifica(sorted(dat) == sorted(d for d in alese if info(d)['publica_la'] <= la(2, 7, 5) + panou.INAINTE),
+         'sarcina primește doar ce urmează în ora următoare')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 for k in range(15):
-    d = in_coada(f'p{k:02d}', la(2, 10)); i = info(d); i.update(stare='postat', postat_la=la(2, 11) + k * 660)
+    d = in_coada(f'p{k:02d}', la(2, 6)); i = info(d); i.update(stare='postat', postat_la=la(2, 8) + k * 660)
     comun.scrie_json(os.path.join(d, 'info.json'), i)
-tarziu = in_coada('tarziu', la(2, 14, 30))
+ziua = in_coada('ziua', la(2, 14, 30), scor=10)
 panou.planifica_postarile(la(2, 14, 31))
-verifica(not info(tarziu).get('publica_la'), 'după 15 postări în 24 de ore, un clip aprobat ziua nu se mai programează azi')
-panou.planifica_postarile(la(3, 10, 5))
-verifica(info(tarziu).get('publica_la', 0) >= la(3, 11), 'a doua zi intră la împărțirea de la 10:00, de la 11:00 încolo')
-verifica('mâine' in panou.cand_pleaca(la(2, 23, 30)) and 'azi' in panou.cand_pleaca(la(3, 2)) and panou.cand_pleaca(la(3, 12)) == '',
-         'mesajul de la aprobare spune când pleacă: azi sau mâine, între 11 și 23 (ziua: nimic în plus)')
+verifica(not info(ziua).get('publica_la'), 'după 15 postări în 24 de ore (limita TikTok), un clip aprobat ziua nu se mai programează azi')
+verifica('mâine' in panou.cand_pleaca(la(2, 23, 55)) and panou.cand_pleaca(la(3, 12)) == '',
+         'mesajul de la aprobare spune când pleacă (ziua: nimic în plus)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 
 # 29. chatul arată unde s-a întâmplat ceva (val de reacții, ploaie de inimioare necerută); pe ecran nu apare
