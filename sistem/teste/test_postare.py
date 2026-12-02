@@ -27,6 +27,8 @@ if url.endswith('/accounts/health'):
     raspunde(200, {{'accounts': json.loads(os.environ.get('FAKE_CONTURI', '[]'))}})
 if url.endswith('/media/presign'):
     raspunde(200, {{'uploadUrl': 'https://stocare.test/sus?sig=1', 'publicUrl': 'https://media.test/clip.mp4', 'expiresIn': 3600}})
+if '/posts/' in url and a[a.index('-X') + 1] in ('DELETE', 'PUT'):
+    raspunde(int(os.environ.get('FAKE_COD_ID', '200')), json.loads(os.environ.get('FAKE_RASP_ID', '{{"message": "ok"}}')))
 if '/posts/' in url:
     raspunde(200, json.loads(os.environ.get('FAKE_GET',
              '{{"post": {{"_id": "p1", "status": "published", "platforms": [{{"platform": "tiktok", "status": "published"}}]}}}}')))
@@ -134,8 +136,9 @@ verifica(citeste('2026-12-03')['stare'] == 'programat' and citeste('2026-12-03')
 curat(); postare.coada(trimite, acum=ORA)
 verifica(not apeluri() and not mesaje, 'clip deja programat, înainte de oră → niciun apel, niciun mesaj')
 postare.coada(trimite, acum=ORA + 20 * 60)
-verifica(citeste('2026-12-03')['stare'] == 'publicat' and mesaje == ['✅ Clipul Sofiei pentru 2026-12-03 a apărut pe TikTok.'],
-         'după oră, TikTok confirmă → „a apărut” o singură dată')
+verifica(citeste('2026-12-03')['stare'] == 'publicat' and mesaje == ['✅ Clipul Sofiei pentru 2026-12-03 a apărut pe TikTok; fișierul de pe Mini e șters.']
+         and not os.path.exists(os.path.join(postare.COADA, '2026-12-03.mp4')),
+         'după oră, TikTok confirmă → „a apărut” o singură dată, iar clipul de pe Mini se șterge')
 curat(); postare.coada(trimite, acum=ORA + 3600)
 verifica(not apeluri() and not mesaje, 'clip publicat → nu mai e verificat a doua oară')
 # 9. TikTok îl refuză → alarmă cu motivul
@@ -145,15 +148,22 @@ os.environ['FAKE_GET'] = json.dumps({'post': {'status': 'failed', 'platforms': [
 postare.coada(trimite, acum=ORA + 20 * 60)
 verifica(citeste('2026-12-04')['stare'] == 'esuat' and mesaje[-1].startswith('⚠️ Clipul Sofiei pentru 2026-12-04 NU a apărut') and 'Spam risk' in mesaje[-1],
          'TikTok refuză postarea → alarmă cu motivul platformei')
+verifica(os.path.exists(os.path.join(postare.COADA, '2026-12-04.mp4')), 'clipul refuzat rămâne pe Mini (se poate posta de mână)')
 del os.environ['FAKE_GET']
 # 10. /opreste anulează postarea programată prin Zernio
 curat(); os.remove(os.path.join(postare.COADA, '2026-12-04.json')); manifest('2026-12-04')
 postare.coada(trimite, acum=ORA - 3600)
 curat(); postare.opreste('2026-12-04', trimite)
-verifica(any(x['args'][-1].endswith('/posts/p1/unpublish') for x in apeluri()) and citeste('2026-12-04')['stare'] == 'anulat'
+verifica(any(x['args'][-1].endswith('/posts/p1') and 'DELETE' in x['args'] for x in apeluri()) and citeste('2026-12-04')['stare'] == 'anulat'
          and mesaje == ['🛑 Clipul Sofiei pentru 2026-12-04 e anulat: nu se mai postează.'], '/opreste <data> anulează postarea programată')
 curat(); postare.coada(trimite, acum=ORA + 3600)
 verifica(not apeluri(), 'clip anulat → coada nu-l mai atinge')
+# 10b. /opreste pe un clip deja publicat → Zernio refuză ștergerea; Lucian află că se scoate doar din TikTok
+curat(); os.remove(os.path.join(postare.COADA, '2026-12-04.json')); manifest('2026-12-04'); postare.coada(trimite, acum=ORA - 3600)
+os.environ.update(FAKE_COD_ID='400', FAKE_RASP_ID=json.dumps({'error': 'Published posts cannot be deleted', 'code': 'invalid_resource_state'}))
+curat(); postare.opreste('2026-12-04', trimite)
+verifica(citeste('2026-12-04')['stare'] == 'programat' and 'deja publicat' in mesaje[-1], '/opreste pe un clip publicat → explică, nu marchează anulat')
+os.environ.pop('FAKE_COD_ID'); os.environ.pop('FAKE_RASP_ID')
 curat(); postare.opreste('2026-12-09', trimite)
 verifica(mesaje == ['N-am găsit în coadă niciun clip pentru 2026-12-09.'], '/opreste cu o dată necunoscută → spune că nu există')
 # 11. Zernio refuză programarea → o singură alarmă, apoi reîncearcă singur
@@ -175,6 +185,22 @@ verifica(corp.get('publishNow') is True and 'scheduledFor' not in corp and mesaj
 curat(); manifest('2026-12-07'); postare.coada(trimite, acum=ORA + 7 * 3600)
 verifica(citeste('2026-12-07')['stare'] == 'expirat' and not [x for x in apeluri() if x['corp'] and 'platforms' in x['corp']],
          'la peste 6 ore după oră → nu-l mai postează și anunță')
+
+# 12b. descriere schimbată după programare → PUT la Zernio înainte de oră, apoi manifestul o păstrează
+for f in glob.glob(os.path.join(postare.COADA, '*.json')): os.remove(f)
+curat(); manifest('2026-12-10'); postare.coada(trimite, acum=ORA - 5 * 3600)
+d = citeste('2026-12-10'); d['descriere_noua'] = 'text nou 🎙️ AI voice'
+json.dump(d, open(os.path.join(postare.COADA, '2026-12-10.json'), 'w'))
+curat(); postare.coada(trimite, acum=ORA - 4 * 3600)
+put = [x for x in apeluri() if 'PUT' in x['args']]
+verifica(len(put) == 1 and put[0]['args'][-1].endswith('/posts/p1') and put[0]['corp'] == {'content': 'text nou 🎙️ AI voice'}
+         and citeste('2026-12-10')['descriere'] == 'text nou 🎙️ AI voice' and 'descriere_noua' not in citeste('2026-12-10')
+         and mesaje == ['✏️ Descrierea clipului pentru 2026-12-10 e actualizată la Zernio.'], 'descrierea nouă ajunge la Zernio o singură dată')
+curat(); manifest('2026-12-11'); d = citeste('2026-12-11'); d['descriere_noua'] = 'alt text'
+json.dump(d, open(os.path.join(postare.COADA, '2026-12-11.json'), 'w'))
+postare.coada(trimite, acum=ORA - 5 * 3600)
+corp = [x['corp'] for x in apeluri() if x['corp'] and 'platforms' in x['corp']][0]
+verifica(corp['content'] == 'alt text' and not [x for x in apeluri() if 'PUT' in x['args']], 'clip încă neprogramat → pleacă direct cu descrierea nouă')
 
 # 13. previzualizarea: clipul programat vine pe Telegram cu mesajul ca descriere; dacă nu merge, doar textul
 for f in glob.glob(os.path.join(postare.COADA, '*.json')): os.remove(f)

@@ -212,6 +212,20 @@ def _coada(trimite, acum, video):
     for cale in sorted(glob.glob(os.path.join(COADA, '*.json'))):
         d = json.load(open(cale, encoding='utf-8'))
         stare, zi, ora = d.get('stare', 'nou'), d['data_clip'], d['posteaza_la'][11:16]
+        if d.get('descriere_noua'):
+            if stare == 'programat' and acum < d['utc'] - 60:
+                cod, r = cere('PUT', f"/posts/{d['post_id']}", {'content': d['descriere_noua']})
+                if cod != 200:
+                    if not d.get('alerta_descriere'):
+                        d['alerta_descriere'] = True
+                        _scrie(cale, d)
+                        trimite(f'⚠️ Descrierea nouă a clipului pentru {zi} n-a ajuns la Zernio ({cod}): {eroare(r)}. Reîncerc.', sunet=False)
+                    continue
+                trimite(f'✏️ Descrierea clipului pentru {zi} e actualizată la Zernio.', sunet=False)
+            if stare in ('nou', 'programat') and (stare == 'nou' or acum < d['utc'] - 60):
+                d['descriere'] = d['descriere_noua']
+            d.pop('descriere_noua'); d.pop('alerta_descriere', None)
+            _scrie(cale, d)
         if stare == 'nou':
             if acum > d['utc'] + 6 * 3600:                # Mini-ul a fost oprit mult după ora postării: nu mai are rost
                 d['stare'] = 'expirat'
@@ -247,7 +261,10 @@ def _coada(trimite, acum, video):
             st, gres = stare_post(r, cod)
             if st == 'published':
                 d['stare'] = 'publicat'
-                trimite(f'✅ Clipul Sofiei pentru {zi} a apărut pe TikTok.', sunet=False)
+                clip = os.path.join(COADA, d['fisier'])
+                if os.path.exists(clip):                  # Lucian: clipurile postate se șterg imediat de pe Mini
+                    os.remove(clip)
+                trimite(f'✅ Clipul Sofiei pentru {zi} a apărut pe TikTok; fișierul de pe Mini e șters.', sunet=False)
             elif st in ('failed', 'cancelled') or gres:
                 d.update(stare='esuat', eroare=gres or st)
                 trimite(f'⚠️ Clipul Sofiei pentru {zi} NU a apărut pe TikTok ({st}): {gres}')
@@ -266,9 +283,13 @@ def opreste(zi, trimite):
             d = json.load(open(cale, encoding='utf-8'))
             if d['data_clip'] != zi:
                 continue
-            if d.get('stare', 'nou') == 'programat':
-                cod, r = cere('POST', f"/posts/{d['post_id']}/unpublish")
-                if cod not in (200, 201):
+            if d.get('stare', 'nou') == 'programat':           # încă nepublicat: îl scot din Zernio cu totul
+                cod, r = cere('DELETE', f"/posts/{d['post_id']}")
+                if cod == 400 and 'invalid_resource_state' in json.dumps(r):
+                    trimite(f'Clipul pentru {zi} e deja publicat pe TikTok; Zernio nu-l poate scoate de acolo, '
+                            f'se șterge doar din aplicația TikTok.', sunet=False)
+                    return
+                if cod not in (200, 204):
                     trimite(f'⚠️ N-am putut anula clipul pentru {zi} ({cod}): {eroare(r)}', sunet=False)
                     return
             elif d.get('stare', 'nou') != 'nou':
