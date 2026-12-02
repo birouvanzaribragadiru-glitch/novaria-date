@@ -29,6 +29,8 @@ if url.endswith('/media/presign'):
     raspunde(200, {{'uploadUrl': 'https://stocare.test/sus?sig=1', 'publicUrl': 'https://media.test/clip.mp4', 'expiresIn': 3600}})
 if '/posts/' in url and a[a.index('-X') + 1] in ('DELETE', 'PUT'):
     raspunde(int(os.environ.get('FAKE_COD_ID', '200')), json.loads(os.environ.get('FAKE_RASP_ID', '{{"message": "ok"}}')))
+if url.endswith('/posts/pyt') and os.environ.get('FAKE_GET_PYT'):
+    raspunde(200, {{'post': {{'status': 'failed', 'platforms': [{{'platform': 'youtube', 'status': 'failed', 'errorMessage': 'Daily limit'}}]}}}})
 if '/posts/' in url:
     raspunde(200, json.loads(os.environ.get('FAKE_GET',
              '{{"post": {{"_id": "p1", "status": "published", "platforms": [{{"platform": "tiktok", "status": "published"}}]}}}}')))
@@ -155,7 +157,7 @@ curat(); os.remove(os.path.join(postare.COADA, '2026-12-04.json')); manifest('20
 postare.coada(trimite, acum=ORA - 3600)
 curat(); postare.opreste('2026-12-04', trimite)
 verifica(any(x['args'][-1].endswith('/posts/p1') and 'DELETE' in x['args'] for x in apeluri()) and citeste('2026-12-04')['stare'] == 'anulat'
-         and mesaje == ['🛑 Clipul Sofiei pentru 2026-12-04 e anulat: nu se mai postează.'], '/opreste <data> anulează postarea programată')
+         and mesaje == ['🛑 Clipul Sofiei pentru 2026-12-04 e anulat pe TikTok: nu se mai postează acolo.'], '/opreste <data> anulează postarea programată')
 curat(); postare.coada(trimite, acum=ORA + 3600)
 verifica(not apeluri(), 'clip anulat → coada nu-l mai atinge')
 # 10b. /opreste pe un clip deja publicat → Zernio refuză ștergerea; Lucian află că se scoate doar din TikTok
@@ -171,7 +173,7 @@ for f in glob.glob(os.path.join(postare.COADA, '*.json')): os.remove(f)
 curat(); manifest('2026-12-05'); os.environ['FAKE_COD'] = '400'
 os.environ['FAKE_POST'] = json.dumps({'error': 'scheduledFor invalid'})
 postare.coada(trimite, acum=ORA - 3600); postare.coada(trimite, acum=ORA - 3000)
-verifica(len(mesaje) == 1 and 'nu s-a putut programa încă' in mesaje[0] and 'scheduledFor invalid' in mesaje[0]
+verifica(len(mesaje) == 1 and 'nu s-a putut programa pe TikTok încă' in mesaje[0] and 'scheduledFor invalid' in mesaje[0]
          and citeste('2026-12-05')['stare'] == 'nou', 'programare refuzată → o alarmă, clipul rămâne în coadă')
 os.environ.pop('FAKE_COD'); os.environ.pop('FAKE_POST')
 curat(); postare.coada(trimite, acum=ORA - 2400)
@@ -201,6 +203,55 @@ json.dump(d, open(os.path.join(postare.COADA, '2026-12-11.json'), 'w'))
 postare.coada(trimite, acum=ORA - 5 * 3600)
 corp = [x['corp'] for x in apeluri() if x['corp'] and 'platforms' in x['corp']][0]
 verifica(corp['content'] == 'alt text' and not [x for x in apeluri() if 'PUT' in x['args']], 'clip încă neprogramat → pleacă direct cu descrierea nouă')
+
+# 12c. YouTube conectat: același clip, aceeași oră, ca Short public; un singur mesaj pentru amândouă
+YT = [{'accountId': 'yt1', 'platform': 'youtube', 'displayName': "Sofia's Spiritual Journey"}]
+os.environ['FAKE_CONTURI'] = json.dumps(SOFIA + YT)
+for f in glob.glob(os.path.join(postare.COADA, '*.json')): os.remove(f)
+curat(); manifest('2026-12-12'); postare.coada(trimite, acum=ORA - 5 * 3600)
+corpuri = [x['corp'] for x in apeluri() if x['corp'] and 'platforms' in x['corp']]
+yt = [c for c in corpuri if c['platforms'][0]['platform'] == 'youtube']
+verifica(len(corpuri) == 2 and len(yt) == 1 and yt[0]['scheduledFor'] == corpuri[0]['scheduledFor'] == citeste('2026-12-12')['posteaza_la']
+         and yt[0]['content'] == 'text 2026-12-12' and yt[0]['platforms'][0]['platformSpecificData'] == {'title': 'text 2026-12-12', 'visibility': 'public', 'madeForKids': False}
+         and citeste('2026-12-12')['yt']['stare'] == 'programat',
+         'YouTube: aceeași oră, aceeași descriere, public, nu pentru copii, titlul din primul rând')
+verifica(len(mesaje) == 1 and 'TikTok (@' in mesaje[0] and "YouTube (@Sofia's Spiritual Journey)" in mesaje[0] and '/opreste 2026-12-12' in mesaje[0],
+         'un singur mesaj „📅” pentru TikTok și YouTube')
+os.environ['FAKE_GET'] = json.dumps({'post': {'status': 'published', 'platforms': [{'platform': 'tiktok', 'status': 'published'}]}})
+curat(); postare.coada(trimite, acum=ORA + 20 * 60)
+d = citeste('2026-12-12')
+verifica(d['stare'] == 'publicat' and d['yt']['stare'] == 'publicat' and not os.path.exists(os.path.join(postare.COADA, '2026-12-12.mp4'))
+         and mesaje == ['✅ Clipul Sofiei pentru 2026-12-12 a apărut pe TikTok și YouTube; fișierul de pe Mini e șters.'],
+         'apărut pe amândouă → un mesaj „✅” și clipul de pe Mini șters')
+# YouTube refuză: clipul rămâne pe Mini, alarmă doar pentru YouTube
+curat(); manifest('2026-12-13'); postare.coada(trimite, acum=ORA - 5 * 3600)
+d = citeste('2026-12-13'); d['yt']['post_id'] = 'pyt'; json.dump(d, open(os.path.join(postare.COADA, '2026-12-13.json'), 'w'))
+os.environ['FAKE_GET_PYT'] = '1'
+del os.environ['FAKE_GET']
+curat(); postare.coada(trimite, acum=ORA + 20 * 60)
+d = citeste('2026-12-13')
+verifica(d['stare'] == 'publicat' and d['yt']['stare'] == 'esuat' and os.path.exists(os.path.join(postare.COADA, '2026-12-13.mp4'))
+         and any('NU a apărut pe YouTube' in m and 'Daily limit' in m for m in mesaje) and any(m.endswith('a apărut pe TikTok.') for m in mesaje),
+         'YouTube refuză → alarmă pentru YouTube, clipul rămâne pe Mini pentru postare de mână')
+os.environ.pop('FAKE_GET_PYT')
+# /opreste anulează pe amândouă
+curat(); manifest('2026-12-14'); postare.coada(trimite, acum=ORA - 5 * 3600)
+curat(); postare.opreste('2026-12-14', trimite)
+sterse = [x for x in apeluri() if 'DELETE' in x['args']]
+verifica(len(sterse) == 2 and citeste('2026-12-14')['yt']['stare'] == 'anulat'
+         and mesaje == ['🛑 Clipul Sofiei pentru 2026-12-14 e anulat pe TikTok și YouTube: nu se mai postează acolo.'], '/opreste anulează pe TikTok și pe YouTube')
+# un clip programat doar pe TikTok, dinainte de YouTube, primește și pista YouTube, la aceeași oră
+os.environ['FAKE_CONTURI'] = json.dumps(SOFIA)
+curat(); manifest('2026-12-15'); postare.coada(trimite, acum=ORA - 5 * 3600)
+verifica(citeste('2026-12-15')['yt'] == {'stare': 'fara_cont'}, 'fără cont YouTube → doar TikTok, ca înainte')
+d = citeste('2026-12-15'); d.pop('yt'); json.dump(d, open(os.path.join(postare.COADA, '2026-12-15.json'), 'w'))
+os.environ['FAKE_CONTURI'] = json.dumps(SOFIA + YT)
+curat(); postare.coada(trimite, acum=ORA - 4 * 3600)
+corpuri = [x['corp'] for x in apeluri() if x['corp'] and 'platforms' in x['corp']]
+verifica(len(corpuri) == 1 and corpuri[0]['platforms'][0]['platform'] == 'youtube' and corpuri[0]['scheduledFor'] == citeste('2026-12-15')['posteaza_la']
+         and citeste('2026-12-15')['stare'] == 'programat' and mesaje and "YouTube (@Sofia's Spiritual Journey)" in mesaje[0] and 'TikTok' not in mesaje[0],
+         'clip deja programat pe TikTok → se adaugă doar YouTube, la aceeași oră')
+os.environ['FAKE_CONTURI'] = json.dumps(SOFIA)
 
 # 13. previzualizarea: clipul programat vine pe Telegram cu mesajul ca descriere; dacă nu merge, doar textul
 for f in glob.glob(os.path.join(postare.COADA, '*.json')): os.remove(f)

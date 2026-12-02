@@ -285,8 +285,11 @@ def livreaza(data):
         sys.exit(f"ora postării ({la:%Y-%m-%d %H:%M}) e trecută sau prea aproape; nu-l livrez")
     dir_ = os.path.join(IESIRE, data)
     os.makedirs(dir_, exist_ok=True)
+    n = zi.numere(data)
+    titlu_youtube = (f"{LUNI[n['data'].month - 1]} {n['data'].day}, {n['data'].year} Numerology: {zi.articol(n['zi']).capitalize()} "
+                     f"{n['zi']} Universal Day | 5 Moves & 1 Mistake")[:100]
     manifest = dict(data_clip=data, fisier=f"{data}.mp4", posteaza_la=la.strftime("%Y-%m-%dT%H:%M:%S"), fus="Europe/Bucharest",
-                    utc=int(la.timestamp()), descriere=zi.descriere(z), stare="nou")
+                    utc=int(la.timestamp()), descriere=zi.descriere(z), titlu_youtube=titlu_youtube, stare="nou")
     json.dump(manifest, open(os.path.join(dir_, f"{data}.json"), "w"), ensure_ascii=False, indent=1)
     parti = []
     with open(clip, "rb") as f:

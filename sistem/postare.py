@@ -165,12 +165,22 @@ def _scrie(cale, d):
     os.replace(cale + '.nou', cale)
 
 
-def programeaza(clip, cand, fus, text, cont, coperta_ms=1500):
-    """Urcă clipul și îl programează public pe TikTok (cand=None: îl publică acum). Întoarce ID-ul postării."""
-    corp = {'content': text, 'mediaItems': [{'type': 'video', 'url': incarca(clip)}],
-            'platforms': [{'platform': 'tiktok', 'accountId': cont}],
-            'tiktokSettings': {'privacy_level': 'PUBLIC_TO_EVERYONE', 'allow_comment': True, 'allow_duet': False, 'allow_stitch': False,
-                               'content_preview_confirmed': True, 'express_consent_given': True, 'video_cover_timestamp_ms': coperta_ms}}
+PLATFORME = (('tiktok', 'TikTok'), ('youtube', 'YouTube'))     # același clip, aceeași oră, pe amândouă
+ETICHETE_YOUTUBE = ['numerology', 'numerology reading', 'universal day', 'daily numerology', 'numerology today', 'spiritual']
+
+
+def programeaza(clip, cand, fus, text, platforma, cont, titlu=None, coperta_ms=1500):
+    """Urcă clipul și îl programează public pe platformă (cand=None: îl publică acum). Întoarce ID-ul postării Zernio."""
+    corp = {'content': text, 'mediaItems': [{'type': 'video', 'url': incarca(clip)}]}
+    if platforma == 'tiktok':
+        corp['platforms'] = [{'platform': 'tiktok', 'accountId': cont}]
+        corp['tiktokSettings'] = {'privacy_level': 'PUBLIC_TO_EVERYONE', 'allow_comment': True, 'allow_duet': False, 'allow_stitch': False,
+                                  'content_preview_confirmed': True, 'express_consent_given': True, 'video_cover_timestamp_ms': coperta_ms}
+    else:                                                 # YouTube: clip vertical sub 3 minute → Short, fără alt semnal
+        corp['platforms'] = [{'platform': 'youtube', 'accountId': cont,
+                              'platformSpecificData': {'title': (titlu or text.split('\n')[0]).strip()[:100],
+                                                       'visibility': 'public', 'madeForKids': False}}]
+        corp['tags'] = ETICHETE_YOUTUBE
     corp.update({'scheduledFor': cand, 'timezone': fus} if cand else {'publishNow': True})
     cod, r = cere('POST', '/posts', corp, timeout=300)
     pid = (r.get('post') or {}).get('_id')
@@ -207,96 +217,147 @@ def _lipsa(trimite, acum):
                 f'Primul trebuie să plece la 20:00 în ziua dinainte.')
 
 
+def _piste(d):
+    """Pistele unui clip: (platformă, nume, dicționarul cu starea ei). TikTok își ține starea în manifest, YouTube în d['yt']."""
+    for platforma, nume in PLATFORME:
+        t = d if platforma == 'tiktok' else d.get('yt')
+        if t is not None and t.get('stare', 'nou') != 'fara_cont':
+            yield platforma, nume, t
+
+
 def _coada(trimite, acum, video):
-    tiktok = None
+    conturi_z = None
+
+    def cont_pentru(platforma):
+        nonlocal conturi_z
+        if conturi_z is None:
+            conturi_z = conturi()
+        gasite = [c for c in conturi_z if c.get('platform') == platforma]
+        if len(gasite) > 1:
+            raise RuntimeError(f'în Zernio sunt {len(gasite)} conturi {platforma}; trebuie să fie unul singur')
+        return gasite[0] if gasite else None
+
     for cale in sorted(glob.glob(os.path.join(COADA, '*.json'))):
         d = json.load(open(cale, encoding='utf-8'))
-        stare, zi, ora = d.get('stare', 'nou'), d['data_clip'], d['posteaza_la'][11:16]
+        zi, ora = d['data_clip'], d['posteaza_la'][11:16]
+        inainte = json.dumps(d, sort_keys=True)
+        # YouTube s-a adăugat după ce unele clipuri erau deja programate pe TikTok: le dau și lor pista YouTube
+        if 'yt' not in d and d.get('stare', 'nou') in ('nou', 'programat') and acum < d['utc'] + 6 * 3600:
+            try:
+                d['yt'] = {'stare': 'nou' if cont_pentru('youtube') else 'fara_cont'}
+            except RuntimeError:
+                pass
+        # descriere schimbată după programare → o trimit la fiecare postare încă neplecată
         if d.get('descriere_noua'):
-            if stare == 'programat' and acum < d['utc'] - 60:
-                cod, r = cere('PUT', f"/posts/{d['post_id']}", {'content': d['descriere_noua']})
-                if cod != 200:
+            if acum < d['utc'] - 60:
+                picat = None
+                for _, nume, t in _piste(d):
+                    if t.get('stare') == 'programat' and not t.get('descriere_ok'):
+                        cod, r = cere('PUT', f"/posts/{t['post_id']}", {'content': d['descriere_noua']})
+                        if cod == 200:
+                            t['descriere_ok'] = True
+                        else:
+                            picat = f'{nume} ({cod}): {eroare(r)}'
+                if picat:
                     if not d.get('alerta_descriere'):
                         d['alerta_descriere'] = True
-                        _scrie(cale, d)
-                        trimite(f'⚠️ Descrierea nouă a clipului pentru {zi} n-a ajuns la Zernio ({cod}): {eroare(r)}. Reîncerc.', sunet=False)
+                        trimite(f'⚠️ Descrierea nouă a clipului pentru {zi} n-a ajuns la Zernio pe {picat}. Reîncerc.', sunet=False)
+                    _scrie(cale, d)
                     continue
-                trimite(f'✏️ Descrierea clipului pentru {zi} e actualizată la Zernio.', sunet=False)
-            if stare in ('nou', 'programat') and (stare == 'nou' or acum < d['utc'] - 60):
+                if any(t.get('descriere_ok') for _, _, t in _piste(d)):
+                    trimite(f'✏️ Descrierea clipului pentru {zi} e actualizată la Zernio.', sunet=False)
                 d['descriere'] = d['descriere_noua']
-            d.pop('descriere_noua'); d.pop('alerta_descriere', None)
-            _scrie(cale, d)
-        if stare == 'nou':
-            if acum > d['utc'] + 6 * 3600:                # Mini-ul a fost oprit mult după ora postării: nu mai are rost
-                d['stare'] = 'expirat'
-                trimite(f'⚠️ Clipul Sofiei pentru {zi} n-a plecat la ora lui și a trecut prea mult; nu-l mai postez.')
-            else:
+            d.pop('descriere_noua')
+            d.pop('alerta_descriere', None)
+            for _, _, t in _piste(d):
+                t.pop('descriere_ok', None)
+        programate, plecate, aparute = [], [], []
+        for platforma, nume, t in _piste(d):
+            stare = t.get('stare', 'nou')
+            if stare == 'nou':
+                if acum > d['utc'] + 6 * 3600:            # Mini-ul a fost oprit mult după ora postării: nu mai are rost
+                    t['stare'] = 'expirat'
+                    trimite(f'⚠️ Clipul Sofiei pentru {zi} n-a plecat pe {nume} la ora lui și a trecut prea mult; nu-l mai postez acolo.')
+                    continue
                 try:
-                    if tiktok is None:
-                        tiktok = [c for c in conturi() if c.get('platform') == 'tiktok']
-                    if len(tiktok) != 1:
-                        raise RuntimeError(f'în Zernio trebuie să fie conectat exact un cont TikTok (acum: {len(tiktok)})')
+                    cont = cont_pentru(platforma)
+                    if not cont:
+                        raise RuntimeError(f'nu e conectat niciun cont {nume} în Zernio')
                     intarziat = acum >= d['utc'] - 120
-                    d['post_id'] = programeaza(os.path.join(COADA, d['fisier']), None if intarziat else d['posteaza_la'],
-                                               d['fus'], d['descriere'], tiktok[0]['accountId'])
-                    d['stare'] = 'programat'
-                    cont = tiktok[0].get('username') or tiktok[0].get('displayName')
-                    if intarziat:
-                        text = f'📤 Clipul Sofiei pentru {zi} a plecat acum spre TikTok (@{cont}); ora lui, {ora}, trecuse.'
-                    else:
-                        text = (f'📅 Clipul Sofiei pentru {zi} e programat pe TikTok (@{cont}) la {ora}, ora României, pe '
-                                f'{d["posteaza_la"][:10]}. Se publică singur. Ca să-l anulezi: /opreste {zi}')
-                    if not (video and video(os.path.join(COADA, d['fisier']), text)):
-                        trimite(text, sunet=False)
+                    t['post_id'] = programeaza(os.path.join(COADA, d['fisier']), None if intarziat else d['posteaza_la'], d['fus'],
+                                               d['descriere'], platforma, cont['accountId'], titlu=d.get('titlu_youtube'))
+                    t['stare'] = 'programat'
+                    t.pop('alerta', None)
+                    eticheta = f"{nume} (@{cont.get('username') or cont.get('displayName')})"
+                    (plecate if intarziat else programate).append((platforma, eticheta))
                 except RuntimeError as e:                 # încerc din nou la tura următoare; anunț o singură dată
-                    if d.get('alerta'):
-                        continue
-                    d['alerta'] = True
-                    trimite(f'⚠️ Clipul Sofiei pentru {zi} nu s-a putut programa încă: {e}. Reîncerc singur la 5 minute.', sunet=False)
-            _scrie(cale, d)
-        elif stare == 'programat' and acum > d['utc'] + 15 * 60:
-            cod, r = cere('GET', f"/posts/{d['post_id']}")
-            if cod != 200:
-                continue
-            st, gres = stare_post(r, cod)
-            if st == 'published':
-                d['stare'] = 'publicat'
-                clip = os.path.join(COADA, d['fisier'])
-                if os.path.exists(clip):                  # Lucian: clipurile postate se șterg imediat de pe Mini
-                    os.remove(clip)
-                trimite(f'✅ Clipul Sofiei pentru {zi} a apărut pe TikTok; fișierul de pe Mini e șters.', sunet=False)
-            elif st in ('failed', 'cancelled') or gres:
-                d.update(stare='esuat', eroare=gres or st)
-                trimite(f'⚠️ Clipul Sofiei pentru {zi} NU a apărut pe TikTok ({st}): {gres}')
-            elif acum > d['utc'] + 2 * 3600 and not d.get('alerta_verificare'):
-                d['alerta_verificare'] = True
-                trimite(f'⏳ Clipul Sofiei pentru {zi} tot nu e confirmat de TikTok, la 2 ore după ora lui (Zernio: {st}).', sunet=False)
-            else:
-                continue
+                    if not t.get('alerta'):
+                        t['alerta'] = True
+                        trimite(f'⚠️ Clipul Sofiei pentru {zi} nu s-a putut programa pe {nume} încă: {e}. Reîncerc singur la 5 minute.', sunet=False)
+            elif stare == 'programat' and acum > d['utc'] + 15 * 60:
+                cod, r = cere('GET', f"/posts/{t['post_id']}")
+                if cod != 200:
+                    continue
+                st, gres = stare_post(r, cod)
+                if st == 'published':
+                    t['stare'] = 'publicat'
+                    aparute.append(nume)
+                elif st in ('failed', 'cancelled') or gres:
+                    t.update(stare='esuat', eroare=gres or st)
+                    trimite(f'⚠️ Clipul Sofiei pentru {zi} NU a apărut pe {nume} ({st}): {gres}')
+                elif acum > d['utc'] + 2 * 3600 and not t.get('alerta_verificare'):
+                    t['alerta_verificare'] = True
+                    trimite(f'⏳ Clipul Sofiei pentru {zi} tot nu e confirmat de {nume}, la 2 ore după ora lui (Zernio: {st}).', sunet=False)
+        if programate:
+            text = (f'📅 Clipul Sofiei pentru {zi} e programat la {ora}, ora României, pe {d["posteaza_la"][:10]}: '
+                    f'{" și ".join(e for _, e in programate)}. Se publică singur. Ca să-l anulezi: /opreste {zi}')
+            cu_video = any(p == 'tiktok' for p, _ in programate) and video
+            if not (cu_video and video(os.path.join(COADA, d['fisier']), text)):
+                trimite(text, sunet=False)
+        if plecate:
+            trimite(f'📤 Clipul Sofiei pentru {zi} a plecat acum spre {" și ".join(e for _, e in plecate)}; ora lui, {ora}, trecuse.', sunet=False)
+        if aparute:
+            gata = all(t.get('stare') == 'publicat' for _, _, t in _piste(d))
+            clip = os.path.join(COADA, d['fisier'])
+            if gata and os.path.exists(clip):             # Lucian: clipurile postate se șterg imediat de pe Mini
+                os.remove(clip)
+            trimite(f'✅ Clipul Sofiei pentru {zi} a apărut pe {" și ".join(aparute)}'
+                    + ('; fișierul de pe Mini e șters.' if gata else '.'), sunet=False)
+        if json.dumps(d, sort_keys=True) != inainte:
             _scrie(cale, d)
 
 
 def opreste(zi, trimite):
-    """/opreste <data>: anulează postarea programată a clipului din ziua aceea."""
+    """/opreste <data>: anulează postarea programată a clipului din ziua aceea, pe toate platformele."""
     with BLOC:
         for cale in glob.glob(os.path.join(COADA, '*.json')):
             d = json.load(open(cale, encoding='utf-8'))
             if d['data_clip'] != zi:
                 continue
-            if d.get('stare', 'nou') == 'programat':           # încă nepublicat: îl scot din Zernio cu totul
-                cod, r = cere('DELETE', f"/posts/{d['post_id']}")
-                if cod == 400 and 'invalid_resource_state' in json.dumps(r):
-                    trimite(f'Clipul pentru {zi} e deja publicat pe TikTok; Zernio nu-l poate scoate de acolo, '
-                            f'se șterge doar din aplicația TikTok.', sunet=False)
-                    return
-                if cod not in (200, 204):
-                    trimite(f'⚠️ N-am putut anula clipul pentru {zi} ({cod}): {eroare(r)}', sunet=False)
-                    return
-            elif d.get('stare', 'nou') != 'nou':
-                trimite(f'Clipul pentru {zi} e deja „{d["stare"]}”; nu mai am ce anula.', sunet=False)
-                return
-            d['stare'] = 'anulat'
+            anulate, publicate = [], []
+            for _, nume, t in _piste(d):
+                st = t.get('stare', 'nou')
+                if st == 'programat':                     # încă nepublicat: îl scot din Zernio cu totul
+                    cod, r = cere('DELETE', f"/posts/{t['post_id']}")
+                    if cod == 400 and 'invalid_resource_state' in json.dumps(r):
+                        publicate.append(nume)
+                        continue
+                    if cod not in (200, 204):
+                        trimite(f'⚠️ N-am putut anula clipul pentru {zi} pe {nume} ({cod}): {eroare(r)}', sunet=False)
+                        continue
+                elif st != 'nou':
+                    if st == 'publicat':
+                        publicate.append(nume)
+                    continue
+                t['stare'] = 'anulat'
+                anulate.append(nume)
             _scrie(cale, d)
-            trimite(f'🛑 Clipul Sofiei pentru {zi} e anulat: nu se mai postează.', sunet=False)
+            if anulate:
+                trimite(f'🛑 Clipul Sofiei pentru {zi} e anulat pe {" și ".join(anulate)}: nu se mai postează acolo.', sunet=False)
+            if publicate:
+                trimite(f'Clipul pentru {zi} e deja publicat pe {" și ".join(publicate)}; Zernio nu-l poate scoate de acolo, '
+                        f'se șterge doar din aplicație.', sunet=False)
+            if not anulate and not publicate:
+                trimite(f'Clipul pentru {zi} nu mai are nicio postare de anulat.', sunet=False)
             return
         trimite(f'N-am găsit în coadă niciun clip pentru {zi}.', sunet=False)

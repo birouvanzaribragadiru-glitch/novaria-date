@@ -1,10 +1,10 @@
 {
- "versiune": "1.53",
+ "versiune": "1.54",
  "noutati": "",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "072d55a7be5feeb2bdbf165c3a9e77875adab168623adf4f99af7f733e91c786"
+   "sha256": "38488299e5664d547d06436e1301353838a44bedb01cec93a32df2f8316de443"
   },
   {
    "nume": "clipper.py",
@@ -60,7 +60,7 @@
   },
   {
    "nume": "postare.py",
-   "sha256": "532c4ff1a6b555573cd50d48a911974833755969d424908013f817dba9bc7058"
+   "sha256": "8fa5726f3fd00b3b54ffc3661e78e4d65d8dd88e9c6093960cc39bb4052b2dc8"
   }
  ]
 }
