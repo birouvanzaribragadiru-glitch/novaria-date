@@ -33,7 +33,7 @@ Totalul rostit: **225–275 de cuvinte** (~100 s). Ziua trebuie să țină promi
 - Toate titlurile sunt cu MAJUSCULE. Fiecare rând are o limită de caractere: trio 15, mișcare 15, recap 20, muncă 18, cuplu/single 16, sub 14, exemplu 12, umbră 13, teaser 14, etichetă 10.
 - **Ancorele** sunt cuvinte care chiar se rostesc în câmpul respectiv: elementul apare pe ecran exact când Sofia spune cuvântul. Pentru „esenta”, câte o ancoră pentru fiecare etichetă. Pentru „munca”, `ancore` (rândul apare) și `bife` (rândul se bifează). Pentru „single”, `ancora` (apare „sub”). Pentru „exemple”, `x` (apare X-ul). Pentru „umbra”, câte o ancoră pentru fiecare dintre cele 3 rânduri.
 - `sare` = numărul mișcării sărite (1–5), același ca în intro_miscari și cheie.
-- Iconițe disponibile: book, bowl, bricks, briefcase, calendar, candle, coins, door, eye, heart, hourglass, house_fix, key, magnifier, moon, pen, people, phone_off, plant, rings, shield, star, sun, talk, wrench, yes.
+- Iconițe disponibile: book, bowl, bricks, briefcase, calendar, candle, coins, door, eye, heart, hourglass, house_fix, key, magnifier, moon, pen, people, phone_off, plant, rings, shield, star, sun, talk, wrench, yes. Atenție: „yes” e cuvântul YES scris în cerc, nu o bifă; îl folosești doar pentru „say yes”.
 
 ## Ce nu intră niciodată
 

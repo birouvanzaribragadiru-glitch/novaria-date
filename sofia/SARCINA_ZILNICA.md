@@ -33,7 +33,7 @@ Corectezi până spune „bun”. Textul pentru voce, afișat de validator, îl 
    `curl -sSfL "<words_download_url>" -o audio_zile/<data>/scribe.json`
 5. `python3 zilnic.py cuvinte <data> audio_zile/<data>/scribe.json`. Trebuie să dea ≥ 85% potrivire.
 
-## 3. Randarea (~10–13 minute)
+## 3. Randarea (~9–12 minute)
 Pornește-o în fundal (Bash cu `run_in_background`), ca să nu treacă de limita de 10 minute a unei comenzi:
 ```
 python3 zilnic.py randeaza <data> > out/randare_<data>.log 2>&1; echo "cod $?" >> out/randare_<data>.log

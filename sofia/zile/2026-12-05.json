@@ -1,0 +1,59 @@
+{
+  "data": "2026-12-05",
+  "numere": {"zi": 9, "luna": 4, "an": 1, "maine": 1},
+  "text": {
+    "hook": "Tomorrow, December fifth, is a nine day in numerology. Do these five things, and avoid the one mistake almost everyone makes on a nine.",
+    "calcul": "The date reduces to nine. Inside a four month. Inside a one year.",
+    "trio": ["One opens.", "Four builds.", "Nine releases."],
+    "esenta": "Nine rules your endings, your letting go, your compassion, and the space you clear for what's next.",
+    "intro_miscari": "Here are the five moves for a nine day. Number two is the one people skip.",
+    "miscari": [
+      "One. Finish one thing you started and never closed.",
+      "Two. Send the message that ends what's already over.",
+      "Three. Throw out, donate, or delete ten things.",
+      "Four. Forgive one person, quietly, without telling them.",
+      "Five. Write down what this year taught you."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number two matters most. A nine clears space so something new can arrive. Holding on blocks it.",
+    "soapta": "If it's over, let it be over.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: close open tasks, hand off what isn't yours, and drop one dead project. A clean slate wins.",
+    "cuplu": "In love: let go of one old argument, for good.",
+    "single": "Single? Close the door on your ex, for good this time.",
+    "greseala": "And the mistake almost everyone makes on a nine:",
+    "exemple": [
+      "reopening a chapter you already closed,",
+      "saving everyone except yourself,",
+      "keeping things just because you paid for them."
+    ],
+    "umbra": "That's fear of empty space, dressed up as loyalty.",
+    "teaser": "And tomorrow? December sixth is a one. The number of new beginnings, and the first step you've been waiting to take."
+  },
+  "ecran": {
+    "trio": [
+      {"titlu": ["NEW CHAPTERS"]},
+      {"titlu": ["BUILD"]},
+      {"icon": "door", "titlu": ["RELEASE", "WHAT'S DONE"]}
+    ],
+    "esenta": {"etichete": ["ENDINGS", "LETTING GO", "COMPASSION", "SPACE"], "ancore": ["endings", "letting", "compassion", "space"]},
+    "miscari": [
+      {"icon": "calendar", "titlu": ["CLOSE", "ONE LOOP"], "recap": "CLOSE ONE LOOP"},
+      {"icon": "door", "titlu": ["END WHAT'S", "ALREADY OVER"], "recap": "END WHAT'S OVER"},
+      {"icon": "house_fix", "titlu": ["CLEAR OUT", "TEN THINGS"], "recap": "CLEAR TEN THINGS"},
+      {"icon": "heart", "titlu": ["FORGIVE", "QUIETLY"], "recap": "FORGIVE ONE PERSON"},
+      {"icon": "pen", "titlu": ["WRITE THE", "LESSON DOWN"], "recap": "WRITE THE LESSON"}
+    ],
+    "sare": 2,
+    "munca": {"randuri": ["CLOSE OPEN TASKS", "HAND IT OFF", "DROP ONE PROJECT"], "ancore": ["close", "hand", "drop"], "bife": ["tasks", "yours", "project"]},
+    "cuplu": {"icon": "rings", "titlu": ["COUPLES", "DROP OLD FIGHTS"]},
+    "single": {"icon": "door", "titlu": ["SINGLE", "CLOSE THE DOOR"], "sub": "FOR GOOD", "ancora": "good"},
+    "exemple": [
+      {"icon": "book", "titlu": ["REOPENING", "OLD CHAPTERS"], "x": "closed"},
+      {"icon": "people", "titlu": ["SAVING", "EVERYONE"], "x": "yourself"},
+      {"icon": "coins", "titlu": ["KEEPING", "SUNK COSTS"], "x": "paid"}
+    ],
+    "umbra": {"cuvinte": ["FEAR", "DRESSED UP AS", "LOYALTY"], "ancore": ["fear", "dressed", "loyalty"]},
+    "teaser": {"titlu": ["NEW", "BEGINNINGS"]}
+  }
+}
