@@ -1,10 +1,10 @@
 {
- "versiune": "1.50",
- "noutati": "Se taie și clipurile de 8, ca rezerve: topul de 15 se umple cu ele când nu sunt destule de 9–10 (juriul decide ordinea).",
+ "versiune": "1.51",
+ "noutati": "Juriul se uită obligatoriu la planșele cu cadre (cârligul nu se mai ghicește din text).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "fc8cad11dca0e29d93ac3414d4860b7144923d65b35ba3ab1ca0e21844bdbb4d"
+   "sha256": "59d410aec16c962030de6c250b73a8a9c701273dae260047ff9c834d167c80b8"
   },
   {
    "nume": "clipper.py",
@@ -52,7 +52,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "6fa68a3016508bb372de2be69249933bd05adb41755736f1a804f87e471f5e61"
+   "sha256": "6829033814719a080cf6538b62e54e02a74e3591eaaae77d027e18be6a57ed62"
   },
   {
    "nume": "sofia.py",
