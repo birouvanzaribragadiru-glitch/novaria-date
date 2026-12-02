@@ -22,6 +22,7 @@ from clipper_comun import cfg, citeste_json, creator_al, durata, scrie_json  # n
 PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
 MOMENTE_MAX = 3
 SCOR_MOMENT_LIVE = 8          # în timpul live-ului se taie doar momentele foarte tari (scor 8–10)
+SCOR_PRIORITAR = 7            # live marcat „prioritar” de Lucian: se taie de la 7 în sus, iar analiza finală reia tot live-ul
 SCOR_MINIM = 8                # Lucian, 2 dec.: 9–10 sunt prima alegere, 8 sunt rezervele cu care se umple topul dacă nu ajung (sub 8 nu se taie; config: scor_minim)
 CERERE_LIVE_MINIM = 240       # o cerere nouă de analiză după cel puțin atâtea secunde transcrise în plus
 FERESTRE_MAX = 8              # la creatorii cu momente: câte ferestre de interes primește analiza dintr-o cerere
@@ -183,6 +184,11 @@ def momente_max(s):
     return int(profil(s).get('momente_max') or MOMENTE_MAX)
 
 
+def prioritar(folder):
+    """Live marcat de Lucian ca foarte bun (fișierul `prioritar` în dosarul sesiunii): atenție sporită și prioritate la postare."""
+    return os.path.exists(os.path.join(folder, 'prioritar'))
+
+
 def doar_momente(s):
     """Creatorii fără apeluri (cântăreți, conversații): analiza caută doar momente, pe ferestre triate local."""
     return profil(s).get('tip') == 'momente'
@@ -262,10 +268,10 @@ def deja_live(folder):
     if not L.get('runde'):
         return 0.0, [], momente_max(s)
     intact = len(s.get('parti') or []) == L.get('nr_parti', 1)     # lipirea bucăților a mers: aceleași secunde
-    de_la = L.get('gata_pana_la', 0.0) if intact else 0.0
+    de_la = L.get('gata_pana_la', 0.0) if intact and not prioritar(folder) else 0.0   # prioritar: se recitește tot
     linii = [f'- Ep. {a.get("episod") or "?"}: {a.get("prenume") or "?"} (secundele {a["start"]:.0f}–{a["end"]:.0f})'
              for a in L.get('apeluri', [])]
-    return de_la, linii, max(0, momente_max(s) - L.get('momente', 0))
+    return de_la, linii, max(0, momente_max(s) * (2 if prioritar(folder) else 1) - L.get('momente', 0))
 
 
 def pregateste(folder):
@@ -273,6 +279,10 @@ def pregateste(folder):
     tr = citeste_json(os.path.join(folder, 'transcriere.json'))
     de_la, facute, momente = deja_live(folder)
     linii = [f'# Live @{s.get("cont")} — {timp(tr.get("durata", 0))} înregistrate', ''] + despre_creator(s)
+    if prioritar(folder):
+        linii += [f'**Lucian: live-ul ăsta e foarte bun și trebuie postat — atenție sporită.** Citește-l cu grijă de la început '
+                  f'până la sfârșit, inclusiv partea analizată în timpul live-ului. Ia toate apelurile încheiate cu o reacție sau o '
+                  f'replică bună (scor ≥ {SCOR_PRIORITAR}), iar la momente poți da până la {momente}.', '']
     if facute:
         linii += [f'În timpul live-ului s-au tăiat deja apelurile de mai jos. NU le mai pune în analiză. '
                   f'Transcrierea de aici începe la secunda {de_la:.0f}, de unde n-a mai fost analizată. '
@@ -316,16 +326,23 @@ NUMERE = set('zero unu una un doi doua trei patru cinci sase sapte opt noua zece
              'patruzeci cincizeci saizeci saptezeci optzeci nouazeci suta sute'.split())
 
 
+SUMA = re.compile(r'^(\d{1,3})?([.,]\d{3})+[.,!?;:]?$')  # „2.000”, „120.000” (Whisper scrie uneori „2” „.000”): sume, nu telefoane
+UNITATI = {'lei', 'leu', 'euro', 'eur', 'dolari', 'dolar', 'puncte', 'punct', 'mii', 'mie', 'milioane', 'milion', 'ani',
+           'an', 'kg', 'km', 'minute', 'ore', 'zile', 'luni', 'procente', 'la', 'suta', 'sute', 'diamante', 'like', 'likeuri'}
+
+
 def siruri_de_cifre(lista, de_la, pana_la):
-    """Șiruri care arată a număr de telefon (≥ 6 cifre sau numere spuse la rând) în [de_la, pana_la]: se bipuiesc automat."""
+    """Șiruri care arată a număr de telefon (cel puțin 6 cifre spuse la rând) în [de_la, pana_la]: se bipuiesc automat.
+    Sumele („2.000”, „120.000 de dolari”) și numerele urmate de o unitate (lei, ani, puncte…) nu sunt telefoane (2 dec.:
+    bipul acoperea „Am 2.000 pe live!”)."""
     rez, run = [], []
-    for c in lista:
+    for k, c in enumerate(lista):
         if not (de_la <= c['s'] <= pana_la):
             continue
         n = norm(c['w'])
         e_numar = bool(n) and all(p.isdigit() or p in NUMERE for p in n.split())
         if e_numar:
-            run.append(c)
+            run.append((k, c))
             continue
         if run:
             rez.append(run)
@@ -334,9 +351,14 @@ def siruri_de_cifre(lista, de_la, pana_la):
         rez.append(run)
     iesire = []
     for r in rez:
-        cifre = sum(len(re.sub(r'\D', '', c['w'])) or 1 for c in r)
-        if cifre >= 6 and r[-1]['e'] - r[0]['s'] < 20:
-            iesire.append([r[0]['s'], r[-1]['e']])
+        cuv = [c for _, c in r]
+        urm = norm(lista[r[-1][0] + 1]['w']) if r[-1][0] + 1 < len(lista) else ''
+        urm2 = norm(lista[r[-1][0] + 2]['w']) if r[-1][0] + 2 < len(lista) else ''
+        if any(SUMA.match(c['w'].strip()) for c in cuv) or urm in UNITATI or (urm == 'de' and urm2 in UNITATI):
+            continue
+        cifre = sum(len(re.sub(r'\D', '', c['w'])) or 1 for c in cuv)
+        if cifre >= 6 and cuv[-1]['e'] - cuv[0]['s'] < 20:
+            iesire.append([cuv[0]['s'], cuv[-1]['e']])
     return iesire
 
 
@@ -345,7 +367,7 @@ def interval_ok(x, durata):
     return isinstance(x, (int, float)) and 0 <= x <= durata + 1
 
 
-def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0):
+def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0, prag=None):
     """Verifică o analiză față de transcriere: (clipuri, probleme). Numerotarea apelurilor începe la nr_apel;
     apelurile care încep înainte de `de_la` (deja tăiate în timpul live-ului) se lasă deoparte."""
     durata = tr.get('durata', 0)
@@ -354,7 +376,7 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
     apeluri = [a for a in an.get('apeluri', []) if not (isinstance(a.get('start'), (int, float)) and a['start'] < de_la - 30)]
     if len(apeluri) < len(an.get('apeluri', [])):
         probleme.append(f'{len(an["apeluri"]) - len(apeluri)} apeluri erau deja tăiate în timpul live-ului; le-am sărit')
-    prag = scor_minim()
+    prag = prag if prag is not None else scor_minim()
     slabe = [x for x in apeluri + an.get('momente', []) if isinstance(x.get('scor'), (int, float)) and x['scor'] < prag]
     if slabe:
         probleme.append(f'{len(slabe)} clipuri sub scorul minim {prag:g}; nu le tai')
@@ -400,7 +422,6 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                 bipuri += [b for b in c['bipuri'] if b[1] >= m['start'] and b[0] <= m['end']]
                 if c.get('avertisment'):
                     sar = sar or c['avertisment']
-        bipuri += [[round(x - 0.12, 2), round(y + 0.12, 2)] for x, y in siruri_de_cifre(lista, m['start'], m['end'])]
         clipuri.append({'fel': 'moment', 'nr': j, 'start': m['start'], 'end': m['end'], 'prenume': m.get('prenume', ''),
                         'tip': m.get('tip'), 'scor': m.get('scor'), 'test': bool(m.get('test')),
                         'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar,
@@ -415,7 +436,11 @@ def plan(folder):
     an = citeste_json(os.path.join(folder, 'analiza.json'))
     L = citeste_json(os.path.join(folder, 'live_stare.json'))
     de_la, _f, momente = deja_live(folder)
-    clipuri, probleme = planifica(tr, an, len(L.get('apeluri', [])) + 1, L.get('momente', 0) + 1, momente, de_la)
+    pr = prioritar(folder)
+    clipuri, probleme = planifica(tr, an, len(L.get('apeluri', [])) + 1, L.get('momente', 0) + 1, momente, de_la,
+                                  prag=SCOR_PRIORITAR if pr else None)
+    for c in clipuri if pr else []:
+        c['prioritar'] = True
     p = {'clipuri': clipuri, 'probleme': probleme}
     scrie_json(os.path.join(folder, 'plan_taiere.json'), p)
     return p, probleme
@@ -498,6 +523,9 @@ def pregateste_live(folder, minim=None):
              'chatul sau alt apel). Un apel care încă merge la final NU intră: îl primești întreg data viitoare.',
              f'`gata_pana_la` = secunda până la care ai terminat: începutul apelului neterminat de la final, altfel ~{pana:.0f}.',
              f'Momente scurte (`momente`, cu `scor` 1–10 și `tip`): doar cele foarte tari, cel mult {max(0, momente_max(s) - L.get("momente", 0))}.']
+    if prioritar(folder):
+        linii += [f'**Lucian: live-ul ăsta e foarte bun și trebuie postat — atenție sporită:** ia toate apelurile încheiate cu o reacție '
+                  f'sau o replică bună (scor ≥ {SCOR_PRIORITAR}).']
     if L.get('apeluri'):
         linii += ['', 'Deja tăiate în cererile trecute (nu le repeta):'] + [
             f'- {a.get("prenume") or "?"} (secundele {a["start"]:.0f}–{a["end"]:.0f})' for a in L['apeluri']]
@@ -547,10 +575,15 @@ def plan_live(folder):
     apeluri = [a for a in apeluri if isinstance(a.get('start'), (int, float)) and a['end'] <= gata + 1]
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
     prag = max(float(profil(s).get('scor_minim') or SCOR_MOMENT_LIVE), scor_minim())
+    if prioritar(folder):
+        prag = SCOR_PRIORITAR
     momente = sorted([m for m in an.get('momente', []) if (m.get('scor') or 0) >= prag
                       and isinstance(m.get('end'), (int, float)) and m['end'] <= gata + 1], key=lambda m: -(m.get('scor') or 0))
     clipuri, probleme = planifica(tr, {'apeluri': apeluri, 'momente': momente}, len(L.get('apeluri', [])) + 1,
-                                  L.get('momente', 0) + 1, max(0, momente_max(s) - L.get('momente', 0)), de_la)
+                                  L.get('momente', 0) + 1, max(0, momente_max(s) * (2 if prioritar(folder) else 1) - L.get('momente', 0)),
+                                  de_la, prag=SCOR_PRIORITAR if prioritar(folder) else None)
+    for c in clipuri if prioritar(folder) else []:
+        c['prioritar'] = True
     for c in clipuri:
         capete = [c['start'], c['end']] + list(c.get('hook') or [])
         p = sursa_pentru(cr['parti'], min(capete) - 1, max(capete) + 1)

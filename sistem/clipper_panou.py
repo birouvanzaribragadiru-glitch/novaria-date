@@ -153,6 +153,9 @@ def planifica_postarile(acum=None):
     juriu_azi = any(cu_juriu(i) for _, i in amanate)  # juriul de dimineață (clipper_juriu) a notat clipurile de azi
 
     def cheie(g):
+        return (0 if any(i.get('prioritar') for _, i in g) else 1,) + cheie_nota(g)   # live-urile marcate de Lucian intră primele
+
+    def cheie_nota(g):
         if juriu_azi:                                 # notele juriului; ce n-a ajuns la juriu vine după
             return (0 if any(cu_juriu(i) for _, i in g) else 1, -max(i.get('scor_juriu') or 0 for _, i in g),
                     min((i.get('juriu') or {}).get('loc') or 999 for _, i in g), min(i.get('aprobat_la') or 0 for _, i in g))

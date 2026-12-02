@@ -327,7 +327,7 @@ def ass_timp(t):
     return f'{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}'
 
 
-def scrie_subtitrari(lista, segmente, bipuri, cale):
+def scrie_subtitrari(lista, segmente, bipuri, cale, ascunde_cifre=True):
     conv = la_iesire(segmente)
     lin = []
     for c in lista:
@@ -339,8 +339,8 @@ def scrie_subtitrari(lista, segmente, bipuri, cale):
         w = c['w']
         if any(x <= (c['s'] + c['e']) / 2 <= y for x, y in bipuri):
             w = '[bip]'
-        elif re.sub(r'\D', '', w) and len(re.sub(r'\D', '', w)) >= 3:
-            w = '[bip]'                                    # orice cifre rămase nu apar în scris
+        elif ascunde_cifre and re.sub(r'\D', '', w) and len(re.sub(r'\D', '', w)) >= 3:
+            w = '[bip]'                                    # în apeluri, cifrele rămase nu apar în scris (pot fi date private)
         lin.append({'w': w, 's': s, 'e': max(e, s + 0.12)})
     # comasează [bip]-urile consecutive
     curat = []
@@ -450,7 +450,7 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
 
     ass = os.path.join(out_dir, nume + '.ass')
     if subtitrari:
-        scrie_subtitrari(lista, segmente, bipuri, ass)
+        scrie_subtitrari(lista, segmente, bipuri, ass, ascunde_cifre=clip.get('fel') == 'apel')
 
     def sunet(intrare, decalaj, lung, eticheta):
         """Sunetul unei intrări cu bipurile puse: originalul tăcut + un ton de 1 kHz în intervalele private

@@ -54,6 +54,9 @@ verifica(an.gaseste(L, 'Ionescu', 101) is None, 'un nume care nu apare în trans
 T2 = tr((200.0, 'numărul meu e zero șapte doi doi trei patru cinci șase'), (220.0, 'am 45 de ani'))
 s = an.siruri_de_cifre(an.cuvinte(T2), 190, 240)
 verifica(len(s) == 1 and s[0][0] == 201.2, 'un număr de telefon spus pe cifre → bipuit automat; „45 de ani” rămâne')
+T3 = tr((300.0, 'am 2 .000, 2 .000 pe live'), (310.0, 'am dat 120.000 de dolari'), (320.0, 'trei sute patruzeci mii de puncte'))
+verifica(an.siruri_de_cifre(an.cuvinte(T3), 290, 340) == [],
+         'sumele („2.000”, „120.000 de dolari”, „… mii de puncte”) nu primesc bip ca un telefon (2 dec.: bipul acoperea „Am 2.000 pe live!”)')
 
 # 4. planul: bipuri unde trebuie; apelul nesigur NU se sare, vine cu avertisment și decide Lucian
 f = tempfile.mkdtemp()
@@ -74,6 +77,7 @@ verifica(not c[('apel', 3)]['sari'] and c[('apel', 3)]['avertisment'] == 'pare m
 verifica(c[('moment', 1)]['bipuri'] == [] or all(b[0] >= 38 for b in c[('moment', 1)]['bipuri']), 'momentul din apelul lui Dorel moștenește doar bipurile din intervalul lui')
 
 # 4b. doar clipuri bune (Lucian, 1–2 dec.): sub scorul minim (8) nu se taie nimic; 8 sunt rezervele pentru top
+T4B = comun.citeste_json(os.path.join(f, 'transcriere.json'))
 cl_s, _ = an.planifica(comun.citeste_json(os.path.join(f, 'transcriere.json')), {'apeluri': [
     {'start': 9, 'end': 60, 'prenume': 'Dorel', 'titlu': 'A', 'scor': 7, 'sigur': True},
     {'start': 299, 'end': 340, 'prenume': 'Vasile', 'titlu': 'B', 'scor': 10, 'sigur': True},
@@ -851,5 +855,24 @@ panou.planifica_postarile(la(2, 7, 50))
 verifica(info(tarziu).get('publica_la'), 'dacă juriul nu termină până la 07:45, topul se face pe scorul din analiză')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat')); _sh.rmtree(os.path.join(comun.DATE, 'juriu'))
 os.remove(os.path.join(comun.ACASA, 'postari.jsonl')); os.remove(os.path.join(comun.ACASA, 'performanta.json')); os.remove(os.path.join(comun.ACASA, 'piata.json'))
+
+# 32. Lucian, 2 dec.: fără bipuri pe sume; live-ul marcat „prioritar” intră primul și se analizează cu atenție sporită
+ass2 = os.path.join(comun.ACASA, 'sub_moment.ass')
+L32 = an.cuvinte(tr((10.0, 'am 2000 de lei pe live')))
+taie.scrie_subtitrari(L32, [[9, 20]], [], ass2, ascunde_cifre=False)
+verifica('2000' in open(ass2, encoding='utf-8').read(), 'în momente, cifrele apar în subtitrări (nu mai devin [bip])')
+taie.scrie_subtitrari(L32, [[9, 20]], [], ass2)
+verifica('[bip]' in open(ass2, encoding='utf-8').read(), 'în apeluri, cifrele lungi rămân ascunse din subtitrări')
+cl32, _ = an.planifica(T4B,
+                       {'momente': [{'start': 38, 'end': 55, 'titlu': 'M7', 'scor': 7}]}, prag=an.SCOR_PRIORITAR)
+verifica([x['titlu'] for x in cl32] == ['M7'], 'la un live prioritar se taie și momentele de 7')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True); _sh.rmtree(os.path.join(comun.DATE, 'juriu'), ignore_errors=True)
+bun32 = in_coada('bun', la(2, 1), scor=10)
+mioara32 = in_coada('mioara', la(2, 2), scor=7)
+i32 = info(mioara32); i32['prioritar'] = True; comun.scrie_json(os.path.join(mioara32, 'info.json'), i32)
+panou.planifica_postarile(la(2, 7, 10))
+verifica(ora_hm(info(mioara32)['publica_la']) == LOCURI[0] and ora_hm(info(bun32)['publica_la']) == LOCURI[1],
+         'clipul dintr-un live marcat prioritar ia cel mai bun loc, chiar cu scor mai mic')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 
 print(f'\n{reusite} verificări trecute')

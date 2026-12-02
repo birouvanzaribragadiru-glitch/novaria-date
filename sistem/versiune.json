@@ -1,10 +1,10 @@
 {
- "versiune": "1.54",
- "noutati": "",
+ "versiune": "1.55",
+ "noutati": "Fără bipuri pe sume și cifre în momente (rămân doar pe datele private ale celor sunați); înjurăturile sunt ok; live-urile marcate prioritar se analizează integral, de la scor 7, și intră primele în top.",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "38488299e5664d547d06436e1301353838a44bedb01cec93a32df2f8316de443"
+   "sha256": "5b32beabfc2934038b0f479cebb159e78b8ea47c9cfe5b89b43cb8c766ca2269"
   },
   {
    "nume": "clipper.py",
@@ -28,19 +28,19 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "c174e0dcbe6881d1f534eee2a0f7bcb2d1ec0a4a5a5e997875f0414de7b61410"
+   "sha256": "7bb95c8d2265c23bd32910893bd77cba33b4ede0048d858670721678eb09a388"
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "4cf40bf8465f7fc5eafc2c4a695393189fde97e69c2fb0e506c829e6be296c58"
+   "sha256": "7d62e240d0713d57053fc62f233971b9826c0d7f3b0216032dd9fdc8e26a58bb"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "989985cbb2a3cee28525bd2e511eb163e90bb49bde359af6fb7a20487975f3e8"
+   "sha256": "45b3e49ff1a806b8f9c49297dc63f0c591159ffa82e26e115a123dba9c949297"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "0e6402b32eb74c55d36f9aea61e5ff2da3259d978d6fd06bb9de8f289948f54b"
+   "sha256": "ee7f2d49c610c994e410d094e1c071d04195b41432c9b92a158a58c059b8a306"
   },
   {
    "nume": "clipper_evaluare.py",
@@ -52,7 +52,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "6829033814719a080cf6538b62e54e02a74e3591eaaae77d027e18be6a57ed62"
+   "sha256": "32c8cd1557436bebf285329e833d4ef12d82b26312d180883d303f58ded009d8"
   },
   {
    "nume": "sofia.py",

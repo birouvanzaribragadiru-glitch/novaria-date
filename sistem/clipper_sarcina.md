@@ -79,6 +79,7 @@ Reguli (valabile și la 1A):
 - **varf** (și la momente): secunda celui mai tare punct (replica, reacția). Acolo clipul face un zoom scurt cu un accent de sunet, deci alege secunda exactă, nu începutul frazei.
 - **sunete** (opțional, la apeluri și la momente): cel mult 2 efecte sonore subtile, `{"t": secunda din live, "fel": ...}`, puse imediat **după** replica sau gestul la care reacționează (ca un public din sală), niciodată peste o replică importantă. `fel`: `ras` (chicoteli), `ras_mare` (hohote, doar la ceva chiar amuzant), `huiduieli` (minciună prinsă, penibil), `ooo` (replică tăioasă, înțepătură), `soc` (gâfâit, dezvăluire), `aww` (emoție, ceva drăguț), `aplauze` (gest frumos, cadou mare), `greieri` (tăcere stânjenitoare, gafă), `tensiune` (urcă spre o ceartă; pune `t` cu ~2 s înainte de vârf), `bum` (lovitură scurtă la o dezvăluire), `zgarietura` (întorsătură bruscă), `whoosh` (schimbare bruscă de subiect). Mai bine niciunul decât unul care nu se potrivește: un râs pus peste ceva care nu e amuzant sună fals.
 - **replici**: 2–4 cele mai bune replici, cu `start` / `end`.
+- **Limbajul:** înjurăturile și limbajul vulgar sunt ok (Lucian, 2 dec.: „lasă-i să înjure”). Nu scad scorul și nu se bipuiesc; `date_personale` e doar pentru datele private ale celor sunați.
 - **date_personale** — protecția celor sunați. Prenumele și orașul rămân. Trece **toate** mențiunile despre bărbatul sunat (spuse de el sau de creator) de:
   - `nume de familie`;
   - `telefon` (cifre, oricât de puține);

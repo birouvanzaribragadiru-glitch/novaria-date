@@ -580,6 +580,7 @@ class Banda:
             'creator': cr.get('id'), 'cont': cr.get('cont_postare') or self.c.get('cont_postare'),
             'titlu': clip.get('titlu'), 'episod': nr, 'parte': rez.get('parte'), 'tip': clip.get('tip') or clip.get('fel'), 'test': bool(clip.get('test')),
             'scor': clip.get('scor'),                     # pentru topul zilei (clipper_panou)
+            'prioritar': bool(clip.get('prioritar')),     # live marcat de Lucian: intră primul în top
             'text': text_postare(clip, nr, cr.get('marca') or cr.get('nume'), rez.get('parte')),
             'secunda_coperta': rez.get('secunda_coperta', 1.0), 'durata': rez.get('durata'),
             'fisier': os.path.join(dosar, 'clip.mp4')})
