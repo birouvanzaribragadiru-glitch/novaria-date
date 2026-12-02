@@ -69,6 +69,10 @@ ICONITE = sorted(C.ICONS)
 
 
 # ------------------------------------------------------------ cadre
+def articol(n):
+    return "an" if n in (8, 11, 18) else "a"                 # eight, eleven, eighteen
+
+
 def e(s):
     return html.escape(s, quote=False)
 
@@ -142,7 +146,7 @@ def cadre(z, n, out):
     C.card(f"{out}/single", "amber", 25, icon=ec["single"]["icon"], title=tuple(e(t) for t in ec["single"]["titlu"]),
            sub=(e(ec["single"]["sub"]),) if ec["single"].get("sub") else ())
     # greșeala, exemplele, umbra
-    C.words_card(f"{out}/mistake", "ember", 68, [("THE", 64), ("MISTAKE", 132)], kicker=f"ON A {zi} DAY")
+    C.words_card(f"{out}/mistake", "ember", 68, [("THE", 64), ("MISTAKE", 132)], kicker=f"ON {articol(zi).upper()} {zi} DAY")
     for k, x in enumerate(ec["exemple"]):
         C.card(f"{out}/av{k}", "ember", 31 + k, icon=x["icon"], title=tuple(e(t) for t in x["titlu"]), cross=True, counter=f"{k+1} / 3")
     u = ec["umbra"]["cuvinte"]
@@ -394,7 +398,7 @@ def descriere(z, site_live=SITE_LIVE):
     n = numere(z["data"])
     d = n["data"]
     luna = LUNI[d.month - 1].capitalize()
-    a = "an" if n["zi"] in (8, 11) else "a"                 # „an 8”, „an 11” (eight, eleven)
+    a = articol(n["zi"])
     r = [f"{luna} {d.day}, {d.year} numerology: {a} {n['zi']} universal day 🔢",
          f"5 moves to make and the 1 mistake almost everyone makes on {a} {n['zi']} day.",
          "Which one are you doing first? Comment the number 👇",
