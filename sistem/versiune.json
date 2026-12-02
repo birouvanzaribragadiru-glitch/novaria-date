@@ -1,10 +1,10 @@
 {
- "versiune": "1.47",
- "noutati": "Efectele sonore stau mai jos sub voce (~12 dB) și coboară singure cât se vorbește, ca vocea să rămână clară.",
+ "versiune": "1.48",
+ "noutati": "",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "29f45b5345ac43a241c2c3677de9b8f7a750f75c7b9780942a1ef00a60526203"
+   "sha256": "ada7da5f4b42942f8c6e789955aa521eb5b06799e80463725a1172d26862fd58"
   },
   {
    "nume": "clipper.py",
@@ -60,7 +60,7 @@
   },
   {
    "nume": "postare.py",
-   "sha256": "686b4dcc6a2a71b77dee7279bad6d5327b3357cfeacb4ec0e032a10ecde2c1f3"
+   "sha256": "3b96b306ace947ff45b0ee854dd07fc6206ff9223662f1f5c02fdee3bfb15584"
   }
  ]
 }

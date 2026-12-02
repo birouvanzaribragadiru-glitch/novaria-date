@@ -6,7 +6,7 @@ Panou și alarme pentru automatizările Novaria care rulează pe un Mac mini: Cr
 - `porneste.py` — lansatorul. Dacă o versiune nouă nu pornește, revine la cea veche.
 - `versiune.json` — versiunea publicată și SHA-256 pentru fiecare fișier pe care Mac mini-ul îl ia singur (scris de `publica.py`).
 - `Instalare.command` — prima instalare, pe Mac.
-- `postare.py` — postarea prin Zernio (Sofia, Ghidul Stoic): cheia stă doar pe Mac mini (`/zernio <cheie>`); ciorne TikTok de test.
+- `postare.py` — postarea prin Zernio (Sofia, Ghidul Stoic): cheia stă doar pe Mac mini (`/zernio <cheie>`); ciorne TikTok de test; coada Sofiei (`~/SofiaStudio/de_postat/`: clip + .json, programat la ora lui, verificat după, `/opreste <data>` îl anulează).
 - `sofia.py` — studioul Sofiei pe Mac mini: instalează pachetul de randare (`../sofia/`) și rulează testul (`/sofia` în Telegram).
 - `teste/` — testele de comportament: `python3 teste/test_sistem.py`, `python3 teste/test_clipper.py`, `python3 teste/test_sofia.py` și `python3 teste/test_postare.py`.
 

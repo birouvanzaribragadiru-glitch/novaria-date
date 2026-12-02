@@ -3,12 +3,15 @@
 # Cheia stă doar pe Mac mini, în ~/SistemAI/chei.json (chmod 600): n-apare în jurnale, în mesaje sau în depozit.
 # Lucian o trimite botului cu /zernio <cheie>; botul îi șterge mesajul, o salvează și verifică conturile conectate.
 # Ciornele TikTok ajung în inbox-ul din aplicația TikTok: nu se publică nimic până nu apasă Lucian „Postează” acolo.
-import json, os, subprocess, tempfile, time
+# Coada Sofiei (~/SofiaStudio/de_postat): fiecare clip vine cu un .json (descriere, ora postării); Mini-ul îl programează
+# prin Zernio, care îl publică singur la ora lui; după oră, Mini-ul verifică dacă a apărut și anunță pe Telegram.
+import glob, json, os, subprocess, tempfile, threading, time
 
 ACASA = os.path.expanduser(os.environ.get('SISTEM_ACASA', '~/SistemAI'))
 CHEI = os.path.join(ACASA, 'chei.json')
 API = os.environ.get('ZERNIO_API', 'https://zernio.com/api/v1')
 CURL = os.environ.get('POSTARE_CURL', '/usr/bin/curl')
+COADA = os.path.join(os.path.expanduser(os.environ.get('SOFIA_ACASA', '~/SofiaStudio')), 'de_postat')
 
 
 def citeste_chei():
@@ -150,3 +153,109 @@ def verifica_si_ciorna(clip, trimite):
     else:
         trimite(f'⏳ Ciorna pentru @{cont} tot nu e confirmată de TikTok după 20 de minute (Zernio: {stare}). '
                 'Verifică postarea în Zernio, la Posts.', sunet=False)
+
+
+# ------------------------------------------------------------ coada Sofiei: programare, verificare, oprire
+BLOC = threading.Lock()          # coada și /opreste nu scriu în același timp în fișierele cozii
+
+
+def _scrie(cale, d):
+    with open(cale + '.nou', 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    os.replace(cale + '.nou', cale)
+
+
+def programeaza(clip, cand, fus, text, cont, coperta_ms=1500):
+    """Urcă clipul și îl programează public pe TikTok (cand=None: îl publică acum). Întoarce ID-ul postării."""
+    corp = {'content': text, 'mediaItems': [{'type': 'video', 'url': incarca(clip)}],
+            'platforms': [{'platform': 'tiktok', 'accountId': cont}],
+            'tiktokSettings': {'privacy_level': 'PUBLIC_TO_EVERYONE', 'allow_comment': True, 'allow_duet': False, 'allow_stitch': False,
+                               'content_preview_confirmed': True, 'express_consent_given': True, 'video_cover_timestamp_ms': coperta_ms}}
+    corp.update({'scheduledFor': cand, 'timezone': fus} if cand else {'publishNow': True})
+    cod, r = cere('POST', '/posts', corp, timeout=300)
+    pid = (r.get('post') or {}).get('_id')
+    if cod not in (200, 201) or not pid:
+        raise RuntimeError(f'Zernio n-a primit postarea ({cod}): {eroare(r)}')
+    return pid
+
+
+def coada(trimite, acum=None):
+    """Programează clipurile noi din coadă; după ora lor verifică dacă au apărut pe TikTok și anunță rezultatul."""
+    if not os.path.isdir(COADA) or not BLOC.acquire(blocking=False):
+        return
+    try:
+        _coada(trimite, acum or time.time())
+    finally:
+        BLOC.release()
+
+
+def _coada(trimite, acum):
+    tiktok = None
+    for cale in sorted(glob.glob(os.path.join(COADA, '*.json'))):
+        d = json.load(open(cale, encoding='utf-8'))
+        stare, zi, ora = d.get('stare', 'nou'), d['data_clip'], d['posteaza_la'][11:16]
+        if stare == 'nou':
+            if acum > d['utc'] + 6 * 3600:                # Mini-ul a fost oprit mult după ora postării: nu mai are rost
+                d['stare'] = 'expirat'
+                trimite(f'⚠️ Clipul Sofiei pentru {zi} n-a plecat la ora lui și a trecut prea mult; nu-l mai postez.')
+            else:
+                try:
+                    if tiktok is None:
+                        tiktok = [c for c in conturi() if c.get('platform') == 'tiktok']
+                    if len(tiktok) != 1:
+                        raise RuntimeError(f'în Zernio trebuie să fie conectat exact un cont TikTok (acum: {len(tiktok)})')
+                    intarziat = acum >= d['utc'] - 120
+                    d['post_id'] = programeaza(os.path.join(COADA, d['fisier']), None if intarziat else d['posteaza_la'],
+                                               d['fus'], d['descriere'], tiktok[0]['accountId'])
+                    d['stare'] = 'programat'
+                    cont = tiktok[0].get('username') or tiktok[0].get('displayName')
+                    if intarziat:
+                        trimite(f'📤 Clipul Sofiei pentru {zi} a plecat acum spre TikTok (@{cont}); ora lui, {ora}, trecuse.', sunet=False)
+                    else:
+                        trimite(f'📅 Clipul Sofiei pentru {zi} e programat pe TikTok (@{cont}) la {ora}, ora României, pe '
+                                f'{d["posteaza_la"][:10]}. Se publică singur. Ca să-l anulezi: /opreste {zi}', sunet=False)
+                except RuntimeError as e:                 # încerc din nou la tura următoare; anunț o singură dată
+                    if d.get('alerta'):
+                        continue
+                    d['alerta'] = True
+                    trimite(f'⚠️ Clipul Sofiei pentru {zi} nu s-a putut programa încă: {e}. Reîncerc singur la 5 minute.', sunet=False)
+            _scrie(cale, d)
+        elif stare == 'programat' and acum > d['utc'] + 15 * 60:
+            cod, r = cere('GET', f"/posts/{d['post_id']}")
+            if cod != 200:
+                continue
+            st, gres = stare_post(r, cod)
+            if st == 'published':
+                d['stare'] = 'publicat'
+                trimite(f'✅ Clipul Sofiei pentru {zi} a apărut pe TikTok.', sunet=False)
+            elif st in ('failed', 'cancelled') or gres:
+                d.update(stare='esuat', eroare=gres or st)
+                trimite(f'⚠️ Clipul Sofiei pentru {zi} NU a apărut pe TikTok ({st}): {gres}')
+            elif acum > d['utc'] + 2 * 3600 and not d.get('alerta_verificare'):
+                d['alerta_verificare'] = True
+                trimite(f'⏳ Clipul Sofiei pentru {zi} tot nu e confirmat de TikTok, la 2 ore după ora lui (Zernio: {st}).', sunet=False)
+            else:
+                continue
+            _scrie(cale, d)
+
+
+def opreste(zi, trimite):
+    """/opreste <data>: anulează postarea programată a clipului din ziua aceea."""
+    with BLOC:
+        for cale in glob.glob(os.path.join(COADA, '*.json')):
+            d = json.load(open(cale, encoding='utf-8'))
+            if d['data_clip'] != zi:
+                continue
+            if d.get('stare', 'nou') == 'programat':
+                cod, r = cere('POST', f"/posts/{d['post_id']}/unpublish")
+                if cod not in (200, 201):
+                    trimite(f'⚠️ N-am putut anula clipul pentru {zi} ({cod}): {eroare(r)}', sunet=False)
+                    return
+            elif d.get('stare', 'nou') != 'nou':
+                trimite(f'Clipul pentru {zi} e deja „{d["stare"]}”; nu mai am ce anula.', sunet=False)
+                return
+            d['stare'] = 'anulat'
+            _scrie(cale, d)
+            trimite(f'🛑 Clipul Sofiei pentru {zi} e anulat: nu se mai postează.', sunet=False)
+            return
+        trimite(f'N-am găsit în coadă niciun clip pentru {zi}.', sunet=False)

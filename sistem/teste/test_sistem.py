@@ -305,5 +305,26 @@ asculta_cu([{'update_id': 30, 'message': {'message_id': 501, 'chat': {'id': 999}
 time.sleep(0.5)
 verifica(salvate == ['AbC-Cheie_123'] and testate == ['/clip/v3.mp4'], '/zernio: cheia lui Lucian se salvează exact (majuscule păstrate) și pornește testul')
 verifica([c.get('message_id') for m, c in trimise if m == 'deleteMessage'] == [502], 'mesajul cu cheia se șterge din Telegram; străinul e ignorat')
+# /opreste <data>: anulează postarea din ziua aceea; fără dată, îi arată cum se scrie; străinii sunt ignorați
+oprite = []
+fz.opreste = lambda zi, trimite: oprite.append(zi)
+trimise.clear()
+asculta_cu([{'update_id': 40, 'message': {'message_id': 601, 'chat': {'id': 999}, 'text': '/opreste 2026-12-03'}},
+            {'update_id': 41, 'message': {'message_id': 602, 'chat': {'id': 42}, 'text': '/opreste 2026-12-03'}},
+            {'update_id': 42, 'message': {'message_id': 603, 'chat': {'id': 42}, 'text': '/opreste'}}])
+time.sleep(0.5)
+verifica(oprite == ['2026-12-03'] and 'Scrie /opreste urmat de data clipului' in mesaje()[-1], '/opreste: anulează doar la cererea lui Lucian, cu data dată')
+# coada Sofiei: o eroare în postare ajunge în jurnal, nu oprește tura; auto-actualizarea așteaptă o postare în curs
+def cade_coada(trimite): raise ValueError('json stricat')
+fz.coada = cade_coada
+s.coada_sofia()
+verifica('coada Sofiei a dat eroare: ValueError: json stricat' in open(s.JURNAL).read(), 'eroarea din coadă se notează în jurnal')
+import threading as _t
+fz.BLOC = _t.Lock(); fz.BLOC.acquire()
+cautate = []
+s.cauta_actualizare = lambda: cautate.append(1) or False
+s.actualizeaza_si_reporneste()
+fz.BLOC.release(); s.actualizeaza_si_reporneste()
+verifica(cautate == [1], 'cât timp o postare e în curs, sistemul nu se repornește pentru actualizare')
 print(f'\n{reusite} verificări trecute')
 shutil.rmtree(FAKE); shutil.rmtree(ACASA)

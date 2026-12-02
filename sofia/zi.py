@@ -405,6 +405,7 @@ def descriere(z, site_live=SITE_LIVE):
          "Follow for tomorrow's reading."]
     if site_live:
         r.append("Your personal numeroscope (numerology + astrology from your birth date, time & place): link in bio ✨")
+    r.append("Sofia's voice and visuals are AI-generated 🤖")
     return "\n".join(r) + "\n\n" + HASHTAGURI
 
 

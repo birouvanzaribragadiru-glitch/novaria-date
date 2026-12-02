@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.47'
+VERSIUNE = '1.48'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -302,7 +302,8 @@ def confirma_pornirea():
 
 
 def actualizeaza_si_reporneste():
-    if SOFIA.locked():                                    # nu repornesc în mijlocul testului de randare al Sofiei
+    postare = sys.modules.get('postare')
+    if SOFIA.locked() or (postare and postare.BLOC.locked()):   # nu repornesc în mijlocul unei randări sau al unei postări
         return
     if cauta_actualizare():
         os._exit(0)                                       # launchd îl pornește din nou, prin porneste.py, cu versiunea nouă
@@ -489,6 +490,15 @@ def test_sofia(fortat=False):
         scrie_stare(st)
 
 
+def coada_sofia():
+    """La fiecare tură: programează clipurile noi ale Sofiei și verifică postările trecute (în fundal, fără să țină tura)."""
+    try:
+        import postare
+        postare.coada(trimite)
+    except Exception as e:                                # coada nu oprește alarmele
+        jurnal(f'coada Sofiei a dat eroare: {type(e).__name__}: {e}')
+
+
 def test_zernio():
     """După /zernio: verifică cheia, arată conturile conectate și pune clipul Sofiei ca ciornă în TikTok (nu publică)."""
     try:
@@ -617,6 +627,13 @@ def asculta():
             elif text.startswith('/sofia'):
                 trimite('🎬 Pornesc testul studioului Sofiei: randez clipul v3 (câteva minute) și îți trimit timpul și clipul.', sunet=False)
                 threading.Thread(target=test_sofia, args=(True,), daemon=True).start()
+            elif text.startswith('/opreste'):
+                parti = text.split()
+                if len(parti) == 2:
+                    import postare
+                    threading.Thread(target=postare.opreste, args=(parti[1], trimite), daemon=True).start()
+                else:
+                    trimite('Scrie /opreste urmat de data clipului, de exemplu: /opreste 2026-12-03', sunet=False)
             elif text.startswith('/zernio'):
                 parti = (m.get('text') or '').strip().split(maxsplit=1)   # cheia, cu literele ei (text e cu litere mici)
                 if len(parti) == 2:
@@ -627,7 +644,7 @@ def asculta():
             elif text.startswith('/test'):
                 trimite('🔔 Test: așa arată o alarmă. Dacă ai auzit-o, alarmele merg.')
             elif text.startswith('/'):
-                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/acum — ce face Mac mini-ul acum (clipperul: înregistrare, editare, postare), se actualizează singur\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/sofia — testul studioului Sofiei: randează clipul v3 și măsoară timpul\n/zernio <cheie> — salvează cheia Zernio (mesajul se șterge) și trimite o ciornă de test în TikTok-ul Sofiei\n/test — trimite o alarmă de probă', sunet=False)
+                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/acum — ce face Mac mini-ul acum (clipperul: înregistrare, editare, postare), se actualizează singur\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/sofia — testul studioului Sofiei: randează clipul v3 și măsoară timpul\n/opreste <data> — anulează postarea programată a clipului Sofiei din ziua aceea (ex. /opreste 2026-12-03)\n/zernio <cheie> — salvează cheia Zernio (mesajul se șterge) și trimite o ciornă de test în TikTok-ul Sofiei\n/test — trimite o alarmă de probă', sunet=False)
 
 
 # ------------------------------------------------------------------ panoul (rețeaua locală, doar citire)
@@ -713,6 +730,7 @@ def main():
         try:
             tura()
             verifica_raport()
+            threading.Thread(target=coada_sofia, daemon=True).start()
             if ture % max(1, 3600 // INTERVAL) == 0:      # o dată pe oră
                 actualizeaza_si_reporneste()
         except Exception as e:
