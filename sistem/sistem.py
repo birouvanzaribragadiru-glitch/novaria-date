@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.48'
+VERSIUNE = '1.49'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -494,7 +494,12 @@ def coada_sofia():
     """La fiecare tură: programează clipurile noi ale Sofiei și verifică postările trecute (în fundal, fără să țină tura)."""
     try:
         import postare
-        postare.coada(trimite)
+        try:
+            import clipper_comun as cc
+            video = lambda cale, text: cc.trimite_video(cale, text, sunet=False)
+        except Exception:                                 # fără previzualizare, doar textul
+            video = None
+        postare.coada(trimite, video=video)
     except Exception as e:                                # coada nu oprește alarmele
         jurnal(f'coada Sofiei a dat eroare: {type(e).__name__}: {e}')
 

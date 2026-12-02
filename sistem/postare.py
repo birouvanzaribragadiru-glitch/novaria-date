@@ -5,7 +5,7 @@
 # Ciornele TikTok ajung în inbox-ul din aplicația TikTok: nu se publică nimic până nu apasă Lucian „Postează” acolo.
 # Coada Sofiei (~/SofiaStudio/de_postat): fiecare clip vine cu un .json (descriere, ora postării); Mini-ul îl programează
 # prin Zernio, care îl publică singur la ora lui; după oră, Mini-ul verifică dacă a apărut și anunță pe Telegram.
-import glob, json, os, subprocess, tempfile, threading, time
+import datetime, glob, json, os, subprocess, tempfile, threading, time
 
 ACASA = os.path.expanduser(os.environ.get('SISTEM_ACASA', '~/SistemAI'))
 CHEI = os.path.join(ACASA, 'chei.json')
@@ -179,17 +179,35 @@ def programeaza(clip, cand, fus, text, cont, coperta_ms=1500):
     return pid
 
 
-def coada(trimite, acum=None):
-    """Programează clipurile noi din coadă; după ora lor verifică dacă au apărut pe TikTok și anunță rezultatul."""
+def coada(trimite, acum=None, video=None):
+    """Programează clipurile noi din coadă; după ora lor verifică dacă au apărut pe TikTok și anunță rezultatul.
+    video(cale, text) trimite clipul pe Telegram ca previzualizare (întoarce False dacă n-a mers)."""
     if not os.path.isdir(COADA) or not BLOC.acquire(blocking=False):
         return
     try:
-        _coada(trimite, acum or time.time())
+        acum = acum or time.time()
+        _coada(trimite, acum, video)
+        _lipsa(trimite, acum)
     finally:
         BLOC.release()
 
 
-def _coada(trimite, acum):
+def _lipsa(trimite, acum):
+    """După-amiaza: dacă lipsește clipul de mâine sau de poimâine, o alarmă pe zi (sarcina zilnică n-a livrat)."""
+    t = datetime.datetime.fromtimestamp(acum)
+    semn = os.path.join(COADA, '.alarma_lipsa')
+    azi = t.date().isoformat()
+    if t.hour < 12 or (os.path.exists(semn) and open(semn).read().strip() == azi):
+        return
+    are = {json.load(open(c, encoding='utf-8'))['data_clip'] for c in glob.glob(os.path.join(COADA, '*.json'))}
+    lipsa = [z for z in ((t.date() + datetime.timedelta(days=k)).isoformat() for k in (1, 2)) if z not in are]
+    if lipsa:
+        open(semn, 'w').write(azi)
+        trimite(f'⚠️ Lipsește clipul Sofiei pentru {", ".join(lipsa)}: sarcina zilnică nu l-a livrat pe Mini. '
+                f'Primul trebuie să plece la 20:00 în ziua dinainte.')
+
+
+def _coada(trimite, acum, video):
     tiktok = None
     for cale in sorted(glob.glob(os.path.join(COADA, '*.json'))):
         d = json.load(open(cale, encoding='utf-8'))
@@ -210,10 +228,12 @@ def _coada(trimite, acum):
                     d['stare'] = 'programat'
                     cont = tiktok[0].get('username') or tiktok[0].get('displayName')
                     if intarziat:
-                        trimite(f'📤 Clipul Sofiei pentru {zi} a plecat acum spre TikTok (@{cont}); ora lui, {ora}, trecuse.', sunet=False)
+                        text = f'📤 Clipul Sofiei pentru {zi} a plecat acum spre TikTok (@{cont}); ora lui, {ora}, trecuse.'
                     else:
-                        trimite(f'📅 Clipul Sofiei pentru {zi} e programat pe TikTok (@{cont}) la {ora}, ora României, pe '
-                                f'{d["posteaza_la"][:10]}. Se publică singur. Ca să-l anulezi: /opreste {zi}', sunet=False)
+                        text = (f'📅 Clipul Sofiei pentru {zi} e programat pe TikTok (@{cont}) la {ora}, ora României, pe '
+                                f'{d["posteaza_la"][:10]}. Se publică singur. Ca să-l anulezi: /opreste {zi}')
+                    if not (video and video(os.path.join(COADA, d['fisier']), text)):
+                        trimite(text, sunet=False)
                 except RuntimeError as e:                 # încerc din nou la tura următoare; anunț o singură dată
                     if d.get('alerta'):
                         continue

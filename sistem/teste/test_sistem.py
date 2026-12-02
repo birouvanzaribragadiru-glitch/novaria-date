@@ -315,7 +315,7 @@ asculta_cu([{'update_id': 40, 'message': {'message_id': 601, 'chat': {'id': 999}
 time.sleep(0.5)
 verifica(oprite == ['2026-12-03'] and 'Scrie /opreste urmat de data clipului' in mesaje()[-1], '/opreste: anulează doar la cererea lui Lucian, cu data dată')
 # coada Sofiei: o eroare în postare ajunge în jurnal, nu oprește tura; auto-actualizarea așteaptă o postare în curs
-def cade_coada(trimite): raise ValueError('json stricat')
+def cade_coada(trimite, video=None): raise ValueError('json stricat')
 fz.coada = cade_coada
 s.coada_sofia()
 verifica('coada Sofiei a dat eroare: ValueError: json stricat' in open(s.JURNAL).read(), 'eroarea din coadă se notează în jurnal')

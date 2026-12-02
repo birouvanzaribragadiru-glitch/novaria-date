@@ -1,0 +1,7 @@
+# ce face zilnic.py la lucru (se refac din pachet și din zile/)
+build/
+out/
+audio_zile/
+sunete/*.mp3
+sunete/*.wav
+__pycache__/

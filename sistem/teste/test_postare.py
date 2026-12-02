@@ -1,6 +1,6 @@
 # Teste pentru postarea prin Zernio (postare.py), cu un curl fals care joacă rolul API-ului Zernio și al stocării.
 # Comportamentul verificat: unde stă cheia, ce primește Lucian pe Telegram și ce cerere pleacă spre TikTok (ciornă, nu postare).
-import ast, glob, importlib, json, os, shutil, stat, sys, tempfile
+import ast, glob, importlib, json, os, shutil, stat, sys, tempfile, time
 
 AICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AICI, '..'))
@@ -36,7 +36,8 @@ if url.endswith('/posts'):
 raspunde(404, {{'error': 'necunoscut'}})
 ''')
 os.chmod(CURL, os.stat(CURL).st_mode | stat.S_IEXEC)
-os.environ.update(SISTEM_ACASA=TMP, SOFIA_ACASA=TMP, POSTARE_CURL=CURL, ZERNIO_API='https://zernio.test/api/v1')
+os.environ.update(TZ='Europe/Bucharest', SISTEM_ACASA=TMP, SOFIA_ACASA=TMP, POSTARE_CURL=CURL, ZERNIO_API='https://zernio.test/api/v1')
+time.tzset()
 import postare
 importlib.reload(postare)
 postare.time.sleep = lambda s: None
@@ -110,7 +111,7 @@ verifica(mesaje[-1].startswith('⚠️ Ciorna pentru @contul_de_test n-a mers (f
 for k in ('FAKE_COD', 'FAKE_POST', 'FAKE_GET'):
     os.environ.pop(k, None)
 os.makedirs(postare.COADA)
-ORA = 1_796_000_000                                              # ora postării, în secunde UTC
+ORA = 1_796_234_400                                              # 2 dec. 2026, 20:00 ora României
 def manifest(zi, **alte):
     d = dict(data_clip=zi, fisier=f'{zi}.mp4', posteaza_la=f'{zi[:8]}0{int(zi[-1]) - 1}T20:00:00', fus='Europe/Bucharest',
              utc=ORA, descriere=f'text {zi}', stare='nou', **alte)
@@ -118,6 +119,7 @@ def manifest(zi, **alte):
     json.dump(d, open(os.path.join(postare.COADA, f'{zi}.json'), 'w'))
 def citeste(zi):
     return json.load(open(os.path.join(postare.COADA, f'{zi}.json')))
+open(os.path.join(postare.COADA, '.alarma_lipsa'), 'w').write('2026-12-02')   # alarma de lipsă se testează separat (14)
 curat(); manifest('2026-12-03')
 postare.coada(trimite, acum=ORA - 15 * 3600)
 corp = [x['corp'] for x in apeluri() if x['corp'] and 'platforms' in x['corp']][0]
@@ -173,6 +175,25 @@ verifica(corp.get('publishNow') is True and 'scheduledFor' not in corp and mesaj
 curat(); manifest('2026-12-07'); postare.coada(trimite, acum=ORA + 7 * 3600)
 verifica(citeste('2026-12-07')['stare'] == 'expirat' and not [x for x in apeluri() if x['corp'] and 'platforms' in x['corp']],
          'la peste 6 ore după oră → nu-l mai postează și anunță')
+
+# 13. previzualizarea: clipul programat vine pe Telegram cu mesajul ca descriere; dacă nu merge, doar textul
+for f in glob.glob(os.path.join(postare.COADA, '*.json')): os.remove(f)
+vazute = []
+curat(); manifest('2026-12-08'); postare.coada(trimite, acum=ORA - 3600, video=lambda c, t: vazute.append((c, t)) or True)
+verifica(len(vazute) == 1 and vazute[0][0].endswith('2026-12-08.mp4') and vazute[0][1].startswith('📅') and not mesaje,
+         'clipul programat vine pe Telegram ca video, cu mesajul de programare')
+curat(); manifest('2026-12-09'); postare.coada(trimite, acum=ORA - 3600, video=lambda c, t: False)
+verifica(mesaje and mesaje[-1].startswith('📅 Clipul Sofiei pentru 2026-12-09'), 'video netrimis → vine măcar textul')
+# 14. alarma de lipsă: după 12:00, dacă lipsește clipul de mâine sau de poimâine, o dată pe zi
+for f in glob.glob(os.path.join(postare.COADA, '*.json')) + [os.path.join(postare.COADA, '.alarma_lipsa')]: os.remove(f)
+curat(); manifest('2026-12-03')
+postare.coada(trimite, acum=ORA - 9 * 3600)                     # 2 dec., 11:00 → încă nu
+verifica(not [m for m in mesaje if 'Lipsește' in m], 'înainte de 12:00 nu se dă alarma de lipsă')
+curat(); postare.coada(trimite, acum=ORA - 7 * 3600); postare.coada(trimite, acum=ORA - 6 * 3600)
+verifica([m for m in mesaje if 'Lipsește' in m] == [m for m in mesaje if 'Lipsește clipul Sofiei pentru 2026-12-04:' in m] and len([m for m in mesaje if 'Lipsește' in m]) == 1,
+         'la 13:00 lipsește clipul de poimâine (4 dec.) → o singură alarmă pe zi')
+curat(); manifest('2026-12-04'); manifest('2026-12-05'); postare.coada(trimite, acum=ORA + 18 * 3600)   # 3 dec., 14:00
+verifica(not [m for m in mesaje if 'Lipsește' in m], 'cu mâine și poimâine în coadă → nicio alarmă')
 
 print(f'\n{reusite} verificări trecute')
 shutil.rmtree(TMP)

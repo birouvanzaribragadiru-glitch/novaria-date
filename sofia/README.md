@@ -35,10 +35,8 @@ Reper (container cloud, 2 nuclee, libx264): ~8,5 min pentru clipul de 1:57, vâr
 - Retenție: bucle deschise, schimbări de ritm, urmărire la mijloc, abonament la final.
 - Mockup-urile din clip (Anna, zilele din calendar) sunt ilustrative; oferta trebuie să existe înainte de postare.
 
-## Automatizarea zilnică (decisă 2 dec. 2026)
-Textul îl scrie Claude prin API, nou în fiecare zi; postare automată la 20:00 ora României, cu o zi înainte, cu previzualizare pe Telegram pe la 14:00 și /opreste ca drept de oprire. Felii:
-1. **Z1 — șablonul zilei + clipul de 3 dec.** Gata (2 dec., 03:30): `zi.py`, 101,6 s, -14 LUFS, cadre verificate.
-2. **Z2 — textul de la AI:** numerele din cod, Claude scrie JSON-ul zilei după schema din `zile/`, verificator automat (structură, lungime, ancorele există în text, iconițe din listă, fără umplutură); cheia prin `/claude` în bot.
-3. **Z3 — totul pe Mac mini:** vocea prin API-ul ElevenLabs (`/eleven`), cadrele fără `rsvg-convert` (de ales: Chrome fără ecran sau alt randator), biblioteca de sunete + scipy, randarea.
-4. **Z4 — programul zilnic:** clipul de mâine dimineața, previzualizare ~14:00, postare Zernio la 20:00 dacă nu vine /opreste, verificare că a apărut, alarmă.
-5. **Z5 — a doua cale (Upload-Post)** + descrierea și hashtagurile automat.
+## Automatizarea zilnică (decisă 2 dec. 2026, schimbată la 04:30)
+Lucian nu intervine deloc. **O sarcină programată Claude**, în fiecare dimineață la 08:39 ora României, face clipul în cloud, exact ca până acum: scrie textul, face vocea prin conectorul ElevenLabs, randează și îl pune pe Mac mini prin puntea spre computer. Pașii sunt în `SARCINA_ZILNICA.md`, iar regulile textului în `SCENARIU.md`. **Mac mini-ul doar postează:** coada `~/SofiaStudio/de_postat` din `sistem/postare.py` programează prin Zernio la 20:00, cu o zi înainte, verifică după oră și anunță pe Telegram, iar /opreste anulează. Nu e nevoie de chei API noi. Sarcina ține 3 zile în avans (mâine..peste 3 zile), ca o rulare căzută să nu lase o zi goală. Mini-ul dă alarma după 12:00 dacă lipsește clipul de mâine sau de poimâine.
+
+- `zilnic.py`: pregătire (din `pachet/sofia_zilnic.tar`: cadrele Sofiei + sunetele MP3, decodate la 48 kHz), ținta zilei, validator, cuvinte, randare + verificări, livrare în bucăți < 25 MB, comparare după transfer, marcare `zile/<data>.livrat`.
+- Felii: Z1 șablonul (gata, 2 dec. 03:30) · Z2 textul de la AI + validatorul (gata, 2 dec.) · Z3 livrarea pe Mini (gata) · Z4 sarcina programată (gata) · Z5 a doua cale de postare (Upload-Post), de făcut.
