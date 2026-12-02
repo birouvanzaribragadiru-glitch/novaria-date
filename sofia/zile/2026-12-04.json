@@ -1,0 +1,59 @@
+{
+  "data": "2026-12-04",
+  "numere": {"zi": 8, "luna": 4, "an": 1, "maine": 9},
+  "text": {
+    "hook": "Tomorrow, December fourth, is an eight day in numerology. Do these five things, and avoid the one mistake almost everyone makes on an eight.",
+    "calcul": "The date reduces to eight. Inside a four month. Inside a one year.",
+    "trio": ["One opens.", "Four builds.", "Eight collects."],
+    "esenta": "Eight rules your money, your authority, your results, and the respect you command.",
+    "intro_miscari": "Here are the five moves for an eight day. Number four is the one people skip.",
+    "miscari": [
+      "One. Send the invoice, or ask for the money you're owed.",
+      "Two. Make the decision you've been delaying.",
+      "Three. Look at your real numbers: bank, budget, debt.",
+      "Four. Name your price, and don't apologize for it.",
+      "Five. Finish one task that proves you're serious."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number four matters most. An eight rewards people who know their worth. It ignores people who hint.",
+    "soapta": "Say the number out loud. Then stop talking.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: lead the meeting, put it in writing, and ask for the raise or the rate. Clear authority wins.",
+    "cuplu": "In love: talk about money and plans, without blame.",
+    "single": "Single? Choose someone with ambition, not a project to fix.",
+    "greseala": "And the mistake almost everyone makes on an eight:",
+    "exemple": [
+      "working through dinner and calling it discipline,",
+      "buying things just to look successful,",
+      "controlling everyone so nothing goes wrong."
+    ],
+    "umbra": "That's insecurity, dressed up as power.",
+    "teaser": "And tomorrow? December fifth is a nine. The number of endings, and what you finally get to release."
+  },
+  "ecran": {
+    "trio": [
+      {"titlu": ["NEW CHAPTERS"]},
+      {"titlu": ["BUILD"]},
+      {"icon": "coins", "titlu": ["COLLECT", "WHAT YOU EARNED"]}
+    ],
+    "esenta": {"etichete": ["MONEY", "AUTHORITY", "RESULTS", "RESPECT"], "ancore": ["money", "authority", "results", "respect"]},
+    "miscari": [
+      {"icon": "coins", "titlu": ["ASK FOR", "YOUR MONEY"], "recap": "ASK FOR YOUR MONEY"},
+      {"icon": "key", "titlu": ["MAKE THE", "DECISION"], "recap": "MAKE THE DECISION"},
+      {"icon": "magnifier", "titlu": ["CHECK YOUR", "REAL NUMBERS"], "recap": "CHECK YOUR NUMBERS"},
+      {"icon": "star", "titlu": ["NAME", "YOUR PRICE"], "recap": "NAME YOUR PRICE"},
+      {"icon": "calendar", "titlu": ["FINISH", "ONE BIG TASK"], "recap": "FINISH ONE BIG TASK"}
+    ],
+    "sare": 4,
+    "munca": {"randuri": ["LEAD THE MEETING", "PUT IT IN WRITING", "ASK FOR THE RAISE"], "ancore": ["lead", "put", "ask"], "bife": ["meeting", "writing", "rate"]},
+    "cuplu": {"icon": "rings", "titlu": ["COUPLES", "PLANS, NOT BLAME"]},
+    "single": {"icon": "star", "titlu": ["SINGLE", "CHOOSE AMBITION"], "sub": "NOT A PROJECT", "ancora": "not"},
+    "exemple": [
+      {"icon": "briefcase", "titlu": ["WORK", "OVER LIFE"], "x": "discipline"},
+      {"icon": "coins", "titlu": ["BUYING", "STATUS"], "x": "successful"},
+      {"icon": "eye", "titlu": ["CONTROLLING", "EVERYONE"], "x": "wrong"}
+    ],
+    "umbra": {"cuvinte": ["INSECURITY", "DRESSED UP AS", "POWER"], "ancore": ["insecurity", "dressed", "power"]},
+    "teaser": {"titlu": ["ENDINGS", "AND RELEASE"]}
+  }
+}
