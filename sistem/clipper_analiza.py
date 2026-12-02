@@ -22,7 +22,7 @@ from clipper_comun import cfg, citeste_json, creator_al, durata, scrie_json  # n
 PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
 MOMENTE_MAX = 3
 SCOR_MOMENT_LIVE = 8          # în timpul live-ului se taie doar momentele foarte tari (scor 8–10)
-SCOR_MINIM = 9                # Lucian, 1 dec.: doar clipuri foarte, foarte bune — sub 9 nu se taie nimic (config: scor_minim)
+SCOR_MINIM = 8                # Lucian, 2 dec.: 9–10 sunt prima alegere, 8 sunt rezervele cu care se umple topul dacă nu ajung (sub 8 nu se taie; config: scor_minim)
 CERERE_LIVE_MINIM = 240       # o cerere nouă de analiză după cel puțin atâtea secunde transcrise în plus
 FERESTRE_MAX = 8              # la creatorii cu momente: câte ferestre de interes primește analiza dintr-o cerere
 # ce scrie publicul când se întâmplă ceva: râs, șoc, ceartă (cadourile și like-urile NU spun dacă un moment e viral)

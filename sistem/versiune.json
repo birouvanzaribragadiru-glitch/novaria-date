@@ -1,10 +1,10 @@
 {
- "versiune": "1.49",
- "noutati": "",
+ "versiune": "1.50",
+ "noutati": "Se taie și clipurile de 8, ca rezerve: topul de 15 se umple cu ele când nu sunt destule de 9–10 (juriul decide ordinea).",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "0019e381f0cf750e394f357c209403685e341dbd151791bc301dc72c5d5e8963"
+   "sha256": "fc8cad11dca0e29d93ac3414d4860b7144923d65b35ba3ab1ca0e21844bdbb4d"
   },
   {
    "nume": "clipper.py",
@@ -28,7 +28,7 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "5e3e29110e7a1371e8af6fcc23be0500f047f04c4e0d7dbcb18ed7fe392274ad"
+   "sha256": "c174e0dcbe6881d1f534eee2a0f7bcb2d1ec0a4a5a5e997875f0414de7b61410"
   },
   {
    "nume": "clipper_taie.py",
@@ -52,7 +52,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "8b222eee0a850a53ae09cf46061f767d0834dae3f96e20f74bbd95669aeb23c2"
+   "sha256": "6fa68a3016508bb372de2be69249933bd05adb41755736f1a804f87e471f5e61"
   },
   {
    "nume": "sofia.py",

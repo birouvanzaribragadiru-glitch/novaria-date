@@ -73,14 +73,14 @@ verifica(not c[('apel', 2)]['sari'] and 'nu găsesc' in c[('apel', 2)]['avertism
 verifica(not c[('apel', 3)]['sari'] and c[('apel', 3)]['avertisment'] == 'pare minor', 'apel marcat nesigur de analiză → se face, cu motivul ca avertisment')
 verifica(c[('moment', 1)]['bipuri'] == [] or all(b[0] >= 38 for b in c[('moment', 1)]['bipuri']), 'momentul din apelul lui Dorel moștenește doar bipurile din intervalul lui')
 
-# 4b. doar clipuri foarte bune (Lucian, 1 dec.): sub scorul minim (9) nu se taie nimic, nici apel, nici moment
+# 4b. doar clipuri bune (Lucian, 1–2 dec.): sub scorul minim (8) nu se taie nimic; 8 sunt rezervele pentru top
 cl_s, _ = an.planifica(comun.citeste_json(os.path.join(f, 'transcriere.json')), {'apeluri': [
     {'start': 9, 'end': 60, 'prenume': 'Dorel', 'titlu': 'A', 'scor': 7, 'sigur': True},
     {'start': 299, 'end': 340, 'prenume': 'Vasile', 'titlu': 'B', 'scor': 10, 'sigur': True},
     {'start': 400, 'end': 450, 'prenume': 'X', 'titlu': 'C', 'sigur': True}],
     'momente': [{'start': 38, 'end': 55, 'titlu': 'M8', 'scor': 8}, {'start': 300, 'end': 320, 'titlu': 'M9', 'scor': 9}]})
-verifica(sorted(x['titlu'] for x in cl_s) == ['B', 'C', 'M9'] and all(x.get('scor') in (None, 9, 10) for x in cl_s),
-         'sub scorul 9 nu se taie nimic; scorul merge mai departe cu clipul (pentru topul zilei)')
+verifica(sorted(x['titlu'] for x in cl_s) == ['B', 'C', 'M8', 'M9'] and all(x.get('scor') in (None, 8, 9, 10) for x in cl_s),
+         'sub scorul 8 nu se taie nimic; 8 rămân ca rezerve, iar scorul merge mai departe cu clipul (pentru topul zilei)')
 
 # 5. subtitrările: cuvintele bipuite și cifrele nu apar scrise
 ass = os.path.join(f, 's.ass')
