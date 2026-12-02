@@ -394,8 +394,9 @@ def descriere(z, site_live=SITE_LIVE):
     n = numere(z["data"])
     d = n["data"]
     luna = LUNI[d.month - 1].capitalize()
-    r = [f"{luna} {d.day}, {d.year} numerology: a {n['zi']} universal day 🔢",
-         f"5 moves to make and the 1 mistake almost everyone makes on a {n['zi']} day.",
+    a = "an" if n["zi"] in (8, 11) else "a"                 # „an 8”, „an 11” (eight, eleven)
+    r = [f"{luna} {d.day}, {d.year} numerology: {a} {n['zi']} universal day 🔢",
+         f"5 moves to make and the 1 mistake almost everyone makes on {a} {n['zi']} day.",
          "Which one are you doing first? Comment the number 👇",
          "Follow for tomorrow's reading."]
     if site_live:
