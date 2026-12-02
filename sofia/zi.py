@@ -384,6 +384,25 @@ def plan_zi(z, n, tok, sect, build, mouth):
     return plan, ev, dips, total
 
 
+# ------------------------------------------------------------ descrierea standard pentru TikTok (SEO + conversie)
+HASHTAGURI = "#numerology #numerologyreading #numerology101 #astrologytiktok #spiritualtiktok"
+SITE_LIVE = False      # devine True odată cu pagina abonamentului (felia S8 a site-ului): abia atunci apare rândul cu linkul
+
+
+def descriere(z, site_live=SITE_LIVE):
+    """Același tipar în fiecare zi, cu data și numărul zilei în primul rând (ce caută oamenii pe TikTok)."""
+    n = numere(z["data"])
+    d = n["data"]
+    luna = LUNI[d.month - 1].capitalize()
+    r = [f"{luna} {d.day}, {d.year} numerology: a {n['zi']} universal day 🔢",
+         f"5 moves to make and the 1 mistake almost everyone makes on a {n['zi']} day.",
+         "Which one are you doing first? Comment the number 👇",
+         "Follow for tomorrow's reading."]
+    if site_live:
+        r.append("Your personal numeroscope (numerology + astrology from your birth date, time & place): link in bio ✨")
+    return "\n".join(r) + "\n\n" + HASHTAGURI
+
+
 # ------------------------------------------------------------ vocea: curățare și mixaj
 def pregateste_voce(mp3, wav):
     """Lanțul vocii: fără bubuit, mai puțin noroi, prezență, sibilante domolite, compresie ușoară; 48 kHz mono."""
@@ -438,6 +457,8 @@ if __name__ == "__main__":
         t = text_voce(z)
         print(t)
         print(f"\n{len(t.split())} cuvinte", file=sys.stderr)
+    elif sys.argv[2] == "descriere":
+        print(descriere(z))
     elif sys.argv[2] == "cadre":
         cadre(z, numere(z["data"]), f"{ROOT}/build/zile/{z['data']}")
     else:
