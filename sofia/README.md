@@ -15,6 +15,8 @@ există pagina abonamentului** (decizia lui Lucian, „Varianta 1”). Pe Mac mi
 - `sunet2.py` — mixajul: lanțul vocii, muzica cu ducking pe benzi, efecte aliniate la atac/vârf/sfârșit, reverb, limitator
 - `clip_2dec_v3.py` — planul clipului v3 (30 de segmente, ~139 de efecte). `--fara-sunet` folosește mixajul gata făcut; `--videotoolbox` = encodare hardware Apple
 - `clip_2dec_v3b.py` — varianta publică a clipului v3, fără oferta abonamentului: scoate puntea + oferta (tăieturi în liniștea vocii, +0,3 s respiro), remixează sunetul pe noua durată (1:35) și păstrează teaserul pentru 3 dec. Postată pe 1 dec. seara, deci pe 2 dec. trebuie să urmeze clipul pentru 3 dec. (cifra 7)
+- `zi.py` — **șablonul zilei** (felia Z1 a automatizării): din `zile/<data>.json` (textul + ce apare pe ecran) și vocea zilei face cadrele, planul, sunetul și clipul. Numerele zilei le calculează codul (`numere()`) și le compară cu fișierul. Structura: Sofia de 3 ori (cârligul, mișcarea-cheie + urmărire, „And tomorrow?”), calcul, straturi an/lună/zi, sămânța cu 4 cuvinte, 5 mișcări (una „sărită”), recap cu comentariu, muncă/cuplu/singur, greșeala + 3 exemple + umbra, teaserul de mâine. Vocea: ElevenLabs `eleven_v4`, cu `[whispers]` și `[confidently]`; timpii cuvintelor din Scribe, aliniați cu textul (difflib)
+- `zile/2026-12-03.json` — primul clip făcut cu șablonul (cifra 7, scris de Claude în formatul pe care îl va completa AI-ul)
 - `assets/fonts/` — Poppins, Cinzel, Cormorant Garamond (licență OFL)
 - `sunete/generari.json` — ID-urile generărilor ElevenLabs (efecte + muzică, flow `aghNNk4wrIkgx3jpF085`); fișierele se pot lua din nou de acolo. `info.json` = atacul, vârful și sfârșitul fiecărui efect
 - `audio_v3/words.json` — textul clipului v3 cu timpii cuvintelor (Scribe)
@@ -32,3 +34,11 @@ Reper (container cloud, 2 nuclee, libx264): ~8,5 min pentru clipul de 1:57, vâr
 - Vocea: „Lamashtu — Intense, Mysterious & Compelling” (ElevenLabs, favorite), `eleven_v4`. Calculul doar pe ecran; vocea spune rezultatul.
 - Retenție: bucle deschise, schimbări de ritm, urmărire la mijloc, abonament la final.
 - Mockup-urile din clip (Anna, zilele din calendar) sunt ilustrative; oferta trebuie să existe înainte de postare.
+
+## Automatizarea zilnică (decisă 2 dec. 2026)
+Textul îl scrie Claude prin API, nou în fiecare zi; postare automată la 20:00 ora României, cu o zi înainte, cu previzualizare pe Telegram pe la 14:00 și /opreste ca drept de oprire. Felii:
+1. **Z1 — șablonul zilei + clipul de 3 dec.** Gata (2 dec., 03:30): `zi.py`, 101,6 s, -14 LUFS, cadre verificate.
+2. **Z2 — textul de la AI:** numerele din cod, Claude scrie JSON-ul zilei după schema din `zile/`, verificator automat (structură, lungime, ancorele există în text, iconițe din listă, fără umplutură); cheia prin `/claude` în bot.
+3. **Z3 — totul pe Mac mini:** vocea prin API-ul ElevenLabs (`/eleven`), cadrele fără `rsvg-convert` (de ales: Chrome fără ecran sau alt randator), biblioteca de sunete + scipy, randarea.
+4. **Z4 — programul zilnic:** clipul de mâine dimineața, previzualizare ~14:00, postare Zernio la 20:00 dacă nu vine /opreste, verificare că a apărut, alarmă.
+5. **Z5 — a doua cale (Upload-Post)** + descrierea și hashtagurile automat.

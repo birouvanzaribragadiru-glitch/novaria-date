@@ -1,0 +1,59 @@
+{
+  "data": "2026-12-03",
+  "numere": {"zi": 7, "luna": 4, "an": 1, "maine": 8},
+  "text": {
+    "hook": "Tomorrow, December third, is a seven day. Do these five things, and avoid the one mistake almost everyone makes on a seven.",
+    "calcul": "The date reduces to seven. Inside a four month. Inside a one year.",
+    "trio": ["One opens.", "Four builds.", "Seven searches."],
+    "esenta": "Seven rules your mind, your intuition, your solitude, and the truth under the noise.",
+    "intro_miscari": "Here are the five moves for a seven day. Number three is the one people skip.",
+    "miscari": [
+      "One. Take one hour alone. No phone, no plans.",
+      "Two. Read one chapter of something real, not a feed.",
+      "Three. Write down the question you keep avoiding.",
+      "Four. Check the facts before you answer anything important.",
+      "Five. Walk somewhere quiet, and let your mind go empty."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number three matters most. A seven doesn't hand you answers. It hands you better questions.",
+    "soapta": "Write it down. The answer comes later.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: research before you decide, double-check every number, and say less in meetings. Quiet expertise wins.",
+    "cuplu": "In love: ask one real question, then actually listen.",
+    "single": "Single? Spend the evening with yourself, not your phone.",
+    "greseala": "And the mistake almost everyone makes on a seven:",
+    "exemple": [
+      "going silent on the people who love you,",
+      "overthinking until it's too late,",
+      "trusting no one, so no one gets close."
+    ],
+    "umbra": "That's fear, dressed up as depth.",
+    "teaser": "And tomorrow? December fourth is an eight. The number of power, and the trap hidden inside it."
+  },
+  "ecran": {
+    "trio": [
+      {"titlu": ["NEW CHAPTERS"]},
+      {"titlu": ["BUILD"]},
+      {"icon": "magnifier", "titlu": ["SEEK", "WHAT'S TRUE"]}
+    ],
+    "esenta": {"etichete": ["MIND", "INTUITION", "SOLITUDE", "TRUTH"], "ancore": ["mind", "intuition", "solitude", "truth"]},
+    "miscari": [
+      {"icon": "phone_off", "titlu": ["ONE HOUR", "ALONE"], "recap": "ONE HOUR ALONE"},
+      {"icon": "book", "titlu": ["READ ONE", "REAL CHAPTER"], "recap": "READ ONE CHAPTER"},
+      {"icon": "pen", "titlu": ["WRITE THE", "QUESTION"], "recap": "WRITE THE QUESTION"},
+      {"icon": "magnifier", "titlu": ["CHECK THE", "FACTS FIRST"], "recap": "CHECK THE FACTS"},
+      {"icon": "moon", "titlu": ["WALK", "SOMEWHERE QUIET"], "recap": "WALK SOMEWHERE QUIET"}
+    ],
+    "sare": 3,
+    "munca": {"randuri": ["RESEARCH FIRST", "CHECK EVERY NUMBER", "SAY LESS"], "ancore": ["research", "double-check", "say"], "bife": ["decide", "number", "meetings"]},
+    "cuplu": {"icon": "talk", "titlu": ["COUPLES", "ASK, THEN LISTEN"]},
+    "single": {"icon": "moon", "titlu": ["SINGLE", "A NIGHT WITH YOU"], "sub": "NOT YOUR PHONE", "ancora": "not"},
+    "exemple": [
+      {"icon": "phone_off", "titlu": ["GOING", "SILENT"], "x": "love"},
+      {"icon": "hourglass", "titlu": ["OVER-", "THINKING"], "x": "late"},
+      {"icon": "shield", "titlu": ["TRUSTING", "NO ONE"], "x": "close"}
+    ],
+    "umbra": {"cuvinte": ["FEAR", "DRESSED UP AS", "DEPTH"], "ancore": ["fear", "dressed", "depth"]},
+    "teaser": {"titlu": ["POWER", "AND ITS TRAP"]}
+  }
+}
