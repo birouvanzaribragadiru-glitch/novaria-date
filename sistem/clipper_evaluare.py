@@ -63,6 +63,7 @@ def postari(acum):
 def jurnal_zi(acum):
     """Din clipper.log: live-uri prinse, înregistrări picate, editări, erori grupate."""
     prinse, picate, editari, erori = set(), 0, 0, {}
+    motive_picate = []
     try:
         linii = open(JURNAL, encoding='utf-8', errors='replace').read().splitlines()
     except OSError:
@@ -79,12 +80,13 @@ def jurnal_zi(acum):
             prinse.add(m.group(1))
         if 'a picat imediat' in l:
             picate += 1
+            motive_picate.append(re.sub(r'^.*?a picat imediat', 'a picat imediat', l)[:250])
         if 'pornesc taiere' in l or 'pornesc rerandare' in l:
             editari += 1
         if ('eroare' in l or 'n-a ieșit' in l) and 'TikRec' not in l and 'verificarea @' not in l:
-            cheie = re.sub(r'[\d:.\-/]+|@[\w.]+|„[^”]*”', '…', l[20:])[:70]
+            cheie = re.sub(r'[\d:.\-/]+|@[\w.]+|„[^”]*”', '…', l[20:])[:200]
             erori[cheie] = erori.get(cheie, 0) + 1
-    return {'conturi_live': len(prinse), 'inregistrari_picate': picate, 'editari': editari,
+    return {'conturi_live': len(prinse), 'inregistrari_picate': picate, 'motive_picate': motive_picate[:10], 'editari': editari,
             'erori': sorted(erori.items(), key=lambda x: -x[1])[:6]}
 
 
@@ -138,7 +140,7 @@ def evalueaza(acum=None, cu_telegram=True):
     schimbari = regleaza(os.path.join(ACASA, 'config.json'), pe_creator_7z)
     total = {k: sum(x[k] for x in pe_creator.values()) for k in ('aprobat', 'aruncat', 'asteapta')}
     sesiuni = [citeste_json(c) for c in glob.glob(os.path.join(LIVE, '*', 'sesiune.json'))]
-    ev = {'zi': zi, 'la': acum, 'live': j['conturi_live'], 'inregistrari_picate': j['inregistrari_picate'], 'editari': j['editari'],
+    ev = {'zi': zi, 'la': acum, 'live': j['conturi_live'], 'inregistrari_picate': j['inregistrari_picate'], 'motive_picate': j['motive_picate'], 'editari': j['editari'],
           'clipuri': total, 'pe_creator': pe_creator, 'pe_tip': pe_tip, 'postari': p, 'erori': j['erori'],
           'disc_gb_liberi': round(gb_liberi(), 1), 'sesiuni_deschise': len(sesiuni), 'reglaje': schimbari, 'revizuit_de_claude': False}
     scrie_json(os.path.join(EVALUARI, zi + '.json'), ev)

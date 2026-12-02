@@ -238,7 +238,13 @@ class Clipper(Banda):
             self.salveaza_active()
             if time.time() - r['de_la'] < 90 and r['proc'].returncode != 0:
                 self.esuat[cont] = time.time()            # a picat imediat: nu-l mai pornim în buclă
-                jurnal(f'@{cont}: recorderul a picat imediat (de ex. live privat, cere cont logat); reîncerc peste 30 min')
+                cauza = ''
+                try:                                          # cauza reală: ultimul rând din jurnalul recorderului
+                    rest = [x.strip() for x in open(os.path.join(r['folder'], 'inregistrare.log'), encoding='utf-8', errors='replace').read().splitlines() if x.strip()]
+                    cauza = rest[-1][:200] if rest else ''
+                except OSError:
+                    pass
+                jurnal(f'@{cont}: recorderul a picat imediat (cod {r["proc"].returncode}; {cauza or "fără mesaj în jurnal"}); reîncerc peste 30 min')
             s_cale = os.path.join(r['folder'], 'sesiune.json')
             s = citeste_json(s_cale)
             s.update({'etapa': 'pauza', 'oprit': time.time()})

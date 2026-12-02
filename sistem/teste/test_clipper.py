@@ -626,6 +626,15 @@ for _ in range(5):
 vio = next(p for p in comun.citeste_json(cfg_cale)['creatori'] if p['id'] == 'vio')
 verifica(vio['scor_minim'] == 9 and vio['momente_max'] == 2, 'reglajul nu iese din limite (scor minim cel mult 9, cel puțin 2 momente)')
 
+# 22b. evaluarea păstrează cauza înregistrărilor picate și nu trunchiază erorile la 70 de caractere
+acum_t = time.strftime('%Y-%m-%d %H:%M:%S')
+open(comun.JURNAL, 'a', encoding='utf-8').write(
+    acum_t + ' @cont_p: recorderul a picat imediat (cod 1; User is not live); reîncerc peste 30 min\n'
+    + acum_t + ' eroare montaj ' + 'x' * 150 + '\n')
+jz = ev.jurnal_zi(time.time())
+verifica(jz['inregistrari_picate'] >= 1 and any('cod 1; User is not live' in m for m in jz['motive_picate'])
+         and any(len(k) > 100 for k, _n in jz['erori']), 'evaluarea păstrează cauza înregistrării picate și erorile întregi (nu doar 70 de caractere)')
+
 # 23. verificarea prin decodare prinde un fișier stricat (aici: text în loc de video)
 stricat = os.path.join(DATE, 'stricat.mp4'); open(stricat, 'wb').write(b'nu e video' * 100)
 verifica(comun.verifica_fisier(stricat) is not None, 'un fișier video stricat e prins înainte să plece la postare')

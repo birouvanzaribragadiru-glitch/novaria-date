@@ -1,14 +1,14 @@
 {
- "versiune": "1.51",
- "noutati": "Juriul se uită obligatoriu la planșele cu cadre (cârligul nu se mai ghicește din text).",
+ "versiune": "1.52",
+ "noutati": "evaluarea zilnică arată cauza înregistrărilor picate",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "59d410aec16c962030de6c250b73a8a9c701273dae260047ff9c834d167c80b8"
+   "sha256": "ea9bc6e3a1fb6e3188636a2165d54660c47b0ca0d27610884e8bcfb143816413"
   },
   {
    "nume": "clipper.py",
-   "sha256": "4b5dd4dc9e2f1fb4933fa271eeefb3dd4de3cd48a3449b9778749f3723e3aa3b"
+   "sha256": "a36303cf36471f5865f378cb81adfc9907ee4f9d7ee804d98df6bff152d6d60d"
   },
   {
    "nume": "clipper_comun.py",
@@ -44,7 +44,7 @@
   },
   {
    "nume": "clipper_evaluare.py",
-   "sha256": "8456cb41308a14f22c939ce802b4e433b54a5811451c0db00f7617ec4694280d"
+   "sha256": "42742bea623945ae1ee4b08c01685581af179c0a67c1e4699df7f9c148ba694b"
   },
   {
    "nume": "clipper_juriu.py",
