@@ -1,0 +1,59 @@
+{
+  "data": "2026-12-06",
+  "numere": {"zi": 1, "luna": 4, "an": 1, "maine": 2},
+  "text": {
+    "hook": "Tomorrow, December sixth, is a one day in numerology. Do these five things, and avoid the one mistake almost everyone makes on a one.",
+    "calcul": "The date reduces to one. Inside a four month. Inside a one year.",
+    "trio": ["One opens.", "Four builds.", "One begins."],
+    "esenta": "One rules your beginnings, your courage, your drive, and the first step only you can take.",
+    "intro_miscari": "Here are the five moves for a one day. Number three is the one people skip.",
+    "miscari": [
+      "One. Choose one goal, and say it out loud.",
+      "Two. Make one decision on your own, without asking around.",
+      "Three. Take the first step before noon, even a tiny one.",
+      "Four. Go first: send the message, make the call, raise your hand.",
+      "Five. Open a new notebook, and write today's date on page one."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number three matters most. A one rewards the first move, not the perfect plan. Tiny still counts.",
+    "soapta": "Start before you feel ready.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: pitch your idea, volunteer to lead, and take the hard task nobody wants. Initiative wins.",
+    "cuplu": "In love: plan one first together, something neither of you has tried.",
+    "single": "Single? Make the first move, not another excuse.",
+    "greseala": "And the mistake almost everyone makes on a one:",
+    "exemple": [
+      "starting ten things and finishing none,",
+      "refusing help so nobody shares the credit,",
+      "pushing so hard that nobody wants to follow."
+    ],
+    "umbra": "That's ego, dressed up as independence.",
+    "teaser": "And tomorrow? December seventh is a two. The number of partnership, and the patience that brings people closer."
+  },
+  "ecran": {
+    "trio": [
+      {"titlu": ["NEW CHAPTERS"]},
+      {"titlu": ["BUILD"]},
+      {"icon": "sun", "titlu": ["TAKE THE", "FIRST STEP"]}
+    ],
+    "esenta": {"etichete": ["BEGINNINGS", "COURAGE", "DRIVE", "FIRST STEP"], "ancore": ["beginnings", "courage", "drive", "first"]},
+    "miscari": [
+      {"icon": "star", "titlu": ["CHOOSE", "ONE GOAL"], "recap": "CHOOSE ONE GOAL"},
+      {"icon": "key", "titlu": ["DECIDE", "ON YOUR OWN"], "recap": "DECIDE ON YOUR OWN"},
+      {"icon": "door", "titlu": ["FIRST STEP", "BEFORE NOON"], "recap": "FIRST STEP BY NOON"},
+      {"icon": "talk", "titlu": ["GO", "FIRST"], "recap": "GO FIRST"},
+      {"icon": "pen", "titlu": ["START A", "NEW PAGE"], "recap": "START A NEW PAGE"}
+    ],
+    "sare": 3,
+    "munca": {"randuri": ["PITCH YOUR IDEA", "VOLUNTEER TO LEAD", "TAKE THE HARD TASK"], "ancore": ["pitch", "volunteer", "take"], "bife": ["idea", "lead", "wants"]},
+    "cuplu": {"icon": "rings", "titlu": ["COUPLES", "PLAN A FIRST"]},
+    "single": {"icon": "heart", "titlu": ["SINGLE", "MAKE THE MOVE"], "sub": "NOT AN EXCUSE", "ancora": "not"},
+    "exemple": [
+      {"icon": "calendar", "titlu": ["TEN STARTS", "NO FINISH"], "x": "none"},
+      {"icon": "shield", "titlu": ["REFUSING", "ALL HELP"], "x": "credit"},
+      {"icon": "people", "titlu": ["PUSHING", "TOO HARD"], "x": "follow"}
+    ],
+    "umbra": {"cuvinte": ["EGO", "DRESSED UP AS", "INDEPENDENCE"], "ancore": ["ego", "dressed", "independence"]},
+    "teaser": {"titlu": ["PARTNERSHIP", "AND PATIENCE"]}
+  }
+}
