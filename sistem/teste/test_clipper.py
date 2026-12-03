@@ -875,4 +875,19 @@ verifica(ora_hm(info(mioara32)['publica_la']) == LOCURI[0] and ora_hm(info(bun32
          'clipul dintr-un live marcat prioritar ia cel mai bun loc, chiar cu scor mai mic')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 
+# montajul care pică la decodarea hardware se reface cu decodare pe procesor
+import types
+import clipper_taie as _taie
+_vechi = (_taie.subprocess.run, _taie.verifica_fisier)
+_comenzi = []
+def _fals(cmd, **kw):
+    _comenzi.append(cmd)
+    hw = '-hwaccel' in cmd
+    return types.SimpleNamespace(returncode=1 if hw else 0, stderr='hardware accelerator failed to decode picture' if hw else '')
+_taie.subprocess.run, _taie.verifica_fisier = _fals, lambda f: None
+_r, _stricat = _taie.ruleaza_montaj(['ffmpeg', '-hwaccel', 'videotoolbox', '-i', 'a', '-hwaccel', 'videotoolbox', '-i', 'b', 'o'], ('o',), 't')
+_taie.subprocess.run, _taie.verifica_fisier = _vechi
+verifica(_r.returncode == 0 and not _stricat and len(_comenzi) == 2 and _comenzi[1] == ['ffmpeg', '-i', 'a', '-i', 'b', 'o'],
+         'tăierea care pică la decodarea videotoolbox se reface cu decodare pe procesor, restul comenzii neschimbat')
+
 print(f'\n{reusite} verificări trecute')

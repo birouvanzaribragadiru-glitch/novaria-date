@@ -171,6 +171,38 @@ def pastreaza_eroarea(nume, cmd, graf_cale, stderr):
     return (linii[0] if linii else stderr.strip()[-200:])[:240] + f' (detalii: erori_montaj/{os.path.basename(cale)})'
 
 
+def fara_hwaccel(cmd):
+    """Aceeași comandă ffmpeg, dar cu decodarea pe procesor (fără „-hwaccel videotoolbox”)."""
+    rez, i = [], 0
+    while i < len(cmd):
+        if cmd[i] == '-hwaccel':
+            i += 2
+            continue
+        rez.append(cmd[i])
+        i += 1
+    return rez
+
+
+def ruleaza_montaj(cmd, iesiri, nume):
+    """Montajul, verificat prin decodare. Dacă pică din cauza decodării hardware sau fișierul iese stricat,
+    a doua (și ultima) încercare decodează pe procesor. Întoarce (rezultatul ffmpeg, motivul pentru care e stricat)."""
+    for incercare in (1, 2):
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            err = r.stderr or ''
+            if incercare == 1 and ('hardware accelerator failed' in err or 'Invalid argument' in err):
+                jurnal(f'{nume}: decodarea hardware a picat; reîncerc cu decodare pe procesor')
+                cmd = fara_hwaccel(cmd)
+                continue
+            return r, None
+        stricat = next((s for s in (verifica_fisier(f) for f in iesiri) if s), None)
+        if not stricat:
+            break
+        jurnal(f'{nume}: fișierul a ieșit stricat ({stricat[:120]}); încercarea {incercare}')
+        cmd = fara_hwaccel(cmd)
+    return r, stricat
+
+
 def efecte_sonore(clip, principal, lung_hook, total):
     """[(secunda din clip, fișierul)]: efectele alese de analiză (`sunete`: [{t, fel}]), la secunda lor din clipul final;
     cel mult SUNETE_MAX, la cel puțin 1,5 s unul de altul, nu peste cardul de final, doar ce există în bibliotecă.
@@ -546,23 +578,18 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
            '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final,
            '-map', '[vpre]', '-map', '[apre]', '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', f'{min(kbps, 2500)}k',
            '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', previzualizare]
-    for incercare in (1, 2):                              # verificat prin decodare; un fișier stricat se reface o dată
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode != 0 and (zoom or final_png or sfx):
-            jurnal(f'{nume}: montajul cu zoom/card/efecte a dat eroare: {pastreaza_eroarea(nume, cmd, graf_cale, r.stderr)}; '
-                   'îl refac fără ele')
-            for f in (graf_cale, titlu_png, marca_png, final_png):
-                if f and os.path.exists(f):
-                    os.remove(f)
-            return randeaza(folder, clip, nr_episod, subtitrari, lista, marca, parte, adaugiri=False)
-        if r.returncode != 0:
-            raise RuntimeError('ffmpeg: ' + pastreaza_eroarea(nume, cmd, graf_cale, r.stderr) + ' … ' + r.stderr[-800:])
-        stricat = verifica_fisier(final) or verifica_fisier(previzualizare)
-        if not stricat:
-            break
-        jurnal(f'{nume}: fișierul a ieșit stricat ({stricat[:120]}); încercarea {incercare}')
-        if incercare == 2:
-            raise RuntimeError(f'fișierul a ieșit stricat de două ori: {stricat}')
+    r, stricat = ruleaza_montaj(cmd, (final, previzualizare), nume)
+    if r.returncode != 0 and (zoom or final_png or sfx):
+        jurnal(f'{nume}: montajul cu zoom/card/efecte a dat eroare: {pastreaza_eroarea(nume, cmd, graf_cale, r.stderr)}; '
+               'îl refac fără ele')
+        for f in (graf_cale, titlu_png, marca_png, final_png):
+            if f and os.path.exists(f):
+                os.remove(f)
+        return randeaza(folder, clip, nr_episod, subtitrari, lista, marca, parte, adaugiri=False)
+    if r.returncode != 0:
+        raise RuntimeError('ffmpeg: ' + pastreaza_eroarea(nume, cmd, graf_cale, r.stderr) + ' … ' + r.stderr[-800:])
+    if stricat:
+        raise RuntimeError(f'fișierul a ieșit stricat de două ori: {stricat}')
 
     lung = durata(final) or total
     coperta = os.path.join(out_dir, nume + '_coperta.jpg')

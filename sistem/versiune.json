@@ -1,10 +1,10 @@
 {
- "versiune": "1.55",
- "noutati": "Fără bipuri pe sume și cifre în momente (rămân doar pe datele private ale celor sunați); înjurăturile sunt ok; live-urile marcate prioritar se analizează integral, de la scor 7, și intră primele în top.",
+ "versiune": "1.56",
+ "noutati": "tăierile care pică la decodarea hardware se reiau cu decodare pe procesor",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "5b32beabfc2934038b0f479cebb159e78b8ea47c9cfe5b89b43cb8c766ca2269"
+   "sha256": "6abe97b2b740b73e466ea84119f84aff3b9a54fa1b5e3975c16b05eba38c72d0"
   },
   {
    "nume": "clipper.py",
@@ -32,7 +32,7 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "7d62e240d0713d57053fc62f233971b9826c0d7f3b0216032dd9fdc8e26a58bb"
+   "sha256": "beab931057a1a17934501450975f8da2b5d1856240086070206bbe6b53463acf"
   },
   {
    "nume": "clipper_banda.py",
