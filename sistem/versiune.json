@@ -1,10 +1,10 @@
 {
- "versiune": "1.56",
- "noutati": "tăierile care pică la decodarea hardware se reiau cu decodare pe procesor",
+ "versiune": "1.57",
+ "noutati": "momentele trec întâi prin verificarea pe imagine: fără creatorul în cadru sau plictisitoare nu mai ajung la Lucian",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "6abe97b2b740b73e466ea84119f84aff3b9a54fa1b5e3975c16b05eba38c72d0"
+   "sha256": "7dbb11f8b3ae1820aa4539f6053caa9501de3b007042c794a96e85b116d5fee4"
   },
   {
    "nume": "clipper.py",
@@ -36,11 +36,11 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "45b3e49ff1a806b8f9c49297dc63f0c591159ffa82e26e115a123dba9c949297"
+   "sha256": "d809935542f800464809afacad394b3a18114f6a832b6b7d97bf4e5826890937"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "ee7f2d49c610c994e410d094e1c071d04195b41432c9b92a158a58c059b8a306"
+   "sha256": "cabd4a6f99f7fe43617208c18d69edb5a87a0636855f23dd5080b8153dbf4acc"
   },
   {
    "nume": "clipper_evaluare.py",
@@ -52,7 +52,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "32c8cd1557436bebf285329e833d4ef12d82b26312d180883d303f58ded009d8"
+   "sha256": "f22c05919ebcb1d10f6c71e62cda7f389deedde4fcab3c28f9392a6889d8eee7"
   },
   {
    "nume": "sofia.py",

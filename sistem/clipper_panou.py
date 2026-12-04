@@ -473,11 +473,13 @@ def de_lucru():
     print('DE_VERIFICAT', verificat)
     print('INVATARE', ['da'] if invatare else [])
     print('JURIU', juriu)
+    vizual = [c for c in sorted(glob.glob(os.path.join(DATE, 'vizual', '*.json'))) if 'ok' not in j(c) and not j(c).get('expirat_la')]   # Lucian, 4 dec.
+    print('VIZUAL', vizual)
     evaluare = sorted(c for c in glob.glob(os.path.join(ACASA, 'evaluari', '*.json')) if not j(c).get('revizuit_de_claude'))[-1:]
     propuneri = [c for c in sorted(glob.glob(os.path.join(DATE, 'propuneri', '*.json'))) if j(c).get('stare') == 'aprobata']
     print('EVALUARE', evaluare)
     print('PROPUNERI_APROBATE', propuneri)
-    if not (live or finale or postat or verificat or invatare or evaluare or propuneri or juriu):
+    if not (live or finale or postat or verificat or invatare or evaluare or propuneri or juriu or vizual):
         print('NIMIC')
 
 

@@ -14,7 +14,7 @@
 # Fără bază de date cu oamenii: registrul ține doar folderul și clipul, iar transcrierile pleacă odată cu înregistrarea.
 import json, os, re, shutil, subprocess, time
 
-from clipper_analiza import plan, plan_live, pregateste, pregateste_live
+from clipper_analiza import cronologie_live, plan, plan_live, pregateste, pregateste_live
 from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, cfg, citeste_json, creator_al, creatori, durata, eveniment, retrage_mesaj, verifica_fisier,
                            jos_prioritate, jurnal, ore_minute, scoate_din_fundal, scrie_json, trimite, trimite_video)
 
@@ -27,7 +27,9 @@ ASTEPTARE_LIVE_LA_FINAL = 30 * 60                       # după live, o cerere l
 INTERVAL_LIVE = 60                                      # cât de des se uită după o bucată nouă de 5 minute, în timpul live-ului
 PASTRARE_CLIPURI_ZILE = 7
 LIMITA_ZILNICA = re.compile(r'spam_risk_too_many_posts|limita zilnic', re.I)
-STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat', 'pierdut')
+STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat', 'pierdut', 'respins_imagine')
+VIZUAL = os.path.join(DATE, 'vizual')                  # momentele tăiate așteaptă aici verificarea pe imagine (o face sarcina Claude)
+ASTEPTARE_VIZUAL = 3 * 3600                            # fără verdict în atâta timp, clipul pleacă oricum, marcat „neverificat”
 ETAPE_LIVE = ('inregistrare', 'pauza')
 
 
@@ -66,6 +68,24 @@ def eticheta_clip(clip, nr=None):
     if clip['fel'] == 'apel':
         return (f'Ep. {nr} ' if nr else '') + f"„{clip.get('titlu') or clip.get('prenume') or '?'}”"
     return f"momentul „{clip.get('titlu') or '?'}”"
+
+
+def plansa_clip(clip, iesire, durata_s):
+    """Planșa cu 4 cadre a clipului, aceeași ca la juriu."""
+    from clipper_juriu import plansa                      # importat aici: juriul aduce după el panoul
+    plansa(clip, iesire, durata_s)
+
+
+def text_clip(folder, clip):
+    """Ce se spune în clip: din transcrierea de după live sau, în timpul live-ului, din cea live."""
+    segmente = citeste_json(os.path.join(folder, 'transcriere.json')).get('segmente')
+    if not segmente:
+        try:
+            segmente = cronologie_live(folder)['segmente']
+        except Exception:
+            segmente = []
+    a, b = clip.get('start', 0), clip.get('end', 0)
+    return ' '.join(x['text'].strip() for x in segmente if a - 1 <= x['start'] < b)[:1500]
 
 
 class Banda:
@@ -163,6 +183,7 @@ class Banda:
                     jurnal(f'după {g["fel"]} a dat eroare: {type(e).__name__}: {e}')
         if not self.doar_folder:
             self.clipuri_pierdute()
+            self.verificari_imagine()
             self.decizii()
             self.intrebari()
             self.propuneri()
@@ -411,6 +432,10 @@ class Banda:
             return True                                   # o tăiere dublată (repornire) nu trimite clipul a doua oară
         nr = r.get('nr_episod')
         cr = self.creator(folder)
+        if clip['fel'] == 'moment' and cr.get('acord'):
+            oprit = self.poarta_imagine(folder, clip, cid, r, ident, cr, eticheta)
+            if oprit:
+                return 'vizual' if oprit == 'vizual' else False
         zi = f[8:10] + '.' + f[5:7]
         cap = (f"🎬 Ep. {nr} · " if clip['fel'] == 'apel' else '⚡ Moment · ') + \
             (f"partea {r['parte'][0]}/{r['parte'][1]} · " if r.get('parte') else '') + (clip.get('titlu') or '')
@@ -419,6 +444,11 @@ class Banda:
             detalii += f" · 🔇 {r['bipuri']} {'bip' if r['bipuri'] == 1 else 'bipuri'}"
         if r['durata'] > float(self.c.get('durata_max_tiktok') or 595):
             detalii += '\n⚠️ E mai lung decât primește TikTok prin aplicații; s-ar putea să fie refuzat.'
+        v = citeste_json(os.path.join(VIZUAL, ident + '.json')) if clip['fel'] == 'moment' else {}
+        if v.get('ok'):
+            detalii += f"\n👁 Pe imagine: {v.get('scor', '?')}/10 · {v.get('motiv') or ''}"
+        elif v:
+            detalii += '\n👁 Neverificat pe imagine (sarcina n-a răspuns în 3 ore)'
         if clip.get('avertisment'):
             cap += f"\n⚠️ De verificat înainte să postezi: {clip['avertisment']}"
         text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None, cr.get('marca') or cr.get('nume'), r.get('parte'))
@@ -456,14 +486,16 @@ class Banda:
         f = os.path.basename(folder)
         rez = citeste_json(os.path.join(folder, 'clipuri.json'))
         planul = citeste_json(os.path.join(folder, 'plan_taiere.json')).get('clipuri', [])
-        trimise, sarite, erori = 0, [], []
+        trimise, la_imagine, sarite, erori = 0, 0, [], []
         zi = f[8:10] + '.' + f[5:7]
         nr_max = 0
         for clip in planul:
             cid = f"{clip['fel']}{clip['nr']:02d}"
             for cheie, r in parti_rezultat(rez, cid):
-                if self.livreaza(folder, s, clip, cheie, r, sarite, erori):
+                plecat = self.livreaza(folder, s, clip, cheie, r, sarite, erori)
+                if plecat:
                     trimise += 1
+                    la_imagine += plecat == 'vizual'
                     nr_max = max(nr_max, r.get('nr_episod') or 0)
         if self.automat() and nr_max:                     # numerele folosite la tăiere sunt acum definitive
             cr = self.creator(folder)['id']
@@ -471,7 +503,9 @@ class Banda:
         live = len(self.stare_live(folder).get('apeluri', []))
         ce = 'în coada de postare' if self.automat() else 'trimise pentru aprobare'
         rezumat = [f"📦 Live-ul @{s.get('cont')} din {zi} ({ore_minute(s.get('durata'))}): {trimise} clipuri {ce} după live"
-                   + (f" (plus {live} apeluri tăiate deja în timpul live-ului)." if live else '.')]
+                   + (f" (plus {live} apeluri tăiate deja în timpul live-ului)." if live else '.')
+                   + (f" {la_imagine} trec întâi prin verificarea pe imagine: le primești doar dacă creatorul e în cadru "
+                      "și se întâmplă ceva." if la_imagine else '')]
         if sarite:
             rezumat += ['', '⏭ Sărite (protecția datelor):'] + ['• ' + x for x in sarite]
         if erori:
@@ -483,7 +517,8 @@ class Banda:
     @staticmethod
     def asteapta_decizii(folder):
         """Clipurile sesiunii care încă așteaptă butonul tău (fișierele lor stau în folderul sesiunii)."""
-        return [k for k, r in citeste_json(REGISTRU).items() if r.get('folder') == folder and r.get('stare') in ('trimis', 'rerandare')]
+        return [k for k, r in citeste_json(REGISTRU).items()
+                if r.get('folder') == folder and r.get('stare') in ('trimis', 'rerandare', 'de_vazut')]
 
     def sterge_brut_dupa_taiere(self, folder):
         """La creatorii cu momente, înregistrarea brută nu mai trebuie după tăierea de după live (clipurile sunt
@@ -725,6 +760,64 @@ class Banda:
             trimite(f"👍 Am trecut pe: {q.get('raspuns')}. Se aplică de la următorul clip.", sunet=False)
             jurnal(f'postare automată: {mod}')
 
+    # -------------------------------------------------------------- verificarea pe imagine (Lucian, 4 dec. 2026)
+    def poarta_imagine(self, folder, clip, cid, r, ident, cr, eticheta):
+        """Momentele în care creatorul nu e în cadru sau e plictiseală nu-i mai vin lui Lucian. Înainte să plece, sarcina
+        Claude se uită la 4 cadre din clip și citește ce se spune (secțiunea 6 din clipper_sarcina.md).
+        None: pleacă mai departe; 'vizual': așteaptă verdictul; 'respins': nu pleacă."""
+        cale = os.path.join(VIZUAL, ident + '.json')
+        v = citeste_json(cale)
+        if not v:
+            os.makedirs(VIZUAL, exist_ok=True)
+            imagine = os.path.join(VIZUAL, ident + '.jpg')
+            try:
+                plansa_clip(r['fisier'], imagine, r.get('durata') or 30)
+            except Exception as e:
+                jurnal(f'{ident}: planșa pentru verificarea pe imagine n-a ieșit ({e}); clipul pleacă neverificat')
+                return None
+            scrie_json(cale, {'id': ident, 'plansa': imagine, 'creator': cr.get('nume'), 'titlu': clip.get('titlu'),
+                              'tip': clip.get('tip'), 'scor_analiza': clip.get('scor'), 'durata': r.get('durata'),
+                              'text': text_clip(folder, clip), 'cerut_la': time.time()})
+            reg = citeste_json(REGISTRU)
+            reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'de_vazut', 'trimis_la': time.time(), 'creator': cr.get('id'),
+                          'parte': r.get('parte'), 'tip': clip.get('tip') or clip['fel']}
+            scrie_json(REGISTRU, reg)
+            eveniment(f'👁 {eticheta}: la verificarea pe imagine')
+            return 'vizual'
+        if v.get('ok') is False:
+            reg = citeste_json(REGISTRU)
+            reg[ident] = dict(reg.get(ident) or {'folder': folder, 'cid': cid, 'trimis_la': time.time(), 'creator': cr.get('id')},
+                              stare='respins_imagine', motiv=v.get('motiv'))
+            scrie_json(REGISTRU, reg)
+            jurnal(f'{ident}: oprit la verificarea pe imagine: {v.get("motiv")}')
+            eveniment(f'🙈 nu-ți trimit {eticheta}: {str(v.get("motiv") or "")[:60]}')
+            return 'respins'
+        if v.get('ok') is None and time.time() - v.get('cerut_la', 0) < ASTEPTARE_VIZUAL:
+            return 'vizual'
+        if v.get('ok') is None:                           # a așteptat prea mult: pleacă neverificat, iar sarcina nu-l mai ia
+            scrie_json(cale, dict(v, expirat_la=time.time()))
+        return None
+
+    def verificari_imagine(self):
+        """Momentele cu verdictul primit (sau care l-au așteptat peste 3 ore) pleacă mai departe sau se opresc."""
+        for ident, x in citeste_json(REGISTRU).items():
+            if x.get('stare') != 'de_vazut':
+                continue
+            v = citeste_json(os.path.join(VIZUAL, ident + '.json'))
+            if v.get('ok') is None and time.time() - v.get('cerut_la', 0) < ASTEPTARE_VIZUAL:
+                continue
+            r = citeste_json(os.path.join(x['folder'], 'clipuri.json')).get(x['cid']) or {}
+            if not r.get('clip'):
+                reg = citeste_json(REGISTRU)
+                reg[ident]['stare'] = 'pierdut'
+                scrie_json(REGISTRU, reg)
+                jurnal(f'{ident}: nu mai găsesc clipul după verificarea pe imagine')
+                continue
+            erori = []
+            self.livreaza(x['folder'], citeste_json(os.path.join(x['folder'], 'sesiune.json')), r['clip'], x['cid'], r, [], erori)
+            for e in erori:
+                trimite(f'⚠️ Un clip n-a ieșit: {e}', sunet=True)
+
     def postez_singur(self, cr, clip):
         """Cu postarea automată „hibrid”: pleacă singure doar momentele sigure (fără avertisment, scor ≥ 8, nu de test,
         de la un creator cu acord); apelurile, testele și clipurile cu ceva de verificat așteaptă butonul tău."""
@@ -798,6 +891,9 @@ class Banda:
                 scrie_json(REGISTRU, reg)
                 jurnal(f'{f}: 7 zile fără decizie; șterg clipurile rămase')
                 shutil.rmtree(folder, ignore_errors=True)
+        for nume in (os.listdir(VIZUAL) if os.path.isdir(VIZUAL) else []):   # verificările pe imagine: 3 zile
+            if acum - os.path.getmtime(os.path.join(VIZUAL, nume)) > 3 * 86400:
+                os.remove(os.path.join(VIZUAL, nume))
         # registrul nu ține nimic mai vechi de 30 de zile
         vechi = [k for k, r in reg.items() if acum - r.get('trimis_la', acum) > 30 * 86400 and r.get('stare') in STARI_FINALE]
         for k in vechi:

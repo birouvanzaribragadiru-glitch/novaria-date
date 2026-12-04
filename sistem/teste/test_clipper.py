@@ -890,4 +890,54 @@ _taie.subprocess.run, _taie.verifica_fisier = _vechi
 verifica(_r.returncode == 0 and not _stricat and len(_comenzi) == 2 and _comenzi[1] == ['ffmpeg', '-i', 'a', '-i', 'b', 'o'],
          'tăierea care pică la decodarea videotoolbox se reface cu decodare pe procesor, restul comenzii neschimbat')
 
+# 33. verificarea pe imagine (Lucian, 4 dec.): momentele fără creator în cadru sau plictisitoare nu-i mai vin
+comun.scrie_json(cale_cfg, {'creatori': [{'id': 'biti', 'nume': 'Val Biți', 'conturi': ['valbiti'], 'cont_postare': 'borduratv',
+                                          'tip': 'momente', 'acord': 'da'}]})
+fz = os.path.join(comun.LIVE, '2026-12-08_20-00_valbiti'); os.makedirs(os.path.join(fz, 'clipuri'))
+comun.scrie_json(os.path.join(fz, 'sesiune.json'), {'etapa': 'trimis', 'cont': 'valbiti', 'creat': time.time()})
+comun.scrie_json(os.path.join(fz, 'transcriere.json'), tr((100.0, 'sunt la regim și mănânc doar trei borcane'), (500.0, 'altceva')))
+planse = []
+banda.plansa_clip = lambda clip, iesire, d: planse.append(clip) or open(iesire, 'wb').write(b'jpg')
+
+
+def moment_z(nr):
+    cale = os.path.join(fz, 'clipuri', f'moment{nr:02d}.mp4'); open(cale, 'wb').write(b'x'); open(cale + '.t', 'wb').write(b'x')
+    return {'fisier': cale, 'telegram': cale + '.t', 'durata': 30,
+            'clip': {'fel': 'moment', 'nr': nr, 'titlu': f'M{nr}', 'scor': 9, 'start': 95, 'end': 130}}
+
+
+rz = {f'moment0{k}': moment_z(k) for k in (1, 2, 3)}
+comun.scrie_json(os.path.join(fz, 'clipuri.json'), rz)
+video.clear(); ba.c = dict(ba.c, postare_automata=False)
+plecari = [ba.livreaza(fz, {'cont': 'valbiti'}, rz[f'moment0{k}']['clip'], f'moment0{k}', rz[f'moment0{k}'], [], []) for k in (1, 2, 3)]
+idz = [banda.id_clip(fz, f'moment0{k}') for k in (1, 2, 3)]
+cz = comun.citeste_json(os.path.join(banda.VIZUAL, idz[0] + '.json'))
+verifica(plecari == ['vizual'] * 3 and not video and len(planse) == 3 and 'trei borcane' in cz['text'] and cz['scor_analiza'] == 9
+         and all(comun.citeste_json(banda.REGISTRU)[i]['stare'] == 'de_vazut' for i in idz) and len(ba.asteapta_decizii(fz)) == 3,
+         'un moment tăiat nu pleacă la Lucian până nu trece verificarea pe imagine (planșă + ce se spune); sesiunea îl păstrează')
+buf33 = io.StringIO()
+with contextlib.redirect_stdout(buf33):
+    panou.de_lucru()
+verifica('VIZUAL [' in buf33.getvalue() and idz[0] in buf33.getvalue() and 'NIMIC' not in buf33.getvalue(),
+         'sarcina primește în listă momentele de verificat pe imagine')
+for i, ok, motiv in ((idz[0], True, 'Biți zice că e la regim, cu borcanele în față'), (idz[1], False, 'nu e nimeni în cadru')):
+    c_ = comun.citeste_json(os.path.join(banda.VIZUAL, i + '.json'))
+    comun.scrie_json(os.path.join(banda.VIZUAL, i + '.json'), dict(c_, ok=ok, scor=8 if ok else 3, motiv=motiv))
+ba.verificari_imagine()
+reg33 = comun.citeste_json(banda.REGISTRU)
+verifica(len(video) == 1 and 'M1' in video[0][0] and '8/10 · Biți zice' in video[0][0] and reg33[idz[0]]['stare'] == 'trimis'
+         and reg33[idz[1]]['stare'] == 'respins_imagine' and reg33[idz[2]]['stare'] == 'de_vazut',
+         'cu verdictul: clipul bun pleacă (cu motivul), cel fără creator în cadru nu-i mai vine, cel fără verdict mai așteaptă')
+c3 = comun.citeste_json(os.path.join(banda.VIZUAL, idz[2] + '.json'))
+comun.scrie_json(os.path.join(banda.VIZUAL, idz[2] + '.json'), dict(c3, cerut_la=c3['cerut_la'] - banda.ASTEPTARE_VIZUAL - 60))
+ba.verificari_imagine()
+verifica(len(video) == 2 and 'Neverificat pe imagine' in video[1][0] and comun.citeste_json(banda.REGISTRU)[idz[2]]['stare'] == 'trimis',
+         'fără verdict în 3 ore clipul pleacă oricum, marcat „neverificat” (nu se pierde dacă sarcina n-a rulat)')
+verifica(sorted(ba.asteapta_decizii(fz)) == sorted([idz[0], idz[2]]), 'clipul oprit la imagine nu mai ține sesiunea deschisă')
+buf33 = io.StringIO()
+with contextlib.redirect_stdout(buf33):
+    panou.de_lucru()
+verifica('VIZUAL []' in buf33.getvalue(), 'după verdicte, nimic nu mai așteaptă verificarea pe imagine')
+os.remove(cale_cfg)
+
 print(f'\n{reusite} verificări trecute')
