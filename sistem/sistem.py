@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.59'
+VERSIUNE = '1.60'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -505,13 +505,32 @@ def coada_sofia():
 
 
 def test_claude_api():
-    """După /claudeapi: încearcă cheia și spune pe Telegram dacă merge."""
+    """După /claudeapi: încearcă cheia și spune pe Telegram dacă merge; apoi, o singură dată, testul Haiku / Sonnet."""
     try:
         import claude_api
-        claude_api.verifica(trimite)
+        if claude_api.verifica(trimite):
+            test_api_o_data()
     except Exception as e:                                # testul nu oprește botul
         jurnal(f'testul API Claude a dat eroare: {type(e).__name__}: {e}')
         trimite(f'⚠️ Testul cheii API Claude a dat eroare: {type(e).__name__}: {e}', sunet=False)
+
+
+TEST_API = threading.Lock()
+
+
+def test_api_o_data():
+    """O singură dată, cu cheia API salvată: Haiku 5.5 față de Sonnet 5.5 pe cererile reale ale clipperului (clipper_api)."""
+    if not TEST_API.acquire(blocking=False):
+        return
+    try:
+        import clipper_api, postare
+        if postare.citeste_chei().get('anthropic') and not os.path.exists(clipper_api.TEST_GATA):
+            clipper_api.test(trimite)
+    except Exception as e:                                # testul nu oprește botul
+        jurnal(f'testul Haiku / Sonnet a dat eroare: {type(e).__name__}: {e}')
+        trimite(f'⚠️ Testul Haiku / Sonnet a dat eroare: {type(e).__name__}: {e}', sunet=False)
+    finally:
+        TEST_API.release()
 
 
 def test_zernio():
@@ -742,6 +761,7 @@ def main():
     if prima:
         trimite('✅ Sistemul AI a pornit pe Mac mini.\n\n' + rezumat() + '\n\nScrie /stare oricând vrei să vezi cum stau.')
     threading.Thread(target=test_sofia, daemon=True).start()       # o singură dată: testul studioului Sofiei
+    threading.Thread(target=test_api_o_data, daemon=True).start()  # o singură dată, dacă e cheia API: Haiku / Sonnet
     with blocaj:
         st = citeste_stare()
         if 'ultimul_raport_zi' not in st:                 # primul raport vine mâine dimineață, nu imediat după instalare

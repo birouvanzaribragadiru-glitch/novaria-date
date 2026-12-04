@@ -1,10 +1,10 @@
 {
- "versiune": "1.59",
- "noutati": "/claudeapi <cheie>: cheia API Claude se salvează pe Mini și se încearcă",
+ "versiune": "1.60",
+ "noutati": "testul Haiku 5.5 față de Sonnet 5.5 pe cererile reale ale clipperului (pornește singur cu cheia API)",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "304a5b0fe1ba04357fd4998142e8f4f81044c17c3b1cbab2bb6de310c991c3b7"
+   "sha256": "5dea6a70f1417acbaa3ec677385093a32ffa3cdff1a3160444ead1ab3ffd9463"
   },
   {
    "nume": "clipper.py",
@@ -65,6 +65,10 @@
   {
    "nume": "claude_api.py",
    "sha256": "56542f2617b5e9aa2d7e3514f7396958b32411b1980704853870de6b15487576"
+  },
+  {
+   "nume": "clipper_api.py",
+   "sha256": "0453326aa33ab888d7e74015bbfc770e0499208a04c7ab253ab0948ce272a709"
   }
  ]
 }

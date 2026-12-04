@@ -7,7 +7,7 @@ FISIERE = ['sistem.py',                                  # doar ce ia Mac mini-u
            'clipper.py', 'clipper_comun.py', 'clipper_inregistreaza.py', 'clipper_chat.py', 'clipper_transcrie.py',
            'clipper_analiza.py', 'clipper_taie.py', 'clipper_banda.py', 'clipper_panou.py', 'clipper_evaluare.py', 'clipper_juriu.py',
            'clipper_sarcina.md',
-           'sofia.py', 'postare.py', 'claude_api.py']
+           'sofia.py', 'postare.py', 'claude_api.py', 'clipper_api.py']
 cod = open(os.path.join(AICI, 'sistem.py'), encoding='utf-8').read()
 versiune = re.search(r"^VERSIUNE = '([\d.]+)'", cod, re.M).group(1)
 man = {'versiune': versiune, 'noutati': ' '.join(sys.argv[1:]).strip(),

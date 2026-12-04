@@ -2,7 +2,7 @@
 # Verifică ce contează pentru oameni: datele private ajung la bip (și ies din subtitrări), apelurile nesigure se sar,
 # deciziile din Telegram duc clipul unde trebuie, episoadele rămân numerotate la rând.
 # Rulare: python3 teste/test_clipper.py (Python 3.9+, doar biblioteca standard)
-import json, os, sys, tempfile, time
+import glob, json, os, sys, tempfile, time
 
 AICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AICI, '..'))
@@ -1010,5 +1010,37 @@ i4 = comun.citeste_json(z4)
 verifica(i4['stare'] == 'eroare' and i4['incercari_zernio'] == 3 and '500' in i4['eroare'],
          'dacă Zernio refuză clipul de 3 ori, intră la erori (și Lucian află), nu se reîncearcă la nesfârșit')
 os.remove(cale_cfg)
+
+# 35. testul analizei prin API (Lucian, 4 dec.): Haiku și Sonnet pe cererile reale, comparate cu ce a ales sarcina
+import clipper_api  # noqa: E402
+import claude_api  # noqa: E402
+clipper_api.LIVE = tempfile.mkdtemp()                   # doar sesiunea testului (celelalte teste lasă și ele cereri)
+fa = os.path.join(clipper_api.LIVE, '2026-12-04_21-47_testapi'); os.makedirs(fa, exist_ok=True)
+open(os.path.join(fa, 'cerere_live_1.md'), 'w', encoding='utf-8').write(
+    '# Live @x ÎN CURS\nCreator: X · ghidul SEO: `/nu/exista.md`\n--- fereastra 1 ---\n100.0 | mă cert cu vecina\n')
+comun.scrie_json(os.path.join(fa, 'analiza_live_1.json'), {'gata_pana_la': 300, 'apeluri': [],
+                                                           'momente': [{'start': 95, 'end': 130, 'scor': 9}, {'start': 200, 'end': 220, 'scor': 7}]})
+intrebari35 = []
+def intreaba_fals(model, continut, sistem='', max_tokens=4000, timeout=300):
+    intrebari35.append((model, sistem, continut))
+    if model == claude_api.HAIKU:
+        return 'Iată:\n```json\n{"gata_pana_la": 300, "apeluri": [], "momente": [{"start": 100, "end": 128, "scor": 8}, {"start": 400, "end": 420, "scor": 9}]}\n```', \
+            {'input_tokens': 1000, 'output_tokens': 200}
+    return '{"gata_pana_la": 300, "apeluri": [], "momente": []}', {'input_tokens': 1000, 'output_tokens': 50, 'cache_read_input_tokens': 9000}
+claude_api.intreaba = intreaba_fals
+clipper_api.TEST_DIR = os.path.join(comun.ACASA, 'test_api'); clipper_api.TEST_GATA = os.path.join(clipper_api.TEST_DIR, 'rezumat.json')
+mesaje35 = []
+rz35 = clipper_api.test(lambda t, **k: mesaje35.append(t))
+h, so = rz35[claude_api.HAIKU], rz35[claude_api.SONNET]
+verifica(len(intrebari35) == 2 and '## 1A.' in intrebari35[0][1] and 'Fii sever' in intrebari35[0][1] and 'DOAR cu obiectul JSON' in intrebari35[0][1]
+         and 'mă cert cu vecina' in intrebari35[0][2],
+         'modelul primește regulile analizei din clipper_sarcina.md și cererea reală, și i se cere doar JSON-ul')
+verifica(h['json_bun'] == 1 and h['de_taiat'] == 2 and h['comune'] == 1 and so['json_bun'] == 1 and so['de_taiat'] == 0,
+         'comparația: câte clipuri ar tăia fiecare model și câte sunt aceleași cu ale sarcinii (JSON-ul se citește și din ```)')
+verifica(abs(h['cost'] - (1000 * 0.10 + 200 * 0.50) / 1e6) < 1e-9 and so['cost'] > h['cost']
+         and os.path.exists(clipper_api.TEST_GATA) and len(glob.glob(os.path.join(clipper_api.TEST_DIR, '*claude-haiku*.json'))) == 1,
+         'costul se calculează din uzul real, iar răspunsurile rămân pe disc ca să le citească Claude')
+verifica(any('Haiku' in m for m in mesaje35) and any('$/lună' in m and 'claude-sonnet-5-5' in m for m in mesaje35),
+         'Lucian primește pe Telegram rezumatul: răspunsuri bune, clipuri, potriviri, timp și cost pe lună, pentru fiecare model')
 
 print(f'\n{reusite} verificări trecute')
