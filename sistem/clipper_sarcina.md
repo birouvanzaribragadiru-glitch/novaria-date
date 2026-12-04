@@ -16,6 +16,8 @@ Rulează `/usr/bin/python3 ~/SistemAI/clipper_panou.py --de-lucru`. Tipărește 
 
 **Când îți trebuie o decizie a lui Lucian:** nu ghici. Scrie `~/Movies/ClipperTikTok/intrebari/<id>.json` (`id`: litere mici, cifre, `-`), cu `{"intrebare": "...", "variante": ["...", "..."], "stare": "noua", "intrebat_la": <timestamp>}`: îi vine pe Telegram cu un buton pe variantă (cel mult ~5, scurte, prima = recomandarea ta). La o rulare următoare citești `raspuns` / `raspuns_index` și mergi mai departe.
 
+**Din 5 dec. 2026 analiza și verificarea pe imagine le face Mac mini-ul, prin API-ul Claude** (`analiza_prin: api` în config): în `ANALIZA_LIVE`, `ANALIZA_FINALA` și `VIZUAL` ajung doar ce a refuzat API-ul (fără credit, erori repetate) sau ce stă de peste 20 de minute fără rezultat. Le faci ca mai jos.
+
 **Cost:** Lucian vrea ca automatizarea să fie cât mai ieftină. Citește doar ce-ți trebuie: secțiunea 1A/1B doar dacă ai analize, secțiunea 2 doar dacă ai postări sau verificări, secțiunea 3 doar la `INVATARE`, secțiunea 5 doar la `JURIU`, secțiunea 6 doar la `VIZUAL`; ghidurile (SEO, viral) o singură dată pe rulare. Nu căuta, nu explora și nu verifica altceva decât cere pasul. Răspunsuri scurte.
 
 Altfel, înainte de fiecare pas anunță ce faci, ca Lucian să vadă în `/acum` pe Telegram:

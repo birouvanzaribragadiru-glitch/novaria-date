@@ -43,7 +43,10 @@ def intreaba(model, continut, sistem='', max_tokens=4000, timeout=300):
     if not cod.startswith('2') or date.get('type') == 'error' or 'error' in date:
         e = date.get('error') or {}
         raise RuntimeError(f"API-ul Claude a răspuns {cod}: {e.get('message') or e}"[:300])
-    return ''.join(b.get('text', '') for b in date.get('content') or [] if b.get('type') == 'text'), date.get('usage') or {}
+    text = ''.join(b.get('text', '') for b in date.get('content') or [] if b.get('type') == 'text')
+    if date.get('stop_reason') == 'max_tokens':           # gândirea și răspunsul au depășit `max_tokens`: JSON-ul e tăiat sau lipsește
+        raise RuntimeError(f'răspunsul s-a tăiat la {max_tokens} de tokeni')
+    return text, date.get('usage') or {}
 
 
 def imagine(cale):

@@ -431,6 +431,15 @@ def text_panou(acum=None):
 
 
 # ------------------------------------------------------------------ pentru sarcina Claude
+def la_api(cerere):
+    """Cererea o face API-ul de pe Mini (`analiza_prin: api`): sarcina n-o mai ia, decât dacă API-ul renunță."""
+    try:
+        import clipper_api
+        return clipper_api.la_api(cerere)
+    except Exception:                                     # fără API: totul rămâne sarcinii
+        return False
+
+
 def posteaza_mini():
     """Postarea o face Mini-ul prin Zernio (config `postare_prin: zernio` și contul găsit acolo); altfel, sarcina, prin vidIQ."""
     return j(os.path.join(ACASA, 'config.json')).get('postare_prin') == 'zernio' \
@@ -443,10 +452,10 @@ def de_lucru():
         folder = os.path.dirname(cale)
         s = j(cale)
         if os.path.exists(os.path.join(folder, 'cerere_live.md')) and not os.path.exists(os.path.join(folder, 'analiza_live.json')) \
-                and not os.path.exists(os.path.join(folder, 'cerere_analiza.md')):
+                and not os.path.exists(os.path.join(folder, 'cerere_analiza.md')) and not la_api(os.path.join(folder, 'cerere_live.md')):
             live.append(folder)
         if s.get('etapa') == 'asteapta_analiza' and os.path.exists(os.path.join(folder, 'cerere_analiza.md')) \
-                and not os.path.exists(os.path.join(folder, 'analiza.json')):
+                and not os.path.exists(os.path.join(folder, 'analiza.json')) and not la_api(os.path.join(folder, 'cerere_analiza.md')):
             finale.append(folder)
     verificat = []
     try:
@@ -481,7 +490,8 @@ def de_lucru():
     print('DE_VERIFICAT', verificat)
     print('INVATARE', ['da'] if invatare else [])
     print('JURIU', juriu)
-    vizual = [c for c in sorted(glob.glob(os.path.join(DATE, 'vizual', '*.json'))) if 'ok' not in j(c) and not j(c).get('expirat_la')]   # Lucian, 4 dec.
+    vizual = [c for c in sorted(glob.glob(os.path.join(DATE, 'vizual', '*.json'))) if 'ok' not in j(c) and not j(c).get('expirat_la')
+              and not (la_api(c) and not j(c).get('api_esuat'))]   # Lucian, 4 dec.; pe API o face Mini-ul
     print('VIZUAL', vizual)
     evaluare = sorted(c for c in glob.glob(os.path.join(ACASA, 'evaluari', '*.json')) if not j(c).get('revizuit_de_claude'))[-1:]
     propuneri = [c for c in sorted(glob.glob(os.path.join(DATE, 'propuneri', '*.json'))) if j(c).get('stare') == 'aprobata']

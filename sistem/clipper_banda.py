@@ -12,7 +12,7 @@
 #   • transcrierea și tăierea rulează pe rând (una singură odată), cu prioritate mică
 #   • coada de postare: de_publicat/<id>/ (clip.mp4 + info.json); sarcina Claude postează prin vidIQ și scrie rezultatul
 # Fără bază de date cu oamenii: registrul ține doar folderul și clipul, iar transcrierile pleacă odată cu înregistrarea.
-import glob, json, os, re, shutil, subprocess, time
+import glob, json, os, re, shutil, subprocess, threading, time
 
 from clipper_analiza import cronologie_live, plan, plan_live, pregateste, pregateste_live
 from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, cfg, citeste_json, creator_al, creatori, durata, eveniment, retrage_mesaj, verifica_fisier,
@@ -206,6 +206,7 @@ class Banda:
             self.clipuri_pierdute()
             self.verificari_imagine()
             self.postari_zernio()
+            self.lucru_api()
             self.decizii()
             self.intrebari()
             self.propuneri()
@@ -649,6 +650,37 @@ class Banda:
         reg[ident] = r
         scrie_json(REGISTRU, reg)
         jurnal(f'clip {ident}: {"automat" if automat else "aprobat"}, în coada de postare')
+
+    # -------------------------------------------------------------- analiza și verificarea pe imagine prin API-ul Claude (Lucian, 4 dec. 2026)
+    fire_api = {}
+
+    def lucru_api(self):
+        """Cu `analiza_prin: api`: cererile de analiză și momentele de verificat pe imagine pleacă la API (în fire, câte cel mult
+        LUCRU_MAX odată), iar rezultatul ajunge în aceleași fișiere pe care le scria sarcina. Ce refuză API-ul rămâne sarcinii."""
+        import clipper_api
+        if not clipper_api.activ():
+            return
+        self.fire_api = {k: t for k, t in self.fire_api.items() if t.is_alive()}
+        de_facut = []
+        for f, folder, s in self.sesiuni():
+            final = os.path.join(folder, 'cerere_analiza.md')
+            if s.get('etapa') == 'asteapta_analiza' and os.path.exists(final) and not os.path.exists(os.path.join(folder, 'analiza.json')):
+                de_facut.append((clipper_api.analizeaza_cererea, final, os.path.join(folder, 'analiza.json')))
+            live = os.path.join(folder, 'cerere_live.md')
+            if os.path.exists(live) and not os.path.exists(final) and not os.path.exists(os.path.join(folder, 'analiza_live.json')):
+                de_facut.append((clipper_api.analizeaza_cererea, live, os.path.join(folder, 'analiza_live.json')))
+        for cale in sorted(glob.glob(os.path.join(VIZUAL, '*.json'))):
+            v = citeste_json(cale)
+            if 'ok' not in v and not v.get('expirat_la') and not v.get('api_esuat'):
+                de_facut.append((clipper_api.verifica_imaginea, cale))
+        for lucru in de_facut:
+            cheie = lucru[1]
+            if len(self.fire_api) >= clipper_api.LUCRU_MAX:
+                break
+            if cheie in self.fire_api or (lucru[0] is clipper_api.analizeaza_cererea and not clipper_api.de_luat(cheie)):
+                continue
+            self.fire_api[cheie] = threading.Thread(target=lucru[0], args=lucru[1:], daemon=True)
+            self.fire_api[cheie].start()
 
     # -------------------------------------------------------------- postarea prin Zernio, direct de pe Mini (Lucian, 4 dec. 2026)
     ultima_zernio = 0

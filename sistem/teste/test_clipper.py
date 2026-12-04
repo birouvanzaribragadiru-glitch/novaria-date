@@ -1043,4 +1043,74 @@ verifica(abs(h['cost'] - (1000 * 0.10 + 200 * 0.50) / 1e6) < 1e-9 and so['cost']
 verifica(any('Haiku' in m for m in mesaje35) and any('$/lună' in m and 'claude-sonnet-5-5' in m for m in mesaje35),
          'Lucian primește pe Telegram rezumatul: răspunsuri bune, clipuri, potriviri, timp și cost pe lună, pentru fiecare model')
 
+# 36. analiza și verificarea pe imagine prin API (Lucian, 4 dec.): pe Mini, fără sarcina Claude; ce refuză API-ul rămâne sarcinii
+comun.scrie_json(cale_cfg, {'analiza_prin': 'api', 'creatori': [{'id': 'biti', 'nume': 'Val Biți', 'conturi': ['valbiti'],
+                                                                  'cont_postare': 'borduratv', 'tip': 'momente', 'acord': 'da'}]})
+clipper_api.STARE = os.path.join(comun.DATE, 'analiza_api.json')
+live_vechi, vizual_vechi = banda.LIVE, banda.VIZUAL
+banda.LIVE, banda.VIZUAL = tempfile.mkdtemp(), tempfile.mkdtemp()
+f36 = os.path.join(banda.LIVE, '2026-12-05_20-00_valbiti'); os.makedirs(f36)
+comun.scrie_json(os.path.join(f36, 'sesiune.json'), {'etapa': 'inregistrare', 'cont': 'valbiti', 'creat': time.time()})
+cer36 = os.path.join(f36, 'cerere_live.md')
+open(cer36, 'w', encoding='utf-8').write('# Live @valbiti ÎN CURS\n100.0 | sunt la regim\n')
+raspunsuri36 = []
+def intreaba36(model, continut, sistem='', max_tokens=4000, timeout=300):
+    raspunsuri36.append((model, max_tokens))
+    r = raspunsuri36_coada.pop(0)
+    if isinstance(r, Exception):
+        raise r
+    return r, {'input_tokens': 5000, 'output_tokens': 3000}
+claude_api.intreaba = intreaba36
+raspunsuri36_coada = ['{"gata_pana_la": 300, "apeluri": [], "momente": [{"start": 95, "end": 130, "scor": 9, "titlu": "Biți la regim"}]}']
+def asteapta_firele():
+    for t_ in list(ba.fire_api.values()):
+        t_.join(10)
+buf36 = io.StringIO()
+with contextlib.redirect_stdout(buf36):
+    panou.de_lucru()
+verifica(clipper_api.activ() and clipper_api.la_api(cer36) and f36 not in buf36.getvalue(),
+         'cu analiza pe API, sarcina nu mai primește cererea live (n-o fac amândouă)')
+ba.lucru_api(); asteapta_firele()
+an36 = comun.citeste_json(os.path.join(f36, 'analiza_live.json'))
+verifica(an36.get('momente', [{}])[0].get('titlu') == 'Biți la regim' and raspunsuri36[0] == (claude_api.SONNET, 32000)
+         and not os.path.exists(cer36 + '.api') and os.path.exists(os.path.join(comun.ACASA, 'api_cost.jsonl')),
+         'Mini-ul trimite cererea la Sonnet și scrie singur analiza_live.json (cu loc de gândire, cu costul notat)')
+os.replace(os.path.join(f36, 'analiza_live.json'), os.path.join(f36, 'analiza_live_1.json'))   # cum face banda după ce o aplică
+time.sleep(1.1); open(cer36, 'w', encoding='utf-8').write('# Live @valbiti ÎN CURS — cererea 2\n')
+raspunsuri36_coada = [RuntimeError('API-ul Claude a răspuns 529: Overloaded'), RuntimeError('API-ul Claude a răspuns 529: Overloaded')]
+ba.lucru_api(); asteapta_firele()
+m36 = comun.citeste_json(cer36 + '.api')
+verifica(m36.get('incercari') == 1 and 'Overloaded' in m36.get('eroare', '') and clipper_api.la_api(cer36),
+         'o eroare trecătoare: API-ul mai încearcă o dată (după un minut), cererea rămâne a lui')
+m36['la'] -= 120; comun.scrie_json(cer36 + '.api', m36)
+ba.lucru_api(); asteapta_firele()
+with contextlib.redirect_stdout(io.StringIO()) as b36:
+    panou.de_lucru()
+verifica(os.path.exists(cer36 + '.api_esuat') and not clipper_api.la_api(cer36),
+         'a doua oară nu: cererea trece la sarcina Claude, ca înainte (nu se pierde nimic)')
+time.sleep(1.1); open(cer36, 'w', encoding='utf-8').write('# Live @valbiti ÎN CURS — cererea 3\n')
+verifica(clipper_api.de_luat(cer36) and clipper_api.la_api(cer36), 'cererea live următoare (același nume) e din nou a API-ului')
+mesaje.clear(); comun.trimite = banda.trimite
+clipper_api.trimite = lambda t, **k: mesaje.append(t)
+raspunsuri36_coada = [RuntimeError('API-ul Claude a răspuns 400: Your credit balance is too low to access the Anthropic API.')]
+ba.lucru_api(); asteapta_firele()
+verifica(not clipper_api.activ() and any('credit balance' in m and 'sarcina Claude' in m for m in mesaje) and not clipper_api.la_api(cer36),
+         'fără credit pe API: Lucian află, iar analiza trece pe sarcina Claude (reîncerc peste o oră)')
+st36 = comun.citeste_json(clipper_api.STARE); comun.scrie_json(clipper_api.STARE, dict(st36, la=st36['la'] - 3700))
+verifica(clipper_api.activ(), 'după o oră, API-ul e încercat din nou')
+os.remove(clipper_api.STARE)
+planse36 = os.path.join(banda.VIZUAL, 'z1.jpg'); open(planse36, 'wb').write(b'\xff\xd8jpg')
+comun.scrie_json(os.path.join(banda.VIZUAL, 'z1.json'), {'id': 'z1', 'plansa': planse36, 'titlu': 'M1', 'text': 'nimic', 'cerut_la': time.time()})
+comun.scrie_json(os.path.join(banda.VIZUAL, 'z2.json'), {'id': 'z2', 'plansa': planse36, 'titlu': 'M2', 'text': 'regim', 'cerut_la': time.time()})
+claude_api.intreaba = lambda model, continut, sistem='', **k: (
+    '{"ok": true, "scor": 8, "motiv": "Biți cu borcanele în față"}' if 'regim' in continut[1]['text']
+    else '{"ok": true, "scor": 5, "motiv": "stă și vorbește banal"}', {'input_tokens': 2000, 'output_tokens': 300})
+ba.fire_api = {}
+ba.lucru_api(); asteapta_firele()
+v1, v2 = comun.citeste_json(os.path.join(banda.VIZUAL, 'z1.json')), comun.citeste_json(os.path.join(banda.VIZUAL, 'z2.json'))
+verifica(v1.get('ok') is False and v2.get('ok') is True and v2.get('prin') == 'api' and v2.get('scor') == 8,
+         'verificarea pe imagine merge și ea prin API (planșa + textul), iar sub nota 6 clipul nu trece, orice ar zice modelul')
+banda.LIVE, banda.VIZUAL = live_vechi, vizual_vechi
+os.remove(cale_cfg)
+
 print(f'\n{reusite} verificări trecute')

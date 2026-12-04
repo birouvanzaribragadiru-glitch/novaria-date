@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # Analiza clipperului prin API-ul Claude, de pe Mac mini (Lucian, 4 dec. 2026: sarcina Claude consuma prea multe credite).
-# Pasul 1 (acesta): testul. Pe cererile reale deja analizate de sarcină, întreabă Haiku 5.5 și Sonnet 5.5 cu aceleași
+# Cu `analiza_prin: api` în config, banda trimite singură cererile de analiză și verificările pe imagine la Sonnet 5.5
+# și scrie fișierele pe care până acum le scria sarcina (analiza_live.json, analiza.json, verdictul din vizual/).
+# Dacă API-ul refuză (fără credit, cheie greșită), sarcina Claude le preia, ca înainte, iar Lucian află.
+# Testul de alegere a modelului (4 dec.): Pe cererile reale deja analizate de sarcină, întreabă Haiku 5.5 și Sonnet 5.5 cu aceleași
 # instrucțiuni și compară ce aleg cu ce a ales sarcina: JSON valid, câte momente de tăiat, cât se suprapun, cât costă.
 # Rezultatele: ~/ClipperTikTok/test_api/ (răspunsurile fiecărui model + rezumat.json); rezumatul pleacă și pe Telegram.
 import glob, json, os, re, time
 
 import claude_api
-from clipper_comun import ACASA, LIVE
+from clipper_comun import ACASA, DATE, LIVE, cfg, citeste_json, jurnal, scrie_json, trimite
 
 AICI = os.path.dirname(os.path.abspath(__file__))
 
@@ -16,6 +19,137 @@ MODELE = (claude_api.HAIKU, claude_api.SONNET)
 PRET = {claude_api.HAIKU: (0.10, 0.50, 0.125, 0.01), claude_api.SONNET: (2.0, 10.0, 2.50, 0.10)}   # $/M: intrare, ieșire, cache scris, citit
 CERERI_PE_ZI = 100                                        # ~79 pe 4 dec., cu 5 ore și jumătate de pauză
 MAX_PERECHI = 12
+MODEL = claude_api.SONNET                                 # ales pe 4 dec.: Haiku nota prea jos și sărea avertismentele
+STARE = os.path.join(DATE, 'analiza_api.json')            # {ok, motiv, la}: API-ul refuză → sarcina preia o oră, apoi reîncerc
+LUCRU_MAX = 3                                             # cereri la API în paralel
+MARCAJ_VECHI = 15 * 60                                    # un marcaj de lucru mai vechi e al unui fir mort (Mini repornit)
+NU_RAMANE_LA_API = 20 * 60                                # după atât fără rezultat, sarcina o ia oricum
+REFUZ_CONT = re.compile(r'credit|authentication|x-api-key|permission|billing', re.I)
+
+
+def activ():
+    """Analiza merge prin API: e cerută în config și API-ul n-a refuzat în ultima oră."""
+    if cfg().get('analiza_prin') != 'api':
+        return False
+    st = citeste_json(STARE)
+    return st.get('ok') is not False or time.time() - st.get('la', 0) > 3600
+
+
+def stare(ok, motiv=''):
+    st = citeste_json(STARE)
+    scrie_json(STARE, {'ok': ok, 'motiv': motiv, 'la': time.time()})
+    if not ok and st.get('ok') is not False:
+        trimite(f'⚠️ Analiza prin API-ul Claude s-a oprit: {motiv}\nPână se rezolvă, o face sarcina Claude, ca înainte. Reîncerc singur peste o oră.')
+    elif ok and st.get('ok') is False:
+        trimite('✅ Analiza prin API-ul Claude merge din nou.', sunet=False)
+
+
+def marcaj(cerere, sufix):
+    """Marcajul API-ului pentru cererea de acum (cererile live au mereu același nume: unul de la cererea trecută nu contează)."""
+    m = citeste_json(cerere + sufix)
+    try:
+        return m if m and abs(m.get('cerere_mtime', 0) - os.path.getmtime(cerere)) < 1 else {}
+    except OSError:
+        return {}
+
+
+def la_api(cerere):
+    """Cererea e a API-ului: sarcina n-o ia, decât dacă API-ul a renunțat la ea sau stă de prea mult fără rezultat."""
+    if not activ() or not os.path.exists(cerere) or marcaj(cerere, '.api_esuat'):
+        return False
+    return time.time() - os.path.getmtime(cerere) < NU_RAMANE_LA_API
+
+
+def de_luat(cerere):
+    """API-ul poate începe acum cererea (n-o lucrează alt fir, n-a renunțat la ea, a trecut pauza după o eroare)."""
+    if marcaj(cerere, '.api_esuat'):
+        return False
+    m = marcaj(cerere, '.api')
+    if not m:
+        return True
+    return time.time() - m.get('la', 0) > (60 if m.get('eroare') else MARCAJ_VECHI)
+
+
+def cost_logat(model, uz, ce):
+    c = cost(model, uz)
+    try:
+        with open(os.path.join(ACASA, 'api_cost.jsonl'), 'a', encoding='utf-8') as f:
+            f.write(json.dumps({'la': round(time.time()), 'model': model, 'ce': ce, 'cost': round(c, 5)}) + '\n')
+    except OSError:
+        pass
+    return c
+
+
+def esuat(cale_m, cerere, m, e):
+    """Încercarea a căzut: a doua oară (sau dacă API-ul refuză contul), cererea rămâne sarcinii."""
+    m.update(eroare=str(e)[:300], la=time.time())
+    if REFUZ_CONT.search(str(e)):
+        stare(False, str(e)[:200])
+    if m.get('incercari', 0) >= 2 or REFUZ_CONT.search(str(e)):
+        scrie_json(cerere + '.api_esuat', m)
+        if os.path.exists(cale_m):
+            os.remove(cale_m)
+        jurnal(f'{cerere}: API-ul n-a reușit ({e}); o ia sarcina')
+    else:
+        scrie_json(cale_m, m)
+
+
+def analizeaza_cererea(cerere, iesire):
+    """O cerere de analiză (cerere_live.md / cerere_analiza.md) → fișierul pe care îl citește banda."""
+    cale_m = cerere + '.api'
+    m = marcaj(cerere, '.api')
+    try:
+        m.update(la=time.time(), incercari=m.get('incercari', 0) + 1, cerere_mtime=os.path.getmtime(cerere))
+    except OSError:                                       # cererea a dispărut între timp (live încheiat, refăcută)
+        return False
+    m.pop('eroare', None)
+    scrie_json(cale_m, m)
+    t0 = time.time()
+    try:
+        text = open(cerere, encoding='utf-8').read()
+        analiza, uz = analizeaza(text, MODEL)
+    except (OSError, RuntimeError, ValueError) as e:
+        esuat(cale_m, cerere, m, e)
+        return False
+    if os.path.exists(cale_m):
+        os.remove(cale_m)
+    scrie_json(iesire, analiza)
+    stare(True)
+    c = cost_logat(MODEL, uz, os.path.basename(cerere))
+    folder = os.path.basename(os.path.dirname(cerere))
+    jurnal(f'{folder}: {os.path.basename(cerere)} analizată prin API în {time.time() - t0:.0f} s ({c:.3f} $)')
+    return True
+
+
+def verifica_imaginea(cale):
+    """Verificarea pe imagine a unui moment (vizual/<id>.json): planșa + ce se spune → ok / scor / motiv în același fișier."""
+    v = citeste_json(cale)
+    md = open(os.path.join(AICI, 'clipper_sarcina.md'), encoding='utf-8').read()
+    reguli = md[md.index('## 6.'):]
+    sistem = ('Ești verificatorul pe imagine al clipperului TikTok al lui Lucian. Primești planșa cu 4 cadre a unui moment și datele '
+              'lui. Decizi după regulile de mai jos și răspunzi DOAR cu JSON-ul {"ok": true sau false, "scor": 1-10, "motiv": "…"}, '
+              'fără alt text. Pașii despre fișiere nu te privesc.\n\n' + reguli)
+    date = {k: v.get(k) for k in ('creator', 'titlu', 'tip', 'scor_analiza', 'durata', 'text')}
+    try:
+        text, uz = claude_api.intreaba(MODEL, [claude_api.imagine(v['plansa']), {'type': 'text', 'text': json.dumps(date, ensure_ascii=False)}],
+                                       sistem=sistem, max_tokens=8000)
+        r = raspuns_json(text)
+        scor = float(r.get('scor'))
+    except (OSError, KeyError, TypeError, RuntimeError, ValueError) as e:
+        if REFUZ_CONT.search(str(e)):
+            stare(False, str(e)[:200])
+        v = citeste_json(cale)
+        v.update(api_esuat=str(e)[:200])                  # o face sarcina (sau pleacă neverificat după 3 ore)
+        scrie_json(cale, v)
+        return False
+    v = citeste_json(cale)                                # poate s-a schimbat între timp (sarcina, expirare)
+    if 'ok' in v or v.get('expirat_la'):
+        return False
+    v.update(ok=bool(r.get('ok')) and scor >= 6, scor=round(scor, 1), motiv=str(r.get('motiv') or '')[:120],
+             verificat_la=time.time(), prin='api')
+    scrie_json(cale, v)
+    cost_logat(MODEL, uz, 'vizual')
+    return True
 
 
 def instructiuni(cerere):
@@ -32,7 +166,7 @@ def instructiuni(cerere):
     return ('Ești analistul clipperului TikTok al lui Lucian. Primești o cerere (cererea de analiză a unui live) și răspunzi '
             'DOAR cu obiectul JSON pe care sarcina l-ar scrie în fișier (`analiza_live.json` pentru o cerere „ÎN CURS”, '
             '`analiza.json` pentru cererea de după live): fără niciun text înainte sau după, fără ```. Pașii despre fișiere '
-            '(citește, scrie .tmp, mv, verifică) nu te privesc: doar conținutul JSON.\n\n' + reguli
+            '(citește, scrie .tmp, mv, verifică) și uneltele (vidIQ) nu te privesc: ai tot ce-ți trebuie aici; doar conținutul JSON.\n\n' + reguli
             + ('\n\n# Ghidul SEO al creatorului\n\n' + ghid if ghid else ''))
 
 
@@ -46,7 +180,7 @@ def raspuns_json(text):
 
 def analizeaza(cerere, model):
     """Analiza unei cereri cu un model. Întoarce (analiza, uz)."""
-    text, uz = claude_api.intreaba(model, cerere, sistem=instructiuni(cerere), max_tokens=8000)
+    text, uz = claude_api.intreaba(model, cerere, sistem=instructiuni(cerere), max_tokens=32000, timeout=600)   # gândirea intră în max_tokens
     analiza = raspuns_json(text)
     if not isinstance(analiza.get('momente', []), list) or not isinstance(analiza.get('apeluri', []), list):
         raise ValueError('lipsesc listele `momente` / `apeluri`')
