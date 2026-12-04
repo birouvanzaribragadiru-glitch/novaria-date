@@ -22,9 +22,9 @@ def citeste_chei():
         return {}
 
 
-def salveaza_cheie(cheie):
+def salveaza_cheie(cheie, nume='zernio'):
     chei = citeste_chei()
-    chei['zernio'] = cheie.strip()
+    chei[nume] = cheie.strip()
     fd = os.open(CHEI + '.nou', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w') as f:
         json.dump(chei, f)

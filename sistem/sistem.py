@@ -19,7 +19,7 @@ REAMINTIRE = int(CFG.get('reamintire_ore', 3)) * 3600
 PRAG_DISC_GB = float(CFG.get('prag_disc_gb', 15))
 LINISTE = CFG.get('liniste', [23, 7])          # între orele astea, mesajele vin fără sunet
 blocaj = threading.Lock()
-VERSIUNE = '1.58'
+VERSIUNE = '1.59'
 CLIPPER = os.path.expanduser(CFG.get('clipper_date', '~/Movies/ClipperTikTok'))   # datele Clipperului TikTok
 SURSA = CFG.get('actualizari_url', 'https://raw.githubusercontent.com/birouvanzaribragadiru-glitch/novaria-date/main/sistem/')
 
@@ -504,6 +504,16 @@ def coada_sofia():
         jurnal(f'coada Sofiei a dat eroare: {type(e).__name__}: {e}')
 
 
+def test_claude_api():
+    """După /claudeapi: încearcă cheia și spune pe Telegram dacă merge."""
+    try:
+        import claude_api
+        claude_api.verifica(trimite)
+    except Exception as e:                                # testul nu oprește botul
+        jurnal(f'testul API Claude a dat eroare: {type(e).__name__}: {e}')
+        trimite(f'⚠️ Testul cheii API Claude a dat eroare: {type(e).__name__}: {e}', sunet=False)
+
+
 def test_zernio():
     """După /zernio: verifică cheia, arată conturile conectate și pune clipul Sofiei ca ciornă în TikTok (nu publică)."""
     try:
@@ -646,10 +656,19 @@ def asculta():
                     postare.salveaza_cheie(parti[1])
                     telegram('deleteMessage', {'chat_id': CFG.get('telegram_chat_id', ''), 'message_id': m.get('message_id', '')})
                 threading.Thread(target=test_zernio, daemon=True).start()
+            elif text.startswith('/claudeapi'):
+                parti = (m.get('text') or '').strip().split(maxsplit=1)   # cheia, cu literele ei
+                if len(parti) == 2:
+                    import postare
+                    postare.salveaza_cheie(parti[1], 'anthropic')
+                    telegram('deleteMessage', {'chat_id': CFG.get('telegram_chat_id', ''), 'message_id': m.get('message_id', '')})
+                    threading.Thread(target=test_claude_api, daemon=True).start()
+                else:
+                    trimite('Trimite cheia așa: /claudeapi <cheie>. O salvez doar pe Mac mini și îți șterg mesajul.', sunet=False)
             elif text.startswith('/test'):
                 trimite('🔔 Test: așa arată o alarmă. Dacă ai auzit-o, alarmele merg.')
             elif text.startswith('/'):
-                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/acum — ce face Mac mini-ul acum (clipperul: înregistrare, editare, postare), se actualizează singur\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/sofia — testul studioului Sofiei: randează clipul v3 și măsoară timpul\n/opreste <data> — anulează postarea programată a clipului Sofiei din ziua aceea (ex. /opreste 2026-12-03)\n/zernio <cheie> — salvează cheia Zernio (mesajul se șterge) și trimite o ciornă de test în TikTok-ul Sofiei\n/test — trimite o alarmă de probă', sunet=False)
+                trimite('/stare — cum stau sistemele\n/raport — raportul de noapte, acum\n/versiune — versiunea și caută actualizări\n/verifica — verifică acum\n/acum — ce face Mac mini-ul acum (clipperul: înregistrare, editare, postare), se actualizează singur\n/clipper — clipperul TikTok: live-uri, înregistrări, clipuri\n/sofia — testul studioului Sofiei: randează clipul v3 și măsoară timpul\n/opreste <data> — anulează postarea programată a clipului Sofiei din ziua aceea (ex. /opreste 2026-12-03)\n/zernio <cheie> — salvează cheia Zernio (mesajul se șterge) și trimite o ciornă de test în TikTok-ul Sofiei\n/claudeapi <cheie> — salvează cheia API Claude (mesajul se șterge) și o încearcă\n/test — trimite o alarmă de probă', sunet=False)
 
 
 # ------------------------------------------------------------------ panoul (rețeaua locală, doar citire)

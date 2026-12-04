@@ -21,6 +21,12 @@ def raspunde(cod, date):
     sys.stdout.write(json.dumps(date) + '\\n' + str(cod)); sys.exit(0)
 if '-T' in a:
     sys.exit(0 if os.path.getsize(a[a.index('-T') + 1]) > 0 else 22)
+if url.endswith('/v1/messages'):
+    if 'x-api-key: cheie-claude' not in intrare:
+        raspunde(401, {{'type': 'error', 'error': {{'type': 'authentication_error', 'message': 'invalid x-api-key'}}}})
+    if os.environ.get('FAKE_CLAUDE_EROARE'):
+        raspunde(400, {{'type': 'error', 'error': {{'type': 'invalid_request_error', 'message': os.environ['FAKE_CLAUDE_EROARE']}}}})
+    raspunde(200, {{'content': [{{'type': 'text', 'text': 'ok'}}], 'usage': {{'input_tokens': 9, 'output_tokens': 1}}}})
 if 'Bearer cheia-buna' not in intrare:
     raspunde(401, {{'error': 'Unauthorized'}})
 if url.endswith('/accounts/health'):
@@ -284,6 +290,28 @@ tinte = [x['corp']['platforms'][0]['accountId'] for x in apeluri() if x['corp'] 
          and x['corp']['platforms'][0]['platform'] == 'tiktok']
 verifica(tinte == ['tt1'] and citeste('2026-12-08')['stare'] == 'programat' and not [m for m in mesaje if '⚠️' in m],
          'cu @borduratv conectat și el, clipul Sofiei se programează tot pe contul Sofiei, fără alarmă')
+
+# 16. cheia API Claude (Lucian, 4 dec.): stă lângă cea Zernio, nu apare în comandă, iar /claudeapi spune dacă merge
+import claude_api  # noqa: E402
+os.environ['CLAUDE_API'] = 'https://api.test/v1/messages'
+importlib.reload(claude_api)
+postare.salveaza_cheie('cheia-buna')
+postare.salveaza_cheie('cheie-claude', 'anthropic')
+chei = json.load(open(postare.CHEI))
+verifica(chei == {'zernio': 'cheia-buna', 'anthropic': 'cheie-claude'} and stat.S_IMODE(os.stat(postare.CHEI).st_mode) == 0o600,
+         'cheia API Claude se salvează lângă cea Zernio, doar pentru utilizatorul Mini-ului')
+curat()
+text, uz = claude_api.intreaba(claude_api.HAIKU, 'salut', sistem='instrucțiuni lungi', max_tokens=7)
+a = apeluri()[-1]
+verifica(text == 'ok' and a['corp']['model'] == 'claude-haiku-5-5' and a['corp']['max_tokens'] == 7
+         and a['corp']['system'][0]['cache_control'] == {'type': 'ephemeral'} and 'cheie-claude' not in ' '.join(a['args'])
+         and 'x-api-key: cheie-claude' in a['stdin'],
+         'apelul merge cu modelul cerut, instrucțiunile în cache, iar cheia nu apare în lista de procese')
+curat(); verifica(claude_api.verifica(trimite) and 'merge' in mesaje[-1], '/claudeapi: Lucian află că cheia merge')
+os.environ['FAKE_CLAUDE_EROARE'] = 'Your credit balance is too low to access the Anthropic API.'
+curat(); verifica(not claude_api.verifica(trimite) and 'credit balance is too low' in mesaje[-1] and 'Claude Console' in mesaje[-1],
+                  'fără credit pe API: Lucian află motivul și ce are de făcut')
+os.environ.pop('FAKE_CLAUDE_EROARE')
 
 print(f'\n{reusite} verificări trecute')
 shutil.rmtree(TMP)
