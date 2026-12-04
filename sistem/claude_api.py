@@ -20,8 +20,8 @@ def intreaba(model, continut, sistem='', max_tokens=4000, timeout=300):
     if not cheie:
         raise RuntimeError('nu e salvată nicio cheie API Claude (trimite-o botului cu /claudeapi <cheie>)')
     corp = {'model': model, 'max_tokens': max_tokens, 'messages': [{'role': 'user', 'content': continut}]}
-    if sistem:                                            # instrucțiunile se repetă la fiecare cerere: le ține în cache
-        corp['system'] = [{'type': 'text', 'text': sistem, 'cache_control': {'type': 'ephemeral'}}]
+    if sistem:                                            # instrucțiunile se repetă la fiecare cerere: le ține o oră în cache
+        corp['system'] = [{'type': 'text', 'text': sistem, 'cache_control': {'type': 'ephemeral', 'ttl': '1h'}}]   # cererile vin la ~5–30 min
     fd, tmp = tempfile.mkstemp(dir=postare.ACASA, suffix='.json')
     with os.fdopen(fd, 'w') as f:
         json.dump(corp, f)

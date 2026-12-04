@@ -1,10 +1,10 @@
 {
- "versiune": "1.61",
- "noutati": "analiza și verificarea pe imagine prin API-ul Claude (Sonnet 5.5), pregătite; pornesc cu analiza_prin: api",
+ "versiune": "1.62",
+ "noutati": "instrucțiunile API stau o oră în cache; fără juriu, topul se face după nota de pe imagine",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "c57521c0111a4da13f23e85f445bdf464cf36634cf16bf962af1e8f86299b9ba"
+   "sha256": "aaae874c257e5ca80ddc09568c64273aa96ce778913b982e032e1f9bff89d9db"
   },
   {
    "nume": "clipper.py",
@@ -36,11 +36,11 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "ee4eb4a8ac805de546ba31e91129a23a93beb677dcc6b57f672830136c3b3a03"
+   "sha256": "7b5a9ad3f474a55edf09ac580d7fe5ed98e2e716e7757599fd1f54bd429af285"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "447b5cf67092cc664da5aad51618f27cece85f3afca048b2891ec1401a10ad99"
+   "sha256": "019d25565495acf163fe8b21ab396561881330ab9839e75ac2496738252363dd"
   },
   {
    "nume": "clipper_evaluare.py",
@@ -64,7 +64,7 @@
   },
   {
    "nume": "claude_api.py",
-   "sha256": "875e20febe4ed68630a6d842405826f744832051b63707e978a86c444172657a"
+   "sha256": "db932316822e2566c0209a9288ec9b6d673aa18d4d8f0da52ae0d680ed393fca"
   },
   {
    "nume": "clipper_api.py",

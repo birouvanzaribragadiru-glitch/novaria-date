@@ -159,7 +159,9 @@ def planifica_postarile(acum=None):
         if juriu_azi:                                 # notele juriului; ce n-a ajuns la juriu vine după
             return (0 if any(cu_juriu(i) for _, i in g) else 1, -max(i.get('scor_juriu') or 0 for _, i in g),
                     min((i.get('juriu') or {}).get('loc') or 999 for _, i in g), min(i.get('aprobat_la') or 0 for _, i in g))
-        return (0, -max((i.get('scor') or 0) for _, i in g), 0, min(i.get('aprobat_la') or 0 for _, i in g))
+        # fără juriu (sarcina n-a rulat): întâi nota de pe imagine, care vede clipul; apoi scorul din analiză, care citește doar textul
+        return (0, -max((i.get('scor_imagine') or 0) for _, i in g), -max((i.get('scor') or 0) for _, i in g),
+                min(i.get('aprobat_la') or 0 for _, i in g))
 
     def juriul_lucreaza():
         try:

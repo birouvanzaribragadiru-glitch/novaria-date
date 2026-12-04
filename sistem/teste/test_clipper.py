@@ -1113,4 +1113,13 @@ verifica(v1.get('ok') is False and v2.get('ok') is True and v2.get('prin') == 'a
 banda.LIVE, banda.VIZUAL = live_vechi, vizual_vechi
 os.remove(cale_cfg)
 
+# 37. fără juriu (sarcina n-a rulat, Lucian fără credite): topul se face întâi pe nota de pe imagine, nu pe scorul din analiză
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True); _sh.rmtree(os.path.join(comun.DATE, 'juriu'), ignore_errors=True)
+umflat37 = in_coada('umflat37', la(3, 1), scor=9); solid37 = in_coada('solid37', la(3, 1, 5), scor=8)
+for c37, sv in ((umflat37, 5), (solid37, 8)):
+    x37 = comun.citeste_json(os.path.join(c37, 'info.json')); x37['scor_imagine'] = sv; comun.scrie_json(os.path.join(c37, 'info.json'), x37)
+panou.planifica_postarile(la(3, 7, 50))
+verifica(ora_hm(info(solid37)['publica_la']) == LOCURI[0] and ora_hm(info(umflat37)['publica_la']) == LOCURI[1],
+         'fără juriu, clipul cu nota mai bună pe imagine ia locul cel mai bun, chiar dacă analiza i-a dat mai puțin')
+
 print(f'\n{reusite} verificări trecute')

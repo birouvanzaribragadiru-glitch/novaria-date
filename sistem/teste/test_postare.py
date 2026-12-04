@@ -304,7 +304,7 @@ curat()
 text, uz = claude_api.intreaba(claude_api.HAIKU, 'salut', sistem='instrucțiuni lungi', max_tokens=7)
 a = apeluri()[-1]
 verifica(text == 'ok' and a['corp']['model'] == 'claude-haiku-5-5' and a['corp']['max_tokens'] == 7
-         and a['corp']['system'][0]['cache_control'] == {'type': 'ephemeral'} and 'cheie-claude' not in ' '.join(a['args'])
+         and a['corp']['system'][0]['cache_control'] == {'type': 'ephemeral', 'ttl': '1h'} and 'cheie-claude' not in ' '.join(a['args'])
          and 'x-api-key: cheie-claude' in a['stdin'],
          'apelul merge cu modelul cerut, instrucțiunile în cache, iar cheia nu apare în lista de procese')
 curat(); verifica(claude_api.verifica(trimite) and 'merge' in mesaje[-1], '/claudeapi: Lucian află că cheia merge')
