@@ -1,0 +1,59 @@
+{
+  "data": "2026-12-07",
+  "numere": {"zi": 2, "luna": 4, "an": 1, "maine": 3},
+  "text": {
+    "hook": "Tomorrow, December seventh, is a two day in numerology. Do these five things, and avoid the one mistake almost everyone makes on a two.",
+    "calcul": "The date reduces to two. Inside a four month. Inside a one year.",
+    "trio": ["One opens.", "Four builds.", "Two connects."],
+    "esenta": "Two rules your partnerships, your patience, your listening, and the trust that brings people closer.",
+    "intro_miscari": "Here are the five moves for a two day. Number five is the one people skip.",
+    "miscari": [
+      "One. Ask for help with one thing, and actually accept it.",
+      "Two. Listen to someone fully, without planning your reply.",
+      "Three. Thank the person who quietly makes your life easier.",
+      "Four. Wait a full day before answering what annoyed you.",
+      "Five. Meet someone halfway on the thing you keep arguing about."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number five matters most. A two rewards the person who meets halfway. Winning the argument can cost you the person.",
+    "soapta": "Slow down. Let them come closer.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: ask a colleague for their opinion, share the credit, and support someone else's idea. Teamwork wins.",
+    "cuplu": "In love: do one small kind thing, without being asked.",
+    "single": "Single? Let someone get to know you slowly, not in a rush.",
+    "greseala": "And the mistake almost everyone makes on a two:",
+    "exemple": [
+      "saying yes when you mean no,",
+      "waiting for everyone's approval before you move,",
+      "keeping the peace by swallowing what you feel."
+    ],
+    "umbra": "That's avoidance, dressed up as harmony.",
+    "teaser": "And tomorrow? December eighth is a three. The number of self-expression, and the joy of saying what you really think."
+  },
+  "ecran": {
+    "trio": [
+      {"titlu": ["NEW CHAPTERS"]},
+      {"titlu": ["BUILD"]},
+      {"icon": "people", "titlu": ["CONNECT", "WITH PATIENCE"]}
+    ],
+    "esenta": {"etichete": ["PARTNERS", "PATIENCE", "LISTENING", "TRUST"], "ancore": ["partnerships", "patience", "listening", "trust"]},
+    "miscari": [
+      {"icon": "people", "titlu": ["ASK FOR", "HELP"], "recap": "ASK FOR HELP"},
+      {"icon": "talk", "titlu": ["LISTEN", "FULLY"], "recap": "LISTEN FULLY"},
+      {"icon": "heart", "titlu": ["THANK THE", "QUIET HELPER"], "recap": "THANK SOMEONE"},
+      {"icon": "hourglass", "titlu": ["WAIT A DAY", "TO ANSWER"], "recap": "WAIT A DAY"},
+      {"icon": "key", "titlu": ["MEET", "HALFWAY"], "recap": "MEET HALFWAY"}
+    ],
+    "sare": 5,
+    "munca": {"randuri": ["ASK THEIR OPINION", "SHARE THE CREDIT", "SUPPORT AN IDEA"], "ancore": ["ask", "share", "support"], "bife": ["opinion", "credit", "idea"]},
+    "cuplu": {"icon": "rings", "titlu": ["COUPLES", "ONE KIND THING"]},
+    "single": {"icon": "plant", "titlu": ["SINGLE", "TAKE IT SLOW"], "sub": "NOT IN A RUSH", "ancora": "not"},
+    "exemple": [
+      {"icon": "yes", "titlu": ["SAYING YES", "MEANING NO"], "x": "no"},
+      {"icon": "hourglass", "titlu": ["WAITING FOR", "APPROVAL"], "x": "move"},
+      {"icon": "talk", "titlu": ["SWALLOWING", "YOUR WORDS"], "x": "feel"}
+    ],
+    "umbra": {"cuvinte": ["AVOIDANCE", "DRESSED UP AS", "HARMONY"], "ancore": ["avoidance", "dressed", "harmony"]},
+    "teaser": {"titlu": ["EXPRESSION", "AND JOY"]}
+  }
+}
