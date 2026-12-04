@@ -1,10 +1,10 @@
 {
- "versiune": "1.57",
- "noutati": "momentele trec întâi prin verificarea pe imagine: fără creatorul în cadru sau plictisitoare nu mai ajung la Lucian",
+ "versiune": "1.58",
+ "noutati": "Mac mini-ul postează singur clipurile prin Zernio (nu mai depinde de creditele Claude); Sofia ocolește contul @borduratv",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "7dbb11f8b3ae1820aa4539f6053caa9501de3b007042c794a96e85b116d5fee4"
+   "sha256": "0227221403f5a60c5e9ad7b22d1082eae320fda526b09eee34d5dc4d03a3ad72"
   },
   {
    "nume": "clipper.py",
@@ -36,11 +36,11 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "d809935542f800464809afacad394b3a18114f6a832b6b7d97bf4e5826890937"
+   "sha256": "215baad299c136efa805b727390f750ce27ad16dd0e89aba5e103f31fa4e7efc"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "cabd4a6f99f7fe43617208c18d69edb5a87a0636855f23dd5080b8153dbf4acc"
+   "sha256": "0d0689582323b349fd6ec7ec84b3a31473fff3dca4b0ce30ccbb7120428612e6"
   },
   {
    "nume": "clipper_evaluare.py",
@@ -52,7 +52,7 @@
   },
   {
    "nume": "clipper_sarcina.md",
-   "sha256": "f22c05919ebcb1d10f6c71e62cda7f389deedde4fcab3c28f9392a6889d8eee7"
+   "sha256": "8d0497a7f175321f57067a858e237bb7a23e68e6565af16d18eaf4b809cea593"
   },
   {
    "nume": "sofia.py",
@@ -60,7 +60,7 @@
   },
   {
    "nume": "postare.py",
-   "sha256": "8fa5726f3fd00b3b54ffc3661e78e4d65d8dd88e9c6093960cc39bb4052b2dc8"
+   "sha256": "3a701d03b6baf84769e828e3fc77da5070c658e223a0c84b3cad6a0a61060d45"
   }
  ]
 }

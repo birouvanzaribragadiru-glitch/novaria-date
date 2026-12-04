@@ -12,7 +12,7 @@
 #   • transcrierea și tăierea rulează pe rând (una singură odată), cu prioritate mică
 #   • coada de postare: de_publicat/<id>/ (clip.mp4 + info.json); sarcina Claude postează prin vidIQ și scrie rezultatul
 # Fără bază de date cu oamenii: registrul ține doar folderul și clipul, iar transcrierile pleacă odată cu înregistrarea.
-import json, os, re, shutil, subprocess, time
+import glob, json, os, re, shutil, subprocess, time
 
 from clipper_analiza import cronologie_live, plan, plan_live, pregateste, pregateste_live
 from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, cfg, citeste_json, creator_al, creatori, durata, eveniment, retrage_mesaj, verifica_fisier,
@@ -29,6 +29,7 @@ PASTRARE_CLIPURI_ZILE = 7
 LIMITA_ZILNICA = re.compile(r'spam_risk_too_many_posts|limita zilnic', re.I)
 STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat', 'pierdut', 'respins_imagine')
 VIZUAL = os.path.join(DATE, 'vizual')                  # momentele tăiate așteaptă aici verificarea pe imagine (o face sarcina Claude)
+ZERNIO_STARE = os.path.join(DATE, 'postare_zernio.json')  # merge postarea de pe Mini? (panoul ține sarcina deoparte doar atunci)
 ASTEPTARE_VIZUAL = 3 * 3600                            # fără verdict în atâta timp, clipul pleacă oricum, marcat „neverificat”
 ETAPE_LIVE = ('inregistrare', 'pauza')
 
@@ -86,6 +87,26 @@ def text_clip(folder, clip):
             segmente = []
     a, b = clip.get('start', 0), clip.get('end', 0)
     return ' '.join(x['text'].strip() for x in segmente if a - 1 <= x['start'] < b)[:1500]
+
+
+def ora_postarii(cale, i, acum, pauza):
+    """Ora din top (`publica_la`). Un clip rămas în urmă (Mini oprit, Zernio căzut) pleacă cât mai curând, dar tot la
+    cel puțin o pauză de celelalte postări ale contului, nu toate odată."""
+    alte = []
+    for c in glob.glob(os.path.join(PUBLICARE, '*', 'info.json')):
+        x = citeste_json(c)
+        if os.path.abspath(c) == os.path.abspath(cale) or x.get('cont') != i.get('cont'):
+            continue
+        t = {'programat': x.get('programat_pentru'), 'postat': x.get('postat_la'),
+             'aprobat': x.get('publica_la'), 'se_posteaza': x.get('publica_la')}.get(x.get('stare'))
+        if t:
+            alte.append(t)
+    t = max(i.get('publica_la') or acum, acum + 60)
+    while True:
+        aproape = [o for o in alte if abs(t - o) < pauza]
+        if not aproape:
+            return t
+        t = max(aproape) + pauza
 
 
 class Banda:
@@ -184,6 +205,7 @@ class Banda:
         if not self.doar_folder:
             self.clipuri_pierdute()
             self.verificari_imagine()
+            self.postari_zernio()
             self.decizii()
             self.intrebari()
             self.propuneri()
@@ -628,7 +650,109 @@ class Banda:
         scrie_json(REGISTRU, reg)
         jurnal(f'clip {ident}: {"automat" if automat else "aprobat"}, în coada de postare')
 
-    # -------------------------------------------------------------- rezultatul postărilor (scris de sarcina Claude)
+    # -------------------------------------------------------------- postarea prin Zernio, direct de pe Mini (Lucian, 4 dec. 2026)
+    ultima_zernio = 0
+    zernio_conturi = (0, None)
+
+    def postari_zernio(self, acum=None):
+        """Cu `postare_prin: zernio` în config, Mini-ul programează singur în Zernio clipurile din coadă, la ora lor din top,
+        și verifică după oră dacă au apărut pe TikTok. Postarea nu mai depinde de sarcina Claude și de creditele ei.
+        Dacă Zernio nu răspunde sau contul nu e conectat acolo, postează sarcina, ca înainte (panoul i le dă din nou)."""
+        acum = acum or time.time()
+        if cfg().get('postare_prin') != 'zernio' or acum - self.ultima_zernio < 30:
+            return
+        self.ultima_zernio = acum
+        try:
+            self._postari_zernio(acum)
+        except RuntimeError as e:
+            self.stare_zernio(False, str(e))
+
+    def cont_zernio(self, nume, acum):
+        la, lista = self.zernio_conturi
+        if lista is None or acum - la > 1800:             # lista conturilor: o dată la 30 de minute
+            import postare
+            lista = postare.conturi()
+            self.zernio_conturi = (acum, lista)
+        nume = str(nume or '').lstrip('@').lower()
+        return next((c for c in lista if c.get('platform') == 'tiktok'
+                     and str(c.get('username') or '').lstrip('@').lower() == nume), None)
+
+    def stare_zernio(self, ok, motiv):
+        st = citeste_json(ZERNIO_STARE)
+        if st.get('ok') == ok and st.get('motiv') == motiv:
+            return
+        scrie_json(ZERNIO_STARE, {'ok': ok, 'motiv': motiv, 'la': time.time()})
+        if ok:
+            trimite('✅ Clipurile se postează acum de pe Mac mini, prin Zernio, la ora lor: nu mai depind de Claude.', sunet=False)
+        elif st.get('ok') is not False:
+            trimite(f'⚠️ Postarea prin Zernio nu merge: {motiv}. Până se rezolvă, postează sarcina Claude, ca înainte.')
+
+    def _postari_zernio(self, acum):
+        import postare
+        from clipper_panou import pauza_postari, planifica_postarile
+        conturi = sorted({p.get('cont_postare') for p in creatori() if p.get('activ', True) and p.get('cont_postare')})
+        lipsa = [c for c in conturi if not self.cont_zernio(c, acum)]
+        self.stare_zernio(not lipsa, f"@{', @'.join(lipsa)} nu e conectat în Zernio" if lipsa else '')
+        if lipsa:
+            return
+        # 1. după ora lor: au apărut pe TikTok?
+        for cale in sorted(glob.glob(os.path.join(PUBLICARE, '*', 'info.json'))):
+            i = citeste_json(cale)
+            if i.get('prin') != 'zernio':
+                continue
+            if i.get('stare') == 'se_posteaza' and acum - i.get('se_posteaza_la', acum) > 1800:
+                i.update(stare='eroare', eroare='postarea s-a întrerupt la încărcare; verifică în Zernio dacă a plecat')
+                scrie_json(cale, i)
+            if i.get('stare') != 'programat' or acum < (i.get('programat_pentru') or 0) + 120:
+                continue
+            cod, r = postare.cere('GET', f"/posts/{i['postId']}")
+            if cod != 200:
+                continue
+            st, gres = postare.stare_post(r, cod)
+            if st == 'published':
+                plat = ((r.get('post') or {}).get('platforms') or [{}])[0]
+                i.update(stare='postat', postat_la=i['programat_pentru'],
+                         link=plat.get('platformPostUrl') or plat.get('postUrl') or i.get('link'))
+                scrie_json(cale, i)
+            elif st in ('failed', 'cancelled') or gres:
+                i.update(stare='eroare', eroare=gres or st)
+                scrie_json(cale, i)
+        # 2. ce vine la rând (cel mult unul pe tură: încărcarea ține banda pe loc câteva secunde)
+        for folder in sorted(planifica_postarile(acum),
+                             key=lambda f: citeste_json(os.path.join(f, 'info.json')).get('publica_la') or 0):
+            cale = os.path.join(folder, 'info.json')
+            i = citeste_json(cale)
+            if i.get('stare') != 'aprobat':
+                continue
+            if not creator_al(ident=i.get('creator')).get('acord'):
+                i.update(stare='eroare', eroare='lipsește acordul creatorului')
+                scrie_json(cale, i)
+                continue
+            cont = self.cont_zernio(i.get('cont'), acum)
+            if not cont:
+                i.update(stare='eroare', eroare=f"@{i.get('cont')} nu e conectat în Zernio")
+                scrie_json(cale, i)
+                continue
+            t = ora_postarii(cale, i, acum, pauza_postari())
+            i.update(stare='se_posteaza', se_posteaza_la=acum, prin='zernio')
+            scrie_json(cale, i)
+            try:
+                pid = postare.programeaza(i['fisier'], time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(t)) if t > acum + 120 else None,
+                                          'Europe/Bucharest', i.get('text') or '', 'tiktok', cont['accountId'])
+            except RuntimeError as e:
+                n = i.get('incercari_zernio', 0) + 1
+                i.update(stare='aprobat' if n < 3 else 'eroare', incercari_zernio=n, ultima_eroare=str(e))
+                if n >= 3:
+                    i['eroare'] = str(e)
+                i.pop('se_posteaza_la', None)
+                scrie_json(cale, i)
+                return
+            i.update(stare='programat', programat_pentru=round(t), publica_la=round(t), postId=pid)
+            i.pop('se_posteaza_la', None)
+            scrie_json(cale, i)
+            return
+
+    # -------------------------------------------------------------- rezultatul postărilor (scris de sarcina Claude sau de Zernio)
     def publicari(self):
         if not os.path.isdir(PUBLICARE):
             return

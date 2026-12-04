@@ -12,6 +12,7 @@ CHEI = os.path.join(ACASA, 'chei.json')
 API = os.environ.get('ZERNIO_API', 'https://zernio.com/api/v1')
 CURL = os.environ.get('POSTARE_CURL', '/usr/bin/curl')
 COADA = os.path.join(os.path.expanduser(os.environ.get('SOFIA_ACASA', '~/SofiaStudio')), 'de_postat')
+CLIPPER_CFG = os.path.join(os.path.expanduser(os.environ.get('CLIPPER_ACASA', '~/ClipperTikTok')), 'config.json')
 
 
 def citeste_chei():
@@ -69,6 +70,19 @@ def conturi():
     if cod != 200:
         raise RuntimeError(f'Zernio a răspuns {cod}: {eroare(r)}')
     return r.get('accounts') or []
+
+
+def conturi_clipper():
+    """Conturile pe care postează clipperul (ex. @borduratv). Sofia nu le folosește niciodată."""
+    try:
+        c = json.load(open(CLIPPER_CFG, encoding='utf-8'))
+    except (OSError, ValueError):
+        return set()
+    return {str(p.get('cont_postare') or '').lstrip('@').lower() for p in c.get('creatori') or []} - {''}
+
+
+def al_clipperului(cont):
+    return str(cont.get('username') or '').lstrip('@').lower() in conturi_clipper()
 
 
 def incarca(cale):
@@ -130,7 +144,7 @@ def verifica_si_ciorna(clip, trimite):
         return
     linii = '\n'.join(f"• {c.get('platform')}: @{c.get('username') or c.get('displayName')}" for c in lista) or '(niciunul)'
     text = f'🔑 Cheia Zernio e salvată pe Mac mini și merge. Conturi conectate:\n{linii}'
-    tiktok = [c for c in lista if c.get('platform') == 'tiktok']
+    tiktok = [c for c in lista if c.get('platform') == 'tiktok' and not al_clipperului(c)]
     if len(tiktok) != 1:
         trimite(text + f'\n\nCiorna de test pleacă doar când e conectat exact un cont TikTok (acum: {len(tiktok)}).', sunet=False)
         return
@@ -232,7 +246,7 @@ def _coada(trimite, acum, video):
         nonlocal conturi_z
         if conturi_z is None:
             conturi_z = conturi()
-        gasite = [c for c in conturi_z if c.get('platform') == platforma]
+        gasite = [c for c in conturi_z if c.get('platform') == platforma and not al_clipperului(c)]   # nu @borduratv
         if len(gasite) > 1:
             raise RuntimeError(f'în Zernio sunt {len(gasite)} conturi {platforma}; trebuie să fie unul singur')
         return gasite[0] if gasite else None

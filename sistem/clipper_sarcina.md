@@ -107,6 +107,8 @@ TikTok e motor de căutare: indexează textul de pe imagine (titlul), descrierea
 
 ## 2. Postarea (`DE_POSTAT` și `DE_VERIFICAT`)
 
+**Din 4 dec. 2026 postează Mac mini-ul, prin Zernio** (`postare_prin: zernio` în config): atunci `DE_POSTAT` vine gol, iar `DE_VERIFICAT` cuprinde doar clipurile programate mai demult prin vidIQ. Dacă Zernio cade sau contul nu e conectat acolo, Mini-ul anunță pe Telegram, iar `DE_POSTAT` se umple din nou: atunci postezi tu, ca mai jos.
+
 **Acordul creatorului:** postezi un clip doar dacă profilul creatorului lui (`info.creator`) are `"acord"` completat în `~/ClipperTikTok/config.json`. Altfel: `"stare": "eroare"`, `"eroare": "lipsește acordul creatorului"`. (Sistemul nici nu-l lasă să ajungă în coadă, dar verifici și tu.)
 
 Pentru fiecare dosar din `DE_POSTAT` (sistemul îl pune acolo doar când e momentul), **în ordinea orei** (`publica_la` crescător; fără `publica_la` = acum), apoi a episoadelor. Cel mult 8 pe rulare.

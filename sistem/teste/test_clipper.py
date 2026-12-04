@@ -940,4 +940,75 @@ with contextlib.redirect_stdout(buf33):
 verifica('VIZUAL []' in buf33.getvalue(), 'după verdicte, nimic nu mai așteaptă verificarea pe imagine')
 os.remove(cale_cfg)
 
+# 34. postarea de pe Mini prin Zernio (Lucian, 4 dec.): nu mai depinde de sarcina Claude și de creditele ei
+import postare  # noqa: E402
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True)
+comun.scrie_json(cale_cfg, {'postare_prin': 'zernio', 'creatori': [{'id': 'biti', 'nume': 'Val Biți', 'conturi': ['valbiti'],
+                                                                     'cont_postare': 'borduratv', 'tip': 'momente', 'acord': 'da'}]})
+CONTURI_Z = [{'accountId': 'tt-sofia', 'platform': 'tiktok', 'username': 'sofia'}, {'accountId': 'tt-b', 'platform': 'tiktok', 'username': 'borduratv'}]
+postare.conturi = lambda: list(CONTURI_Z)
+programari, raspuns_get = [], {}
+def prog_fals(clip, cand, fus, text, platforma, cont, **k):
+    programari.append((cand, cont, text))
+    return f'z{len(programari)}'
+postare.programeaza = prog_fals
+postare.cere = lambda metoda, cale, corp=None, timeout=60: (200, raspuns_get.get(cale.rsplit('/', 1)[-1], {}))
+def in_coada_z(ident, publica_la):
+    d = os.path.join(comun.DATE, 'de_publicat', ident); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, 'clip.mp4'), 'wb').write(b'x')
+    comun.scrie_json(os.path.join(d, 'info.json'), {'id': ident, 'stare': 'aprobat', 'aprobat_la': publica_la - 86400, 'creator': 'biti',
+                                                    'cont': 'borduratv', 'fisier': os.path.join(d, 'clip.mp4'), 'text': f'text {ident}',
+                                                    'publica_la': publica_la})
+    return os.path.join(d, 'info.json')
+acum34 = la(10, 20, 0)
+z1 = in_coada_z('z-viitor', la(10, 20, 15))
+mesaje.clear(); ba.ultima_zernio = 0; ba.zernio_conturi = (0, None)
+ba.postari_zernio(acum=acum34)
+i1 = comun.citeste_json(z1)
+verifica(programari == [(time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(la(10, 20, 15))), 'tt-b', 'text z-viitor')]
+         and i1['stare'] == 'programat' and i1['prin'] == 'zernio' and i1['postId'] == 'z1' and i1['programat_pentru'] == la(10, 20, 15),
+         'clipul de la 20:15 se programează de Mini în Zernio, pe @borduratv, la ora lui din top')
+verifica(any('prin Zernio' in m and 'nu mai depind de Claude' in m for m in mesaje) and panou.posteaza_mini(),
+         'Lucian află o singură dată că postarea merge de pe Mini')
+in_coada_z('z-tarziu1', la(10, 18, 45)); in_coada_z('z-tarziu2', la(10, 19, 30))
+buf34 = io.StringIO()
+with contextlib.redirect_stdout(buf34):
+    panou.de_lucru()
+verifica('DE_POSTAT []' in buf34.getvalue() and 'z-viitor' not in buf34.getvalue(),
+         'cât timp postează Mini-ul, sarcina Claude nu mai primește nimic de postat (nici de verificat)')
+for _ in range(2):
+    ba.ultima_zernio = 0
+    ba.postari_zernio(acum=acum34)
+orele = sorted([comun.citeste_json(os.path.join(comun.DATE, 'de_publicat', k, 'info.json'))['programat_pentru'] for k in ('z-tarziu1', 'z-tarziu2')]
+               + [la(10, 20, 15)])
+verifica(len(programari) == 3 and programari[1][0] is None and all(b - a >= panou.PAUZA for a, b in zip(orele, orele[1:])),
+         'clipurile rămase în urmă (Mini oprit) nu pleacă toate odată: primul acum, apoi la cel puțin 11 minute unul de altul')
+raspuns_get['z1'] = {'post': {'status': 'published', 'platforms': [{'platform': 'tiktok', 'status': 'published',
+                                                                    'platformPostUrl': 'https://tiktok.com/@borduratv/video/1'}]}}
+ba.ultima_zernio = 0
+ba.postari_zernio(acum=la(10, 20, 20))
+i1 = comun.citeste_json(z1)
+verifica(i1['stare'] == 'postat' and i1['link'].endswith('/video/1') and i1['postat_la'] == la(10, 20, 15),
+         'după oră, Mini-ul vede în Zernio că a apărut pe TikTok și îl trece „postat” (cu linkul)')
+mesaje.clear(); ba.publicari()
+verifica(any('Postat pe TikTok' in m and 'video/1' in m for m in mesaje), 'și Lucian primește „✅ Postat”, ca înainte')
+CONTURI_Z[:] = CONTURI_Z[:1]
+mesaje.clear(); ba.ultima_zernio = 0; ba.zernio_conturi = (0, None)
+z4 = in_coada_z('z-fara-cont', la(10, 20, 50))
+ba.postari_zernio(acum=la(10, 20, 30))
+verifica(comun.citeste_json(z4)['stare'] == 'aprobat' and any('nu e conectat în Zernio' in m for m in mesaje)
+         and not panou.posteaza_mini() and os.path.dirname(z4) in panou.planifica_postarile(la(10, 20, 30)),
+         'dacă @borduratv nu mai e în Zernio: alarmă, iar postarea trece înapoi la sarcina Claude (nu rămâne nimic nepostat)')
+CONTURI_Z.append({'accountId': 'tt-b', 'platform': 'tiktok', 'username': 'borduratv'})
+def prog_cade(*a, **k):
+    raise RuntimeError('Zernio n-a primit postarea (500)')
+postare.programeaza = prog_cade
+for _ in range(3):
+    ba.ultima_zernio = 0; ba.zernio_conturi = (0, None)
+    ba.postari_zernio(acum=la(10, 20, 31))
+i4 = comun.citeste_json(z4)
+verifica(i4['stare'] == 'eroare' and i4['incercari_zernio'] == 3 and '500' in i4['eroare'],
+         'dacă Zernio refuză clipul de 3 ori, intră la erori (și Lucian află), nu se reîncearcă la nesfârșit')
+os.remove(cale_cfg)
+
 print(f'\n{reusite} verificări trecute')

@@ -272,5 +272,18 @@ verifica([m for m in mesaje if 'Lipsește' in m] == [m for m in mesaje if 'Lipse
 curat(); manifest('2026-12-04'); manifest('2026-12-05'); postare.coada(trimite, acum=ORA + 18 * 3600)   # 3 dec., 14:00
 verifica(not [m for m in mesaje if 'Lipsește' in m], 'cu mâine și poimâine în coadă → nicio alarmă')
 
+# 15. @borduratv (clipperul) conectat în același Zernio (4 dec.): clipurile Sofiei rămân pe contul Sofiei
+postare.CLIPPER_CFG = os.path.join(TMP, 'config_clipper.json')
+json.dump({'creatori': [{'id': 'adelin', 'cont_postare': 'borduratv'}]}, open(postare.CLIPPER_CFG, 'w'))
+os.environ['FAKE_CONTURI'] = json.dumps([{'accountId': 'tt9', 'platform': 'tiktok', 'username': 'borduratv'}] + SOFIA)
+for f in glob.glob(os.path.join(postare.COADA, '*')):
+    os.remove(f)
+open(os.path.join(postare.COADA, '.alarma_lipsa'), 'w').write('2099-01-01')
+curat(); manifest('2026-12-08'); postare.coada(trimite, acum=ORA - 15 * 3600)
+tinte = [x['corp']['platforms'][0]['accountId'] for x in apeluri() if x['corp'] and x['corp'].get('platforms')
+         and x['corp']['platforms'][0]['platform'] == 'tiktok']
+verifica(tinte == ['tt1'] and citeste('2026-12-08')['stare'] == 'programat' and not [m for m in mesaje if '⚠️' in m],
+         'cu @borduratv conectat și el, clipul Sofiei se programează tot pe contul Sofiei, fără alarmă')
+
 print(f'\n{reusite} verificări trecute')
 shutil.rmtree(TMP)

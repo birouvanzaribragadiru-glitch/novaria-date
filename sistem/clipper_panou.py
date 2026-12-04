@@ -431,6 +431,12 @@ def text_panou(acum=None):
 
 
 # ------------------------------------------------------------------ pentru sarcina Claude
+def posteaza_mini():
+    """Postarea o face Mini-ul prin Zernio (config `postare_prin: zernio` și contul găsit acolo); altfel, sarcina, prin vidIQ."""
+    return j(os.path.join(ACASA, 'config.json')).get('postare_prin') == 'zernio' \
+        and j(os.path.join(DATE, 'postare_zernio.json')).get('ok') is True
+
+
 def de_lucru():
     live, finale, postat = [], [], []
     for cale in sorted(glob.glob(os.path.join(LIVE, '*', 'sesiune.json'))):
@@ -449,9 +455,11 @@ def de_lucru():
     except Exception:
         juriu = []
     postat = planifica_postarile()
+    if posteaza_mini():                                   # postează Mini-ul, prin Zernio (Lucian, 4 dec.): sarcina nu mai are treabă
+        postat = []
     for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
         i = j(cale)
-        if i.get('stare') == 'programat' and time.time() > (i.get('programat_pentru') or 0) + 300:
+        if i.get('stare') == 'programat' and i.get('prin') != 'zernio' and time.time() > (i.get('programat_pentru') or 0) + 300:
             verificat.append(os.path.dirname(cale))
     # învățarea: o dată pe săptămână, ziua (o face sarcina de zi), când avem destule postări de comparat
     try:
