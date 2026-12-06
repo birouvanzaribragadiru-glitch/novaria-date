@@ -47,6 +47,7 @@ INAINTE = 75 * 60          # un clip programat ajunge la sarcină cu atât înai
 PAUZA = 11 * 60            # între două postări pe același cont trec mereu cel puțin atâtea secunde (Lucian, 1 dec.)
 MAX_ZI = 15                # TikTok: ~15 postări prin aplicații în 24 de ore pe cont (spam_risk_too_many_posts la a 16-a)
 ZI = 24 * 3600
+MARJA = 15 * 60            # la limita pe 24 de ore: postarea apare pe TikTok la câteva minute după ora ei
 ABATERE = 10 * 60          # cât se poate muta un loc ca să respecte pauza sau limita
 
 
@@ -94,7 +95,9 @@ def planifica_postarile(acum=None):
     ocupat, de_dat, de_pus, amanate = {}, [], [], []
     for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
         i = j(cale)
-        t = i.get('publica_la') or (i.get('postat_la') if i.get('stare') == 'postat' else None)
+        # ora reală, nu cea din top: pe 4 dec. cinci clipuri de 18:45–21:45 au plecat abia la 22:42–23:03, iar a doua zi
+        # TikTok a refuzat a 16-a postare din 24 de ore, deși topul le număra la orele lor (Lucian, 6 dec.)
+        t = {'postat': i.get('postat_la'), 'programat': i.get('programat_pentru')}.get(i.get('stare')) or i.get('publica_la')
         if t:
             ocupat.setdefault(i.get('cont'), []).append(t)
         if i.get('stare') != 'aprobat':
@@ -109,9 +112,10 @@ def planifica_postarile(acum=None):
 
     def incape(cont, t):
         """Nicio fereastră de 24 de ore care conține t nu are deja `cap` postări ale contului."""
-        pts = sorted(x for x in ocupat.get(cont, []) if abs(x - t) < ZI)
-        inceputuri = [p for p in pts if p <= t] + [q - ZI + 1e-3 for q in pts if q > t] + [t]
-        return all(sum(1 for p in pts if w <= p < w + ZI) < cap for w in inceputuri)
+        fer = ZI + MARJA                          # TikTok numără de la ora apariției, cu câteva minute după ora programată
+        pts = sorted(x for x in ocupat.get(cont, []) if abs(x - t) < fer)
+        inceputuri = [p for p in pts if p <= t] + [q - fer + 1e-3 for q in pts if q > t] + [t]
+        return all(sum(1 for p in pts if w <= p < w + fer) < cap for w in inceputuri)
 
     def loc(cont, t):
         """Primul moment de la t încolo la cel puțin `pauza` de orice altă postare a contului și sub limita pe 24 de ore."""

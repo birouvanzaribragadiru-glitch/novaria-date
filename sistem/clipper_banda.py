@@ -26,7 +26,7 @@ ASTEPTARE_ANALIZA = 3 * 3600
 ASTEPTARE_LIVE_LA_FINAL = 30 * 60                       # după live, o cerere live fără răspuns se mai așteaptă atât
 INTERVAL_LIVE = 60                                      # cât de des se uită după o bucată nouă de 5 minute, în timpul live-ului
 PASTRARE_CLIPURI_ZILE = 7
-LIMITA_ZILNICA = re.compile(r'spam_risk_too_many_posts|limita zilnic', re.I)
+LIMITA_ZILNICA = re.compile(r'spam_risk_too_many_posts|limita zilnic|too many posts', re.I)   # vidIQ / Zernio (TikTok 40000)
 STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat', 'pierdut', 'respins_imagine')
 VIZUAL = os.path.join(DATE, 'vizual')                  # momentele tăiate așteaptă aici verificarea pe imagine (o face sarcina Claude)
 ZERNIO_STARE = os.path.join(DATE, 'postare_zernio.json')  # merge postarea de pe Mini? (panoul ține sarcina deoparte doar atunci)
@@ -773,6 +773,11 @@ class Banda:
                 pid = postare.programeaza(i['fisier'], time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(t)) if t > acum + 120 else None,
                                           'Europe/Bucharest', i.get('text') or '', 'tiktok', cont['accountId'])
             except RuntimeError as e:
+                if LIMITA_ZILNICA.search(str(e)):          # TikTok: prea multe postări în 24 de ore; clipul trece în coadă
+                    i.update(stare='eroare', eroare=str(e))
+                    i.pop('se_posteaza_la', None)
+                    scrie_json(cale, i)
+                    return
                 n = i.get('incercari_zernio', 0) + 1
                 i.update(stare='aprobat' if n < 3 else 'eroare', incercari_zernio=n, ultima_eroare=str(e))
                 if n >= 3:
@@ -829,7 +834,10 @@ class Banda:
                 # TikTok nu mai primește azi postări prin aplicații pe cont: clipul nu e pierdut, se întoarce în coadă
                 for k in ('publica_la', 'postId', 'revision', 'programat_pentru', 'eroare', 'anuntat', 'anuntat_programat'):
                     info.pop(k, None)
-                info.update(stare='aprobat', amanat_la=time.time())
+                for k in ('prin', 'incercari_zernio', 'ultima_eroare', 'se_posteaza_la'):
+                    info.pop(k, None)
+                # aprobat de acum: ia un loc liber azi doar dacă limita îl lasă, altfel intră în topul de mâine (nu expiră)
+                info.update(stare='aprobat', amanat_la=time.time(), aprobat_la=time.time())
                 scrie_json(os.path.join(dosar, 'info.json'), info)
                 amanate.setdefault(info.get('cont'), []).append(nume)
             elif info.get('stare') == 'eroare' and not info.get('anuntat'):
@@ -860,8 +868,8 @@ class Banda:
                     + ', '.join(iesite[:5]) + (' …' if len(iesite) > 5 else ''), sunet=False)
             eveniment(f'🗂 topul zilei: {len(iesite)} clipuri scoase din coadă')
         for cont, nume_lista in amanate.items():
-            trimite(f"⏳ TikTok nu mai primește azi postări prin aplicații pe @{cont} (limita lor e ~15 pe zi). "
-                    f"{len(nume_lista)} {'clip trece' if len(nume_lista) == 1 else 'clipuri trec'} pe mâine, de la 11:00: "
+            trimite(f"⏳ TikTok nu mai primește acum postări prin aplicații pe @{cont} (limita lor e 15 în 24 de ore). "
+                    f"{len(nume_lista)} {'clip se întoarce' if len(nume_lista) == 1 else 'clipuri se întorc'} în coadă (un loc liber azi, altfel topul de mâine): "
                     + ', '.join(nume_lista[:5]) + (' …' if len(nume_lista) > 5 else ''), sunet=False)
             eveniment(f'⏳ limita zilnică TikTok: {len(nume_lista)} clipuri trec pe mâine')
         scrie_json(REGISTRU, reg)

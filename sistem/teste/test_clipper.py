@@ -1122,4 +1122,33 @@ panou.planifica_postarile(la(3, 7, 50))
 verifica(ora_hm(info(solid37)['publica_la']) == LOCURI[0] and ora_hm(info(umflat37)['publica_la']) == LOCURI[1],
          'fără juriu, clipul cu nota mai bună pe imagine ia locul cel mai bun, chiar dacă analiza i-a dat mai puțin')
 
+# 38. limita TikTok de 15 postări în 24 de ore se numără după ora reală (Lucian, 6 dec.: aseară n-a mai plecat nimic după 18:11)
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True); _sh.rmtree(os.path.join(comun.DATE, 'juriu'), ignore_errors=True)
+for k in range(15):                                         # în top la 12:15–18:45, plecate (în urmă) abia la 22:00–23:24
+    d38 = in_coada(f'vechi{k}', la(9, 1))
+    x38 = info(d38); x38.update(stare='postat', publica_la=la(9, 12, 15) + k * 60, postat_la=la(9, 22) + k * 360)
+    comun.scrie_json(os.path.join(d38, 'info.json'), x38)
+nou38 = in_coada('nou38', la(10, 1), scor=9)
+panou.planifica_postarile(la(10, 7, 50))
+verifica(info(nou38).get('publica_la') and info(nou38)['publica_la'] >= la(10, 22),
+         'un clip nu primește locul de 20:15 dacă în ultimele 24 de ore au plecat deja 15 (numărate la ora la care au apărut)')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'), ignore_errors=True)
+comun.scrie_json(cale_cfg, {'postare_prin': 'zernio', 'creatori': [{'id': 'biti', 'nume': 'Val Biți', 'conturi': ['valbiti'],
+                                                                     'cont_postare': 'borduratv', 'tip': 'momente', 'acord': 'da'}]})
+z38 = in_coada_z('z-limita', la(10, 20, 15))
+def prog_limita(*a, **k):
+    raise RuntimeError('Zernio n-a primit postarea (429): TikTok Business API /business/video/publish/ failed (code 40000): '
+                       'This TikTok creator has made too many posts via OpenAPI in the last 24 hours')
+postare.programeaza = prog_limita
+CONTURI_Z[:] = [{'accountId': 'tt-b', 'platform': 'tiktok', 'username': 'borduratv'}]
+ba.ultima_zernio = 0; ba.zernio_conturi = (0, None)
+ba.postari_zernio(acum=la(10, 20, 0))
+i38 = comun.citeste_json(z38)
+mesaje.clear(); ba.publicari()
+i38b = comun.citeste_json(z38)
+verifica(i38['stare'] == 'eroare' and not i38.get('incercari_zernio') and i38b['stare'] == 'aprobat' and not i38b.get('publica_la')
+         and not i38b.get('prin') and any('15 în 24 de ore' in m for m in mesaje),
+         'când TikTok refuză pentru prea multe postări, Zernio nu mai insistă: clipul se întoarce în coadă, iar Lucian află de ce')
+os.remove(cale_cfg)
+
 print(f'\n{reusite} verificări trecute')

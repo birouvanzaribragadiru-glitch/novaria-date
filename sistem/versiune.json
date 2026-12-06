@@ -1,10 +1,10 @@
 {
- "versiune": "1.62",
- "noutati": "instrucțiunile API stau o oră în cache; fără juriu, topul se face după nota de pe imagine",
+ "versiune": "1.63",
+ "noutati": "limita TikTok de 15 postări în 24 h numărată după ora reală; refuzul TikTok întoarce clipul în coadă",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "aaae874c257e5ca80ddc09568c64273aa96ce778913b982e032e1f9bff89d9db"
+   "sha256": "5e53d32522e0a258f8d50941f526b9bca8f47a93378a8d38e90b8ca9da1dd852"
   },
   {
    "nume": "clipper.py",
@@ -36,11 +36,11 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "7b5a9ad3f474a55edf09ac580d7fe5ed98e2e716e7757599fd1f54bd429af285"
+   "sha256": "8be0126bdcee5915ae551de1fddf423024e36ea540e90b680a53ba354732b8f5"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "019d25565495acf163fe8b21ab396561881330ab9839e75ac2496738252363dd"
+   "sha256": "cb826912dba8e6e4b1d7d2821cccf40708232466b0bd7c857fde8687f38b9448"
   },
   {
    "nume": "clipper_evaluare.py",
