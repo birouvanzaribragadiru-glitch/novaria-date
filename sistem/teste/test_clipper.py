@@ -1151,4 +1151,16 @@ verifica(i38['stare'] == 'eroare' and not i38.get('incercari_zernio') and i38b['
          'când TikTok refuză pentru prea multe postări, Zernio nu mai insistă: clipul se întoarce în coadă, iar Lucian află de ce')
 os.remove(cale_cfg)
 
+# 39. efortul pe creator (Lucian, 6 dec.: „Mioara rămâne, dar cu efort normal”); ceilalți, efort mic
+comun.scrie_json(cale_cfg, {'analiza_prin': 'api', 'creatori': [
+    {'id': 'mioara', 'nume': 'Mioara', 'conturi': ['miomiooo05'], 'tip': 'apeluri', 'acord': 'da', 'efort_api': 'high'},
+    {'id': 'biti', 'nume': 'Val Biți', 'conturi': ['valbiti'], 'tip': 'momente', 'acord': 'da'}]})
+ef39 = {}
+for cont39 in ('miomiooo05', 'valbiti'):
+    f39 = os.path.join(tempfile.mkdtemp(), f'2026-12-06_20-00_{cont39}'); os.makedirs(f39)
+    comun.scrie_json(os.path.join(f39, 'sesiune.json'), {'cont': cont39})
+    ef39[cont39] = clipper_api.efort_pentru(os.path.join(f39, 'cerere_live.md'))
+verifica(ef39 == {'miomiooo05': 'high', 'valbiti': 'low'}, 'Mioara se analizează cu efort normal, ceilalți cu efort mic')
+os.remove(cale_cfg)
+
 print(f'\n{reusite} verificări trecute')

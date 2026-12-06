@@ -9,7 +9,7 @@
 import glob, json, os, re, time
 
 import claude_api
-from clipper_comun import ACASA, DATE, LIVE, cfg, citeste_json, jurnal, scrie_json, trimite
+from clipper_comun import ACASA, DATE, LIVE, cfg, citeste_json, creator_al, jurnal, scrie_json, trimite
 
 AICI = os.path.dirname(os.path.abspath(__file__))
 
@@ -108,7 +108,7 @@ def analizeaza_cererea(cerere, iesire):
     t0 = time.time()
     try:
         text = open(cerere, encoding='utf-8').read()
-        analiza, uz = analizeaza(text, MODEL)
+        analiza, uz = analizeaza(text, MODEL, efort_pentru(cerere))
     except (OSError, RuntimeError, ValueError) as e:
         esuat(cale_m, cerere, m, e)
         return False
@@ -179,9 +179,16 @@ def raspuns_json(text):
     return json.loads(text[text.index('{'):text.rindex('}') + 1])
 
 
-def analizeaza(cerere, model):
+def efort_pentru(cerere):
+    """Efortul cererii: cel din profilul creatorului (`efort_api`; Mioara: „high”, Lucian, 6 dec.), altfel EFORT."""
+    cont = str(citeste_json(os.path.join(os.path.dirname(cerere), 'sesiune.json')).get('cont') or '').lower()
+    p = creator_al(cont=cont) if cont else {}
+    return p.get('efort_api') if p.get('efort_api') and cont in [a.lower() for a in p.get('conturi', [])] else EFORT
+
+
+def analizeaza(cerere, model, efort=EFORT):
     """Analiza unei cereri cu un model. Întoarce (analiza, uz)."""
-    text, uz = claude_api.intreaba(model, cerere, sistem=instructiuni(cerere), max_tokens=32000, timeout=600, efort=EFORT)
+    text, uz = claude_api.intreaba(model, cerere, sistem=instructiuni(cerere), max_tokens=32000, timeout=600, efort=efort)
     analiza = raspuns_json(text)
     if not isinstance(analiza.get('momente', []), list) or not isinstance(analiza.get('apeluri', []), list):
         raise ValueError('lipsesc listele `momente` / `apeluri`')

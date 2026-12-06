@@ -1,10 +1,10 @@
 {
- "versiune": "1.64",
- "noutati": "analiza prin API cu efort mic: mult mai ieftină",
+ "versiune": "1.65",
+ "noutati": "efortul analizei pe creator: Mioara normal, ceilalți mic",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "6d88ccecf43930f02dd7867ea200c104dbe5d1e13c60d1577c281a287ab50173"
+   "sha256": "7afb1a3c6ac23d75eeab737c224e11a100be81aa588a472ddaf8ff1871578872"
   },
   {
    "nume": "clipper.py",
@@ -68,7 +68,7 @@
   },
   {
    "nume": "clipper_api.py",
-   "sha256": "256bb45289bc8120050313c9ea2c44be82cd4b5106af45d96f076eee6c26c861"
+   "sha256": "993d89cdae326899958d6c56a795f12920878fe7cac2466f4eb7218c22370771"
   }
  ]
 }
