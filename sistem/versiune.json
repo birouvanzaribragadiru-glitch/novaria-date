@@ -1,10 +1,10 @@
 {
- "versiune": "1.65",
- "noutati": "efortul analizei pe creator: Mioara normal, ceilalți mic",
+ "versiune": "1.66",
+ "noutati": "Sofia: clipurile vin de pe GitHub (fluxul zilnic), Mini-ul le ia singur în coadă",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "7afb1a3c6ac23d75eeab737c224e11a100be81aa588a472ddaf8ff1871578872"
+   "sha256": "d84c905dbe8238a9be5473bc8faec4188e6fb9a71f926151c0e73805b4b1ccbd"
   },
   {
    "nume": "clipper.py",
@@ -60,7 +60,7 @@
   },
   {
    "nume": "postare.py",
-   "sha256": "0c7ea8019a5983dec53c88de738b45f6978b23d61f98f922738cf975fd38f5b0"
+   "sha256": "32e63a9281c1c595f5153a6cdec72d23c31bd5077c851cbd42f100b9714392d1"
   },
   {
    "nume": "claude_api.py",

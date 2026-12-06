@@ -5,13 +5,15 @@
 # Ciornele TikTok ajung în inbox-ul din aplicația TikTok: nu se publică nimic până nu apasă Lucian „Postează” acolo.
 # Coada Sofiei (~/SofiaStudio/de_postat): fiecare clip vine cu un .json (descriere, ora postării); Mini-ul îl programează
 # prin Zernio, care îl publică singur la ora lui; după oră, Mini-ul verifică dacă a apărut și anunță pe Telegram.
-import datetime, glob, json, os, subprocess, tempfile, threading, time
+import datetime, glob, hashlib, json, os, re, subprocess, tempfile, threading, time
 
 ACASA = os.path.expanduser(os.environ.get('SISTEM_ACASA', '~/SistemAI'))
 CHEI = os.path.join(ACASA, 'chei.json')
 API = os.environ.get('ZERNIO_API', 'https://zernio.com/api/v1')
 CURL = os.environ.get('POSTARE_CURL', '/usr/bin/curl')
 COADA = os.path.join(os.path.expanduser(os.environ.get('SOFIA_ACASA', '~/SofiaStudio')), 'de_postat')
+# Clipurile Sofiei le face zilnic fluxul de pe GitHub (sofia/automat.py) și le pune în release-ul „sofia-<data>”
+LIVRARE = os.environ.get('SOFIA_LIVRARE', 'https://github.com/birouvanzaribragadiru-glitch/novaria-date/releases/download')
 CLIPPER_CFG = os.path.join(os.path.expanduser(os.environ.get('CLIPPER_ACASA', '~/ClipperTikTok')), 'config.json')
 
 
@@ -210,10 +212,61 @@ def coada(trimite, acum=None, video=None):
         return
     try:
         acum = acum or time.time()
+        _aduce(acum)
         _coada(trimite, acum, video)
         _lipsa(trimite, acum)
     finally:
         BLOC.release()
+
+
+def _descarca(url, tinta, timeout):
+    """Descarcă url în fișierul tinta. Întoarce True doar dacă a venit întreg (curl -f: o pagină de eroare nu contează)."""
+    try:
+        r = subprocess.run([CURL, '-fsSL', '-m', str(timeout), '-o', tinta, url], capture_output=True, timeout=timeout + 15)
+    except (OSError, subprocess.TimeoutExpired):
+        r = None
+    if r and r.returncode == 0 and os.path.exists(tinta):
+        return True
+    if os.path.exists(tinta):
+        os.remove(tinta)
+    return False
+
+
+def _sha256(cale):
+    h = hashlib.sha256()
+    with open(cale, 'rb') as f:
+        for bucata in iter(lambda: f.read(1 << 20), b''):
+            h.update(bucata)
+    return h.hexdigest()
+
+
+def _aduce(acum):
+    """Clipurile de pe GitHub pentru zilele de mâine până peste 3 zile: clipul întâi, verificat cu amprenta din manifest,
+    apoi manifestul, ca restul cozii să vadă doar clipuri întregi. Ce nu se potrivește se reîncearcă la tura următoare."""
+    azi = datetime.date.fromtimestamp(acum)
+    for k in (1, 2, 3):
+        zi = (azi + datetime.timedelta(days=k)).isoformat()
+        man = os.path.join(COADA, f'{zi}.json')
+        if os.path.exists(man):                           # deja în coadă (sau postat: manifestul rămâne)
+            continue
+        tmp = os.path.join(COADA, f'.{zi}.json.github')
+        if not _descarca(f'{LIVRARE}/sofia-{zi}/{zi}.json', tmp, 60):
+            continue
+        try:
+            d = json.load(open(tmp, encoding='utf-8'))
+            bun = d.get('data_clip') == zi and d.get('fisier') == f'{zi}.mp4' and re.fullmatch(r'[0-9a-f]{64}', d.get('sha256', ''))
+        except (OSError, ValueError, TypeError, AttributeError):
+            bun = False
+        os.remove(tmp)
+        if not bun:
+            continue
+        clip = os.path.join(COADA, d['fisier'])
+        if _descarca(f'{LIVRARE}/sofia-{zi}/{zi}.mp4', clip + '.github', 900):
+            if _sha256(clip + '.github') == d['sha256']:
+                os.replace(clip + '.github', clip)
+                _scrie(man, d)
+            else:
+                os.remove(clip + '.github')
 
 
 def _lipsa(trimite, acum):
@@ -227,7 +280,7 @@ def _lipsa(trimite, acum):
     lipsa = [z for z in ((t.date() + datetime.timedelta(days=k)).isoformat() for k in (1, 2)) if z not in are]
     if lipsa:
         open(semn, 'w').write(azi)
-        trimite(f'⚠️ Lipsește clipul Sofiei pentru {", ".join(lipsa)}: sarcina zilnică nu l-a livrat pe Mini. '
+        trimite(f'⚠️ Lipsește clipul Sofiei pentru {", ".join(lipsa)}: fluxul zilnic de pe GitHub nu l-a livrat pe Mini. '
                 f'Primul trebuie să plece la 20:00 în ziua dinainte.')
 
 

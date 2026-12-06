@@ -8,6 +8,7 @@
   python3 zilnic.py livreaza <data>    -> manifestul și bucățile (<25 MB) în /mnt/user-data/outputs/de_postat/<data>/
   python3 zilnic.py compara <data> <clip de pe Mini, adus înapoi>  -> același video și audio decodat?
   python3 zilnic.py marcheaza <data>   -> zile/<data>.livrat (ziua nu mai e făcută a doua oară)
+  python3 zilnic.py publica <data>     -> release-ul GitHub „sofia-<data>” (clipul + manifestul); Mac mini-ul îl ia de acolo
 
 Numerele zilei le calculează codul (zi.numere), nu AI-ul; validatorul le compară cu ce scrie în text.
 """
@@ -72,7 +73,8 @@ def azi():
     return datetime.datetime.now(FUS).date()
 
 
-def tinta():
+def zile_de_facut():
+    """Zilele de mâine până peste 3 zile fără .livrat, cu numerele lor și promisiunea din teaserul de ieri."""
     zi = zi_mod()
     de_facut = []
     for k in (1, 2, 3):
@@ -86,7 +88,11 @@ def tinta():
                              nume={k_: zi.NUME[n[k_]] for k_ in ("zi", "luna", "an", "maine")},
                              articol=zi.articol(n["zi"]), text_scris=os.path.exists(os.path.join(ROOT, "zile", f"{d}.json")),
                              promis_ieri=promis))
-    print(json.dumps(dict(azi=azi().isoformat(), de_facut=de_facut), ensure_ascii=False, indent=1))
+    return de_facut
+
+
+def tinta():
+    print(json.dumps(dict(azi=azi().isoformat(), de_facut=zile_de_facut()), ensure_ascii=False, indent=1))
 
 
 # ------------------------------------------------------------ validatorul textului
@@ -275,21 +281,26 @@ def randeaza(data):
 
 
 # ------------------------------------------------------------ livrarea pe Mac mini
-def livreaza(data):
+def manifest_zi(data):
+    """Manifestul cozii de pe Mini: ora postării (20:00 România, în ziua dinainte), descrierea și titlul YouTube."""
     zi = zi_mod()
     z = json.load(open(os.path.join(ROOT, "zile", f"{data}.json"), encoding="utf-8"))
-    clip = os.path.join(ROOT, "out", f"sofia_{data}.mp4")
     d = datetime.date.fromisoformat(data) - datetime.timedelta(days=1)
     la = datetime.datetime(d.year, d.month, d.day, ORA_POSTARII, 0, tzinfo=FUS)
     if la.timestamp() < datetime.datetime.now(FUS).timestamp() + 30 * 60:
         sys.exit(f"ora postării ({la:%Y-%m-%d %H:%M}) e trecută sau prea aproape; nu-l livrez")
-    dir_ = os.path.join(IESIRE, data)
-    os.makedirs(dir_, exist_ok=True)
     n = zi.numere(data)
     titlu_youtube = (f"{LUNI[n['data'].month - 1]} {n['data'].day}, {n['data'].year} Numerology: {zi.articol(n['zi']).capitalize()} "
                      f"{n['zi']} Universal Day | 5 Moves & 1 Mistake")[:100]
-    manifest = dict(data_clip=data, fisier=f"{data}.mp4", posteaza_la=la.strftime("%Y-%m-%dT%H:%M:%S"), fus="Europe/Bucharest",
-                    utc=int(la.timestamp()), descriere=zi.descriere(z), titlu_youtube=titlu_youtube, stare="nou")
+    return dict(data_clip=data, fisier=f"{data}.mp4", posteaza_la=la.strftime("%Y-%m-%dT%H:%M:%S"), fus="Europe/Bucharest",
+                utc=int(la.timestamp()), descriere=zi.descriere(z), titlu_youtube=titlu_youtube, stare="nou")
+
+
+def livreaza(data):
+    clip = os.path.join(ROOT, "out", f"sofia_{data}.mp4")
+    manifest = manifest_zi(data)
+    dir_ = os.path.join(IESIRE, data)
+    os.makedirs(dir_, exist_ok=True)
     json.dump(manifest, open(os.path.join(dir_, f"{data}.json"), "w"), ensure_ascii=False, indent=1)
     parti = []
     with open(clip, "rb") as f:
@@ -324,6 +335,40 @@ def compara(data, adus):
     print("identic: video și audio decodat la fel ca clipul randat")
 
 
+DEPOZIT = os.environ.get("GITHUB_REPOSITORY", "birouvanzaribragadiru-glitch/novaria-date")
+
+
+def gh(*args):
+    """gh (pe GitHub Actions merge cu GITHUB_TOKEN). Întoarce rezultatul; codul îl verifică cine îl cheamă."""
+    return subprocess.run(["gh", *args], capture_output=True, text=True)
+
+
+def publica(data):
+    """Release-ul „sofia-<data>” cu clipul și manifestul (cu amprenta clipului). Clipul se urcă primul, manifestul ultimul:
+    Mini-ul ia doar ce are manifest, deci nu vede niciodată un clip pe jumătate. Republicarea înlocuiește fișierele."""
+    clip = os.path.join(ROOT, "out", f"sofia_{data}.mp4")
+    man = manifest_zi(data)
+    man.update(sha256=hashlib.sha256(open(clip, "rb").read()).hexdigest(), octeti=os.path.getsize(clip))
+    dir_ = os.path.join(ROOT, "out", "livrare", data)
+    os.makedirs(dir_, exist_ok=True)
+    video, cale_man = os.path.join(dir_, f"{data}.mp4"), os.path.join(dir_, f"{data}.json")
+    if os.path.exists(video):
+        os.remove(video)
+    os.link(clip, video)                                  # numele fișierului devine numele din release
+    json.dump(man, open(cale_man, "w"), ensure_ascii=False, indent=1)
+    tag = f"sofia-{data}"
+    if gh("api", f"repos/{DEPOZIT}/releases/tags/{tag}").returncode != 0:
+        r = gh("api", f"repos/{DEPOZIT}/releases", "-X", "POST", "-f", f"tag_name={tag}", "-f", f"name=Sofia {data}",
+               "-f", "make_latest=false", "-f", f"body=Clipul Sofiei pentru {data}. Se postează pe {man['posteaza_la'][:10]} la 20:00, ora României.")
+        if r.returncode != 0:
+            sys.exit(f"release-ul {tag} nu s-a creat: {(r.stdout + r.stderr).strip()[:300]}")
+    for f in (video, cale_man):
+        r = gh("release", "upload", tag, f, "--clobber", "--repo", DEPOZIT)
+        if r.returncode != 0:
+            sys.exit(f"{os.path.basename(f)} nu s-a urcat în {tag}: {(r.stdout + r.stderr).strip()[:300]}")
+    print(f"publicat: {tag} ({man['octeti'] / 1e6:.1f} MB), se postează pe {man['posteaza_la']}")
+
+
 def marcheaza(data):
     open(os.path.join(ROOT, "zile", f"{data}.livrat"), "w").write(datetime.datetime.now(FUS).isoformat(timespec="minutes") + "\n")
     print(f"marcat: zile/{data}.livrat")
@@ -332,7 +377,7 @@ def marcheaza(data):
 if __name__ == "__main__":
     a = sys.argv[1:]
     comenzi = dict(pregatire=pregatire, tinta=tinta, valideaza=valideaza, cuvinte=cuvinte, randeaza=randeaza,
-                   livreaza=livreaza, compara=compara, marcheaza=marcheaza)
+                   livreaza=livreaza, compara=compara, marcheaza=marcheaza, publica=publica)
     if not a or a[0] not in comenzi:
         sys.exit(__doc__)
     comenzi[a[0]](*a[1:])

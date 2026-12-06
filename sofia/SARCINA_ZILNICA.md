@@ -1,5 +1,7 @@
 # Sarcina zilnică: clipul Sofiei, de la text la Mac mini
 
+> **Din 6 dec. 2026 clipul zilnic îl face fluxul de pe GitHub (`automat.py`, `.github/workflows/sofia.yml`), fără credite din planul Claude.** Pașii de mai jos rămân pentru o rulare de mână, dintr-un chat legat de Mac mini, dacă fluxul cade.
+
 Rulează în fiecare dimineață, fără om. Face clipurile pentru zilele de **mâine până peste 3 zile** care nu sunt gata încă (de obicei doar una), apoi le pune pe Mac mini. Mini-ul le programează singur pe TikTok la 20:00, ora României, în ziua dinaintea datei clipului, și îi scrie lui Lucian pe Telegram. Nu întreba nimic și nu aștepta răspunsuri: Lucian nu e de față. Lucrezi în `novaria-date/sofia` (`cd` acolo).
 
 Reguli:

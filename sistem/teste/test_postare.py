@@ -27,6 +27,11 @@ if url.endswith('/v1/messages'):
     if os.environ.get('FAKE_CLAUDE_EROARE'):
         raspunde(400, {{'type': 'error', 'error': {{'type': 'invalid_request_error', 'message': os.environ['FAKE_CLAUDE_EROARE']}}}})
     raspunde(200, {{'content': [{{'type': 'text', 'text': 'ok'}}], 'usage': {{'input_tokens': 9, 'output_tokens': 1}}}})
+if '/releases/download/' in url:
+    sursa = os.path.join(os.environ.get('FAKE_LIVRARE', '/nu-exista'), *url.split('/releases/download/')[1].split('/'))
+    if not os.path.exists(sursa):
+        sys.exit(22)
+    open(a[a.index('-o') + 1], 'wb').write(open(sursa, 'rb').read()); sys.exit(0)
 if 'Bearer cheia-buna' not in intrare:
     raspunde(401, {{'error': 'Unauthorized'}})
 if url.endswith('/accounts/health'):
@@ -60,6 +65,8 @@ def trimite(text, sunet=True):
     mesaje.append(text)
 def apeluri():
     return [json.loads(x) for x in open(APELURI)] if os.path.exists(APELURI) else []
+def zernio():                                                  # doar apelurile spre Zernio (fără descărcările de pe GitHub)
+    return [x for x in apeluri() if '/releases/download/' not in x['args'][-1]]
 def curat():
     mesaje.clear()
     if os.path.exists(APELURI): os.remove(APELURI)
@@ -142,13 +149,13 @@ verifica(citeste('2026-12-03')['stare'] == 'programat' and citeste('2026-12-03')
          'după programare: starea și ID-ul se salvează, Lucian primește ora și comanda de anulare')
 # 8. până la ora postării nu se mai întâmplă nimic; după oră, „a apărut”
 curat(); postare.coada(trimite, acum=ORA)
-verifica(not apeluri() and not mesaje, 'clip deja programat, înainte de oră → niciun apel, niciun mesaj')
+verifica(not zernio() and not mesaje, 'clip deja programat, înainte de oră → niciun apel, niciun mesaj')
 postare.coada(trimite, acum=ORA + 20 * 60)
 verifica(citeste('2026-12-03')['stare'] == 'publicat' and mesaje == ['✅ Clipul Sofiei pentru 2026-12-03 a apărut pe TikTok; fișierul de pe Mini e șters.']
          and not os.path.exists(os.path.join(postare.COADA, '2026-12-03.mp4')),
          'după oră, TikTok confirmă → „a apărut” o singură dată, iar clipul de pe Mini se șterge')
 curat(); postare.coada(trimite, acum=ORA + 3600)
-verifica(not apeluri() and not mesaje, 'clip publicat → nu mai e verificat a doua oară')
+verifica(not zernio() and not mesaje, 'clip publicat → nu mai e verificat a doua oară')
 # 9. TikTok îl refuză → alarmă cu motivul
 curat(); manifest('2026-12-04')
 postare.coada(trimite, acum=ORA - 3600)
@@ -165,7 +172,7 @@ curat(); postare.opreste('2026-12-04', trimite)
 verifica(any(x['args'][-1].endswith('/posts/p1') and 'DELETE' in x['args'] for x in apeluri()) and citeste('2026-12-04')['stare'] == 'anulat'
          and mesaje == ['🛑 Clipul Sofiei pentru 2026-12-04 e anulat pe TikTok: nu se mai postează acolo.'], '/opreste <data> anulează postarea programată')
 curat(); postare.coada(trimite, acum=ORA + 3600)
-verifica(not apeluri(), 'clip anulat → coada nu-l mai atinge')
+verifica(not zernio(), 'clip anulat → coada nu-l mai atinge')
 # 10b. /opreste pe un clip deja publicat → Zernio refuză ștergerea; Lucian află că se scoate doar din TikTok
 curat(); os.remove(os.path.join(postare.COADA, '2026-12-04.json')); manifest('2026-12-04'); postare.coada(trimite, acum=ORA - 3600)
 os.environ.update(FAKE_COD_ID='400', FAKE_RASP_ID=json.dumps({'error': 'Published posts cannot be deleted', 'code': 'invalid_resource_state'}))
@@ -314,6 +321,41 @@ os.environ['FAKE_CLAUDE_EROARE'] = 'Your credit balance is too low to access the
 curat(); verifica(not claude_api.verifica(trimite) and 'credit balance is too low' in mesaje[-1] and 'Claude Console' in mesaje[-1],
                   'fără credit pe API: Lucian află motivul și ce are de făcut')
 os.environ.pop('FAKE_CLAUDE_EROARE')
+
+# 17. fluxul zilnic de pe GitHub (Lucian, 6 dec.): Mini-ul ia clipul din release-ul „sofia-<data>” și îl pune în coadă
+import hashlib  # noqa: E402
+os.environ['SOFIA_LIVRARE'] = 'https://github.test/x/releases/download'
+os.environ['FAKE_LIVRARE'] = LIV = os.path.join(TMP, 'livrare')
+importlib.reload(postare)
+for f in glob.glob(os.path.join(postare.COADA, '*')):
+    os.remove(f)
+open(os.path.join(postare.COADA, '.alarma_lipsa'), 'w').write('2099-01-01')
+def release(zi, continut=b'video-' * 500, **schimbat):
+    os.makedirs(os.path.join(LIV, f'sofia-{zi}'), exist_ok=True)
+    open(os.path.join(LIV, f'sofia-{zi}', f'{zi}.mp4'), 'wb').write(continut)
+    d = dict(data_clip=zi, fisier=f'{zi}.mp4', posteaza_la=f'{zi}T20:00:00', fus='Europe/Bucharest', utc=ORA + 10 * 86400,
+             descriere=f'text {zi}', stare='nou', sha256=hashlib.sha256(b'video-' * 500).hexdigest(), octeti=3000)
+    d.update(schimbat)
+    json.dump(d, open(os.path.join(LIV, f'sofia-{zi}', f'{zi}.json'), 'w'))
+ACUM = 1_796_588_400                                             # 6 dec. 2026, 22:20 ora României
+release('2026-12-08'); release('2026-12-11')
+curat(); postare.coada(trimite, acum=ACUM)
+verifica(open(os.path.join(postare.COADA, '2026-12-08.mp4'), 'rb').read() == b'video-' * 500 and citeste('2026-12-08')['descriere'] == 'text 2026-12-08',
+         'clipul de mâine-poimâine din GitHub ajunge în coadă: întâi clipul, întreg, apoi manifestul')
+verifica(not os.path.exists(os.path.join(postare.COADA, '2026-12-11.json')), 'zilele de peste mai mult de 3 zile nu se aduc încă')
+verifica(sorted(os.listdir(postare.COADA)) == ['.alarma_lipsa', '2026-12-08.json', '2026-12-08.mp4'],
+         'nu rămân fișiere pe jumătate în coadă')
+curat(); postare.coada(trimite, acum=ACUM + 300)
+verifica(not [x for x in apeluri() if '2026-12-08' in x['args'][-1] and '/releases/' in x['args'][-1]],
+         'un clip deja în coadă (sau deja postat: manifestul rămâne) nu se mai descarcă')
+release('2026-12-09', continut=b'stricat')
+curat(); postare.coada(trimite, acum=ACUM)
+verifica(not os.path.exists(os.path.join(postare.COADA, '2026-12-09.json')) and not os.path.exists(os.path.join(postare.COADA, '2026-12-09.mp4')),
+         'un clip care nu se potrivește cu amprenta din manifest nu intră în coadă (se reîncearcă la tura următoare)')
+release('2026-12-09', fisier='../alt.mp4')
+curat(); postare.coada(trimite, acum=ACUM)
+verifica(not os.path.exists(os.path.join(postare.COADA, '2026-12-09.json')) and not os.path.exists(os.path.join(TMP, 'alt.mp4')),
+         'un manifest cu alt nume de fișier decât ziua lui e refuzat')
 
 print(f'\n{reusite} verificări trecute')
 shutil.rmtree(TMP)
