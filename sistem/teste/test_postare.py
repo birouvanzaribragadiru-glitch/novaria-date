@@ -307,6 +307,8 @@ verifica(text == 'ok' and a['corp']['model'] == 'claude-haiku-5-5' and a['corp']
          and a['corp']['system'][0]['cache_control'] == {'type': 'ephemeral', 'ttl': '1h'} and 'cheie-claude' not in ' '.join(a['args'])
          and 'x-api-key: cheie-claude' in a['stdin'],
          'apelul merge cu modelul cerut, instrucțiunile în cache, iar cheia nu apare în lista de procese')
+curat(); claude_api.intreaba(claude_api.SONNET, 'salut', efort='low')
+verifica(apeluri()[-1]['corp'].get('output_config') == {'effort': 'low'}, 'efortul mic ajunge la API (output_config.effort), ca să gândească puțin')
 curat(); verifica(claude_api.verifica(trimite) and 'merge' in mesaje[-1], '/claudeapi: Lucian află că cheia merge')
 os.environ['FAKE_CLAUDE_EROARE'] = 'Your credit balance is too low to access the Anthropic API.'
 curat(); verifica(not claude_api.verifica(trimite) and 'credit balance is too low' in mesaje[-1] and 'Claude Console' in mesaje[-1],

@@ -1021,7 +1021,7 @@ open(os.path.join(fa, 'cerere_live_1.md'), 'w', encoding='utf-8').write(
 comun.scrie_json(os.path.join(fa, 'analiza_live_1.json'), {'gata_pana_la': 300, 'apeluri': [],
                                                            'momente': [{'start': 95, 'end': 130, 'scor': 9}, {'start': 200, 'end': 220, 'scor': 7}]})
 intrebari35 = []
-def intreaba_fals(model, continut, sistem='', max_tokens=4000, timeout=300):
+def intreaba_fals(model, continut, sistem='', max_tokens=4000, timeout=300, efort=None):
     intrebari35.append((model, sistem, continut))
     if model == claude_api.HAIKU:
         return 'Iată:\n```json\n{"gata_pana_la": 300, "apeluri": [], "momente": [{"start": 100, "end": 128, "scor": 8}, {"start": 400, "end": 420, "scor": 9}]}\n```', \
@@ -1054,8 +1054,8 @@ comun.scrie_json(os.path.join(f36, 'sesiune.json'), {'etapa': 'inregistrare', 'c
 cer36 = os.path.join(f36, 'cerere_live.md')
 open(cer36, 'w', encoding='utf-8').write('# Live @valbiti ÎN CURS\n100.0 | sunt la regim\n')
 raspunsuri36 = []
-def intreaba36(model, continut, sistem='', max_tokens=4000, timeout=300):
-    raspunsuri36.append((model, max_tokens))
+def intreaba36(model, continut, sistem='', max_tokens=4000, timeout=300, efort=None):
+    raspunsuri36.append((model, max_tokens, efort))
     r = raspunsuri36_coada.pop(0)
     if isinstance(r, Exception):
         raise r
@@ -1072,9 +1072,9 @@ verifica(clipper_api.activ() and clipper_api.la_api(cer36) and f36 not in buf36.
          'cu analiza pe API, sarcina nu mai primește cererea live (n-o fac amândouă)')
 ba.lucru_api(); asteapta_firele()
 an36 = comun.citeste_json(os.path.join(f36, 'analiza_live.json'))
-verifica(an36.get('momente', [{}])[0].get('titlu') == 'Biți la regim' and raspunsuri36[0] == (claude_api.SONNET, 32000)
+verifica(an36.get('momente', [{}])[0].get('titlu') == 'Biți la regim' and raspunsuri36[0] == (claude_api.SONNET, 32000, 'low')
          and not os.path.exists(cer36 + '.api') and os.path.exists(os.path.join(comun.ACASA, 'api_cost.jsonl')),
-         'Mini-ul trimite cererea la Sonnet și scrie singur analiza_live.json (cu loc de gândire, cu costul notat)')
+         'Mini-ul trimite cererea la Sonnet, cu efort mic (gândire puțină: costul), și scrie singur analiza_live.json, cu costul notat')
 os.replace(os.path.join(f36, 'analiza_live.json'), os.path.join(f36, 'analiza_live_1.json'))   # cum face banda după ce o aplică
 time.sleep(1.1); open(cer36, 'w', encoding='utf-8').write('# Live @valbiti ÎN CURS — cererea 2\n')
 raspunsuri36_coada = [RuntimeError('API-ul Claude a răspuns 529: Overloaded'), RuntimeError('API-ul Claude a răspuns 529: Overloaded')]

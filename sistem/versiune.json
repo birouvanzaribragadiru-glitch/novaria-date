@@ -1,10 +1,10 @@
 {
- "versiune": "1.63",
- "noutati": "limita TikTok de 15 postări în 24 h numărată după ora reală; refuzul TikTok întoarce clipul în coadă",
+ "versiune": "1.64",
+ "noutati": "analiza prin API cu efort mic: mult mai ieftină",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "5e53d32522e0a258f8d50941f526b9bca8f47a93378a8d38e90b8ca9da1dd852"
+   "sha256": "6d88ccecf43930f02dd7867ea200c104dbe5d1e13c60d1577c281a287ab50173"
   },
   {
    "nume": "clipper.py",
@@ -64,11 +64,11 @@
   },
   {
    "nume": "claude_api.py",
-   "sha256": "db932316822e2566c0209a9288ec9b6d673aa18d4d8f0da52ae0d680ed393fca"
+   "sha256": "67a2989387cecc5f559fd3bc9e7ed2be804cdee06f84e2135b004b434af369b5"
   },
   {
    "nume": "clipper_api.py",
-   "sha256": "523a339253a69c843aee0df84f0ee379f4979419c5f7d4a43960cf5c01e2b58a"
+   "sha256": "256bb45289bc8120050313c9ea2c44be82cd4b5106af45d96f076eee6c26c861"
   }
  ]
 }

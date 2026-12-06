@@ -22,6 +22,7 @@ MAX_PERECHI = 12
 MODEL = claude_api.SONNET                                 # ales pe 4 dec.: Haiku nota prea jos și sărea avertismentele
 STARE = os.path.join(DATE, 'analiza_api.json')            # {ok, motiv, la}: API-ul refuză → sarcina preia o oră, apoi reîncerc
 LUCRU_MAX = 3                                             # cereri la API în paralel
+EFORT = 'low'                                             # Lucian, 6 dec.: „scade costul extrem de mult” (gândirea era ~80% din ieșire)
 MARCAJ_VECHI = 15 * 60                                    # un marcaj de lucru mai vechi e al unui fir mort (Mini repornit)
 NU_RAMANE_LA_API = 20 * 60                                # după atât fără rezultat, sarcina o ia oricum
 REFUZ_CONT = re.compile(r'credit|authentication|x-api-key|permission|billing', re.I)
@@ -132,7 +133,7 @@ def verifica_imaginea(cale):
     date = {k: v.get(k) for k in ('creator', 'titlu', 'tip', 'scor_analiza', 'durata', 'text')}
     try:
         text, uz = claude_api.intreaba(MODEL, [claude_api.imagine(v['plansa']), {'type': 'text', 'text': json.dumps(date, ensure_ascii=False)}],
-                                       sistem=sistem, max_tokens=8000)
+                                       sistem=sistem, max_tokens=8000, efort=EFORT)
         r = raspuns_json(text)
         scor = float(r.get('scor'))
     except (OSError, KeyError, TypeError, RuntimeError, ValueError) as e:
@@ -180,7 +181,7 @@ def raspuns_json(text):
 
 def analizeaza(cerere, model):
     """Analiza unei cereri cu un model. Întoarce (analiza, uz)."""
-    text, uz = claude_api.intreaba(model, cerere, sistem=instructiuni(cerere), max_tokens=32000, timeout=600)   # gândirea intră în max_tokens
+    text, uz = claude_api.intreaba(model, cerere, sistem=instructiuni(cerere), max_tokens=32000, timeout=600, efort=EFORT)
     analiza = raspuns_json(text)
     if not isinstance(analiza.get('momente', []), list) or not isinstance(analiza.get('apeluri', []), list):
         raise ValueError('lipsesc listele `momente` / `apeluri`')

@@ -13,13 +13,15 @@ HAIKU = 'claude-haiku-5-5'
 SONNET = 'claude-sonnet-5-5'
 
 
-def intreaba(model, continut, sistem='', max_tokens=4000, timeout=300):
+def intreaba(model, continut, sistem='', max_tokens=4000, timeout=300, efort=None):
     """Un mesaj la Claude. `continut`: text sau listă de blocuri (text / imagine). Întoarce (textul răspunsului, uz).
     Ridică RuntimeError cu motivul dat de API (cheie greșită, credit terminat, model indisponibil)."""
     cheie = postare.citeste_chei().get('anthropic')
     if not cheie:
         raise RuntimeError('nu e salvată nicio cheie API Claude (trimite-o botului cu /claudeapi <cheie>)')
     corp = {'model': model, 'max_tokens': max_tokens, 'messages': [{'role': 'user', 'content': continut}]}
+    if efort:                                             # „low”: gândește puțin sau deloc; gândirea era cea mai mare parte din cost
+        corp['output_config'] = {'effort': efort}
     if sistem:                                            # instrucțiunile se repetă la fiecare cerere: le ține o oră în cache
         corp['system'] = [{'type': 'text', 'text': sistem, 'cache_control': {'type': 'ephemeral', 'ttl': '1h'}}]   # cererile vin la ~5–30 min
     fd, tmp = tempfile.mkstemp(dir=postare.ACASA, suffix='.json')
