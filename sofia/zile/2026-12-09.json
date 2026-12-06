@@ -1,0 +1,59 @@
+{
+  "data": "2026-12-09",
+  "numere": {"zi": 22, "luna": 4, "an": 1, "maine": 5},
+  "text": {
+    "hook": "Tomorrow, December ninth, is a twenty-two day in numerology. Do these five things, and avoid the one mistake almost everyone makes on a twenty-two.",
+    "calcul": "The date reduces to twenty-two, a master number. Inside a four month. Inside a one year.",
+    "trio": ["One opens.", "Four builds.", "Twenty-two constructs."],
+    "esenta": "Twenty-two rules your vision, your discipline, your legacy, and the plans big enough to outlast you.",
+    "intro_miscari": "Here are the five moves for a twenty-two day. Number two is the one people skip.",
+    "miscari": [
+      "One. Write your big plan on one page, start to finish.",
+      "Two. Break it into steps, and do the first one today.",
+      "Three. Tell one person who can actually help you build it.",
+      "Four. Block two hours in your calendar, and protect them.",
+      "Five. Repair one thing at home you keep stepping around."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number two matters most. A master number gives you the vision. Only steps make it real.",
+    "soapta": "One brick today. The house comes later.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: map the whole project, delegate the details, and deliver one piece people can use. Steady building wins.",
+    "cuplu": "In love: plan one thing together for next year, on paper.",
+    "single": "Single? Know the life you want, not just the type.",
+    "greseala": "And the mistake almost everyone makes on a twenty-two:",
+    "exemple": [
+      "planning forever and never pouring the foundation,",
+      "carrying the whole project alone,",
+      "shrinking the dream because it feels too big."
+    ],
+    "umbra": "That's doubt, dressed up as being realistic.",
+    "teaser": "And tomorrow? December tenth is a five. The number of change, and the freedom you've been craving."
+  },
+  "ecran": {
+    "trio": [
+      {"titlu": ["NEW CHAPTERS"]},
+      {"titlu": ["BUILD"]},
+      {"icon": "bricks", "titlu": ["LAY THE", "FOUNDATION"]}
+    ],
+    "esenta": {"etichete": ["VISION", "DISCIPLINE", "LEGACY", "BIG PLANS"], "ancore": ["vision", "discipline", "legacy", "plans"]},
+    "miscari": [
+      {"icon": "pen", "titlu": ["ONE-PAGE", "PLAN"], "recap": "WRITE THE PLAN"},
+      {"icon": "bricks", "titlu": ["DO STEP ONE", "TODAY"], "recap": "DO STEP ONE TODAY"},
+      {"icon": "people", "titlu": ["TELL ONE", "WHO CAN HELP"], "recap": "TELL A HELPER"},
+      {"icon": "hourglass", "titlu": ["BLOCK", "TWO HOURS"], "recap": "BLOCK TWO HOURS"},
+      {"icon": "house_fix", "titlu": ["REPAIR ONE", "THING AT HOME"], "recap": "REPAIR ONE THING"}
+    ],
+    "sare": 2,
+    "munca": {"randuri": ["MAP THE PROJECT", "DELEGATE DETAILS", "DELIVER ONE PIECE"], "ancore": ["map", "delegate", "deliver"], "bife": ["project", "details", "use"]},
+    "cuplu": {"icon": "calendar", "titlu": ["COUPLES", "PLAN IT TOGETHER"]},
+    "single": {"icon": "key", "titlu": ["SINGLE", "NAME THE LIFE"], "sub": "NOT A TYPE", "ancora": "not"},
+    "exemple": [
+      {"icon": "calendar", "titlu": ["PLANNING", "FOREVER"], "x": "foundation"},
+      {"icon": "bricks", "titlu": ["CARRYING IT", "ALONE"], "x": "alone"},
+      {"icon": "star", "titlu": ["SHRINKING", "THE DREAM"], "x": "big"}
+    ],
+    "umbra": {"cuvinte": ["DOUBT", "DRESSED UP AS", "REALISM"], "ancore": ["doubt", "dressed", "realistic"]},
+    "teaser": {"titlu": ["CHANGE AND", "FREEDOM"]}
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "data": "2026-12-08",
+  "numere": {"zi": 3, "luna": 4, "an": 1, "maine": 22},
+  "text": {
+    "hook": "Tomorrow, December eighth, is a three day in numerology. Do these five things, and avoid the one mistake almost everyone makes on a three.",
+    "calcul": "The date reduces to three. Inside a four month. Inside a one year.",
+    "trio": ["One opens.", "Four builds.", "Three speaks."],
+    "esenta": "Three rules your voice, your creativity, your joy, and the words you've been holding back.",
+    "intro_miscari": "Here are the five moves for a three day. Number four is the one people skip.",
+    "miscari": [
+      "One. Give one honest compliment out loud, to someone's face.",
+      "Two. Make something with your hands: a sketch, a meal, a song.",
+      "Three. Share one thing you made, even if it's unpolished.",
+      "Four. In one conversation, say what you really think, kindly.",
+      "Five. Call the friend who always makes you laugh."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number four matters most. A three gives your words extra reach. Spend it on what's true.",
+    "soapta": "Say it. Your voice was made for this.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: speak up early in the meeting, pitch the big idea, and write messages people enjoy reading. A clear voice wins.",
+    "cuplu": "In love: tell them one thing you admire, out loud, today.",
+    "single": "Single? Start a real conversation, not another emoji.",
+    "greseala": "And the mistake almost everyone makes on a three:",
+    "exemple": [
+      "gossiping because it feels like connection,",
+      "joking so nobody notices you're hurt,",
+      "posting for likes instead of saying something real."
+    ],
+    "umbra": "That's hiding, dressed up as fun.",
+    "teaser": "And tomorrow? December ninth is a twenty-two. The master builder number, and the big plan you finally start building."
+  },
+  "ecran": {
+    "trio": [
+      {"titlu": ["NEW CHAPTERS"]},
+      {"titlu": ["BUILD"]},
+      {"icon": "sun", "titlu": ["SPEAK", "WITH JOY"]}
+    ],
+    "esenta": {"etichete": ["VOICE", "CREATIVITY", "JOY", "WORDS"], "ancore": ["voice", "creativity", "joy", "words"]},
+    "miscari": [
+      {"icon": "heart", "titlu": ["GIVE ONE", "COMPLIMENT"], "recap": "GIVE A COMPLIMENT"},
+      {"icon": "pen", "titlu": ["MAKE", "SOMETHING"], "recap": "MAKE SOMETHING"},
+      {"icon": "star", "titlu": ["SHARE IT", "UNPOLISHED"], "recap": "SHARE IT UNPOLISHED"},
+      {"icon": "talk", "titlu": ["SAY WHAT YOU", "REALLY THINK"], "recap": "SAY WHAT YOU THINK"},
+      {"icon": "people", "titlu": ["CALL YOUR", "FUNNY FRIEND"], "recap": "CALL A FUNNY FRIEND"}
+    ],
+    "sare": 4,
+    "munca": {"randuri": ["SPEAK UP EARLY", "PITCH THE BIG IDEA", "WRITE TO BE READ"], "ancore": ["speak", "pitch", "write"], "bife": ["meeting", "idea", "reading"]},
+    "cuplu": {"icon": "heart", "titlu": ["COUPLES", "SAY IT OUT LOUD"]},
+    "single": {"icon": "talk", "titlu": ["SINGLE", "TALK FOR REAL"], "sub": "NOT AN EMOJI", "ancora": "not"},
+    "exemple": [
+      {"icon": "people", "titlu": ["GOSSIP AS", "BONDING"], "x": "connection"},
+      {"icon": "shield", "titlu": ["JOKING", "IT AWAY"], "x": "hurt"},
+      {"icon": "star", "titlu": ["POSTING", "FOR LIKES"], "x": "real"}
+    ],
+    "umbra": {"cuvinte": ["HIDING", "DRESSED UP AS", "FUN"], "ancore": ["hiding", "dressed", "fun"]},
+    "teaser": {"titlu": ["MASTER", "BUILDER"]}
+  }
+}
