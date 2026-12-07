@@ -271,6 +271,7 @@ def randeaza(data):
     aud = os.path.join(ROOT, "audio_zile", data)
     if not (os.path.exists(os.path.join(aud, "voice_raw.mp3")) and os.path.exists(os.path.join(aud, "words.json"))):
         sys.exit(f"lipsesc {aud}/voice_raw.mp3 sau words.json")
+    os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)   # pe o mașină curată (GitHub) dosarul nu există
     out = zi.clip(os.path.join(ROOT, "zile", f"{data}.json"))
     durata, lufs = masoara(out)
     foaie = os.path.join(ROOT, "out", f"foaie_{data}.png")
