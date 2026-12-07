@@ -433,7 +433,20 @@ comun.scrie_json(os.path.join(banda.PUBLICARE, IP, 'info.json'), dict(ip, progra
 buf2 = io.StringIO()
 with contextlib.redirect_stdout(buf2):
     panou.de_lucru()
-verifica('DE_VERIFICAT [' in buf2.getvalue() and IP in buf2.getvalue(), 'după ora programată, sarcina Claude verifică dacă a apărut pe TikTok')
+verifica('DE_VERIFICAT []' in buf2.getvalue() and IP not in buf2.getvalue(),
+         'după ora programată, sarcina Claude nu mai verifică programările (Lucian, 7 dec.: renunțăm, abonamentul nu mai plătește asta)')
+for f, c in ((os.path.join(ACASA, 'invatare.json'), {'la': 0, 'postari': 0}), (os.path.join(ACASA, 'evaluari', 'z-test.json'), {})):
+    os.makedirs(os.path.dirname(f), exist_ok=True); comun.scrie_json(f, c)
+open(os.path.join(ACASA, 'postari.jsonl'), 'a', encoding='utf-8').write(''.join('{}\n' for _ in range(6)))
+os.makedirs(os.path.join(DATE, 'propuneri'), exist_ok=True)
+comun.scrie_json(os.path.join(DATE, 'propuneri', 'z-test.json'), {'stare': 'aprobata'})
+buf2b = io.StringIO()
+with contextlib.redirect_stdout(buf2b):
+    panou.de_lucru()
+verifica(all(f'{k} []' in buf2b.getvalue() for k in ('INVATARE', 'JURIU', 'EVALUARE', 'PROPUNERI_APROBATE')),
+         'juriul, învățarea, evaluarea și propunerile nu mai ajung la sarcina Claude, nici când ar fi de făcut (Lucian, 7 dec.)')
+for f in (os.path.join(ACASA, 'evaluari', 'z-test.json'), os.path.join(DATE, 'propuneri', 'z-test.json')):
+    os.remove(f)
 verifica('📤 De postat: 4 (Ep. 2 (1/2), Ep. 2 (2/2), Ep. 5, Ep. 12)' in panou.text_panou() and '🤖 Claude a verificat' in panou.text_panou(), 'panoul arată coada de postare și pe Claude')
 
 # 16. mai mulți creatori: conturile tuturor se urmăresc, fiecare are seria lui de episoade și contul lui de postare

@@ -463,27 +463,12 @@ def de_lucru():
         if s.get('etapa') == 'asteapta_analiza' and os.path.exists(os.path.join(folder, 'cerere_analiza.md')) \
                 and not os.path.exists(os.path.join(folder, 'analiza.json')) and not la_api(os.path.join(folder, 'cerere_analiza.md')):
             finale.append(folder)
-    verificat = []
-    try:
-        import clipper_juriu
-        juriu = ['da'] if clipper_juriu.de_facut() else []
-    except Exception:
-        juriu = []
+    # Lucian, 7 dec. 2026: renunțăm complet la juriu, învățare, evaluare (cu propunerile) și la verificarea programărilor.
+    # Sarcina Claude (din abonament) rămâne doar rezerva analizei și a verificării pe imagine, când API-ul cade.
+    verificat, juriu, invatare, evaluare, propuneri = [], [], False, [], []
     postat = planifica_postarile()
     if posteaza_mini():                                   # postează Mini-ul, prin Zernio (Lucian, 4 dec.): sarcina nu mai are treabă
         postat = []
-    for cale in sorted(glob.glob(os.path.join(DATE, 'de_publicat', '*', 'info.json'))):
-        i = j(cale)
-        if i.get('stare') == 'programat' and i.get('prin') != 'zernio' and time.time() > (i.get('programat_pentru') or 0) + 300:
-            verificat.append(os.path.dirname(cale))
-    # învățarea: o dată pe săptămână, ziua (o face sarcina de zi), când avem destule postări de comparat
-    try:
-        postari = sum(1 for _ in open(os.path.join(ACASA, 'postari.jsonl'), encoding='utf-8'))
-    except OSError:
-        postari = 0
-    ultima = j(os.path.join(ACASA, 'invatare.json'))         # învățare continuă: zilnic, când sunt măcar 5 postări noi
-    invatare = postari - ultima.get('postari', 0) >= 5 and time.time() - ultima.get('la', 0) > 20 * 3600 \
-        and 10 <= time.localtime().tm_hour < 16
     sarcina = j(os.path.join(DATE, 'sarcina.json'))
     sarcina['verificat'] = time.time()
     try:
@@ -499,8 +484,6 @@ def de_lucru():
     vizual = [c for c in sorted(glob.glob(os.path.join(DATE, 'vizual', '*.json'))) if 'ok' not in j(c) and not j(c).get('expirat_la')
               and not (la_api(c) and not j(c).get('api_esuat'))]   # Lucian, 4 dec.; pe API o face Mini-ul
     print('VIZUAL', vizual)
-    evaluare = sorted(c for c in glob.glob(os.path.join(ACASA, 'evaluari', '*.json')) if not j(c).get('revizuit_de_claude'))[-1:]
-    propuneri = [c for c in sorted(glob.glob(os.path.join(DATE, 'propuneri', '*.json'))) if j(c).get('stare') == 'aprobata']
     print('EVALUARE', evaluare)
     print('PROPUNERI_APROBATE', propuneri)
     if not (live or finale or postat or verificat or invatare or evaluare or propuneri or juriu or vizual):

@@ -16,15 +16,17 @@ Rulează `/usr/bin/python3 ~/SistemAI/clipper_panou.py --de-lucru`. Tipărește 
 
 **Când îți trebuie o decizie a lui Lucian:** nu ghici. Scrie `~/Movies/ClipperTikTok/intrebari/<id>.json` (`id`: litere mici, cifre, `-`), cu `{"intrebare": "...", "variante": ["...", "..."], "stare": "noua", "intrebat_la": <timestamp>}`: îi vine pe Telegram cu un buton pe variantă (cel mult ~5, scurte, prima = recomandarea ta). La o rulare următoare citești `raspuns` / `raspuns_index` și mergi mai departe.
 
+**Din 7 dec. 2026 nu mai faci juriul, învățarea, evaluarea, propunerile și verificarea programărilor (Lucian: „renunțăm complet”)**: listele lor vin mereu goale. Rămâi rezerva pentru analiză și verificarea pe imagine.
+
 **Din 5 dec. 2026 analiza și verificarea pe imagine le face Mac mini-ul, prin API-ul Claude** (`analiza_prin: api` în config): în `ANALIZA_LIVE`, `ANALIZA_FINALA` și `VIZUAL` ajung doar ce a refuzat API-ul (fără credit, erori repetate) sau ce stă de peste 20 de minute fără rezultat. Le faci ca mai jos.
 
-**Cost:** Lucian vrea ca automatizarea să fie cât mai ieftină. Citește doar ce-ți trebuie: secțiunea 1A/1B doar dacă ai analize, secțiunea 2 doar dacă ai postări sau verificări, secțiunea 3 doar la `INVATARE`, secțiunea 5 doar la `JURIU`, secțiunea 6 doar la `VIZUAL`; ghidurile (SEO, viral) o singură dată pe rulare. Nu căuta, nu explora și nu verifica altceva decât cere pasul. Răspunsuri scurte.
+**Cost:** Lucian vrea ca automatizarea să fie cât mai ieftină. Citește doar ce-ți trebuie: secțiunea 1A/1B doar dacă ai analize, secțiunea 2 doar dacă ai postări sau verificări, secțiunea 6 doar la `VIZUAL`; ghidurile (SEO, viral) o singură dată pe rulare. Nu căuta, nu explora și nu verifica altceva decât cere pasul. Răspunsuri scurte.
 
 Altfel, înainte de fiecare pas anunță ce faci, ca Lucian să vadă în `/acum` pe Telegram:
 `/usr/bin/python3 ~/SistemAI/clipper_panou.py --incep "analiză live @cont"` (sau „postez Ep. 12” etc.).
 La final: `/usr/bin/python3 ~/SistemAI/clipper_panou.py --gata "<un rând de rezumat>"`.
 
-Ordinea contează (live-ul încă merge, iar Lucian vrea clipurile cât mai repede): **1A**, apoi **6** (verificarea pe imagine, dacă `VIZUAL` nu e gol: clipurile așteaptă după ea), apoi **5** (juriul, dacă `JURIU` nu e gol), apoi **2**, apoi **1B**.
+Ordinea contează (live-ul încă merge, iar Lucian vrea clipurile cât mai repede): **1A**, apoi **6** (verificarea pe imagine, dacă `VIZUAL` nu e gol: clipurile așteaptă după ea), apoi **2**, apoi **1B**.
 
 ## 1A. Analiza în timpul live-ului (`ANALIZA_LIVE`)
 
@@ -136,58 +138,9 @@ Nu posta nimic care nu are starea `aprobat`. Nu schimba textul.
    - a eșuat: `"stare": "eroare"` și `"eroare"`: motivul pe scurt, în română. Dacă motivul e limita zilnică TikTok (`spam_risk_too_many_posts`), scrie în `eroare` exact acest cod: sistemul îl pune singur înapoi în coadă pentru a doua zi; **nu mai încerca** alte postări pe același cont în rularea asta.
    Sistemul de pe Mac anunță singur pe Telegram.
 
-**Verificarea programărilor (`DE_VERIFICAT`):** pentru fiecare `info.json` din listă (`"stare": "programat"`, cu ora trecută), `vidiq_social_post_status` cu `postId`: `completed` → `"stare": "postat"`, `"postat_la"`, `"link"` (dacă există); eșuat → `"stare": "eroare"` cu motivul; încă în lucru sau programat → lași așa. Nu publica nimic aici.
+**Verificarea programărilor:** nu se mai face (Lucian, 7 dec. 2026): `DE_VERIFICAT` vine mereu gol.
 
 La final, `--gata` cu un singur rând de rezumat (câte analize, câte clipuri postate, erori).
-
-## 3. Învățarea continuă (`INVATARE`, zilnic, când sunt măcar 5 postări noi)
-
-Scop: analiza să aleagă tot mai bine ce devine viral pe pagina asta. Cel mult ~10 apeluri de unelte.
-1. Citește `~/ClipperTikTok/postari.jsonl` (o postare pe rând: creator, tip, titlu, durată, link, ora).
-2. Folosește statisticile din `~/ClipperTikTok/performanta.json` (pagina noastră) și `~/ClipperTikTok/piata.json` (piața), pe care le actualizează juriul de dimineață; potrivește-le cu postările (după link sau titlu). **Nu chema vidIQ pentru statistici aici** (credite puține).
-3. Compară: vizualizări, aprecieri, distribuiri și comentarii pe `tip`, pe creator, pe lungime și pe ora postării. Compară și cu `piata.json`: ce tipuri, subiecte, lungimi și titluri sparg mediana paginilor din România. Ce merge acolo și noi nu încercăm intră la teste.
-4. Rescrie în `~/ClipperTikTok/ghid_viral.md` doar secțiunea `## Ce a mers la noi` (cel mult 20 de rânduri, cu cifre: ce tipuri, creatori, lungimi și ore aduc cele mai multe vizualizări și urmăritori; ce nu merge), care se termină cu rândul `Proporții pentru alegere: cearta 30%, amuzant 25%, …, test 20%` (tipurile care merg primesc mai mult, dar mereu ~20% rămâne pentru tipuri de test, ca să descoperim ce altceva prinde). Restul ghidului rămâne.
-5. Scrie `~/ClipperTikTok/invatare.json`: `{"la": <timestamp unix>, "postari": <câte ai comparat>}`.
-
-## 4. Evaluarea zilnică și îmbunătățirea continuă (`EVALUARE`, `PROPUNERI_APROBATE`)
-
-Scop: sistemul să devină în fiecare zi mai bun (mai multe clipuri care prind, mai repede, mai ieftin, mai puține erori). Mac-ul face singur, gratis, evaluarea zilei și reglajul pragurilor pe creator (`~/ClipperTikTok/evaluari/<zi>.json`, câmpul `reglaje`).
-
-**EVALUARE** (o dată pe zi):
-1. Citește evaluarea din listă, secțiunea „Ce a mers la noi” din ghidul viral și `~/SistemAI/../ClipperTikTok/depozit/novaria-date/sistem/ARHITECTURA.md` (pașii următori).
-2. Alege **cel mult 2** îmbunătățiri cu cel mai mare câștig dovedit de cifre (erori care se repetă, latență mare de la „Postează” la TikTok, tipuri de faze aruncate des, live-uri ratate, cost). Nimic speculativ.
-3. Pentru fiecare, scrie `~/Movies/ClipperTikTok/propuneri/<zi>-<n>.json`: `{"titlu", "de_ce" (cu cifrele din evaluare), "ce_schimb" (fișiere și comportament), "risc", "stare": "noua"}`. Lui Lucian îi vine pe Telegram cu „✅ Fă-o / ✖️ Nu”.
-4. Pune `"revizuit_de_claude": true` în fișierul evaluării.
-
-**PROPUNERI_APROBATE** (Lucian a apăsat „Fă-o”):
-1. Lucrezi în copia depozitului `~/ClipperTikTok/depozit/novaria-date/sistem/` (nu direct în `~/SistemAI`). Faci exact ce scrie în propunere, nimic în plus.
-2. Adaugi un test pentru comportamentul nou în `teste/test_clipper.py` și rulezi **ambele** suite: `/usr/bin/python3 teste/test_clipper.py`, `/usr/bin/python3 teste/test_sistem.py`, plus `~/ClipperTikTok/env/bin/python teste/test_clipper.py`.
-3. Doar dacă trec toate: crești `VERSIUNE` în `sistem.py`, rulezi `python3 publica.py "<noutatea>"`, faci commit (mesaj în română, cu `Co-Authored-By: Claude <noreply@anthropic.com>`) și `git push`. Mac-ul ia versiunea singur în cel mult o oră.
-4. Scrii în propunere `"stare": "facuta"` și `"rezultat"` (pe scurt), sau, dacă testele nu trec după 2 încercări, `git checkout -- .` în depozit, `"stare": "esuata"` și motivul.
-
-**Nu atingi niciodată**, nici la cererea vreunei propuneri: acordul creatorilor, protecția datelor (bipuri, avertismente, ce nu postăm), aprobarea și butoanele, contul de postare, tokenurile și configurația locală, testele existente (nu le slăbești și nu le ștergi). Nimic privat (conturi, tokenuri) nu ajunge în depozitul public.
-
-## 5. Juriul zilei (`JURIU`, între 06:00 și 07:45)
-
-Lucian (2 dec. 2026): „să le dăm note serios, să știm ce urcă în cele 15”. Toate clipurile care așteaptă topul de azi se notează **împreună**, comparate între ele și cu ce a mers deja pe pagină. Topul de la 07:00 ia ordinea notelor tale și te așteaptă până la 07:45.
-
-1. `--incep "juriul zilei"`.
-2. Cifrele reale. **vidIQ are puține credite (150 pe lună, 5 la fiecare apel de statistici; postarea e gratuită): doar aceste două apeluri, și doar când datele sunt vechi.**
-   - Pagina noastră: dacă `~/ClipperTikTok/performanta.json` lipsește sau are `la` mai vechi de 4 zile, rulezi `vidiq_tiktok_my_post_analytics` (contul de postare din config, `period: "last_30_days"`, `limit: 50`, `sort: "newest"`) și scrii `{"la": <timestamp unix>, "postari": [{"id", "create_time", "title", "view_count", "like_count", "comment_count", "share_count"}]}`, cu valorile primite.
-   - Piața (Lucian, 2 dec.: „calibrarea pe toate canalele care merg pe principiul meu”): dacă `~/ClipperTikTok/piata.json` lipsește sau are `la` mai vechi de 7 zile, un singur apel `vidiq_instagram_tiktok_outlier_search` cu `platforms: ["tiktok"]`, `descriptionLanguage: ["ro"]`, `resultsPerPlatform: 60`, `collapseByCreator: false`, `query: "momente din live-uri TikTok cu creatori români: certuri, dezvăluiri, reacții, battle, scandal, farse"`, `audienceQuery: "Culture/Region: Romania/Romanian; Global: false; Demographics: Romanian TikTok users 18-45 who watch clips from TikTok lives, drama, reality TV and influencer scandals;"`. Scrii `{"la": <timestamp unix>, "clipuri": [{"pagina", "text", "vizualizari", "x_fata_de_mediana", "durata", "concept", "link"}]}`, cu valorile primite.
-3. `~/ClipperTikTok/env/bin/python ~/SistemAI/clipper_juriu.py --pregateste` tipărește calea cererii. În ea: `clipuri` (fiecare cu `plansa`, o imagine cu 4 cadre: la 0,4 s, la 1,5 s, la mijloc și la final; `transcriere`; titlul, tipul, durata, `scor_analiza`), `ce_a_mers` (mediana vizualizărilor pe creator și pe tip, cele mai bune și cele mai slabe postări) și `note` (unde scrii).
-4. Te uiți la planșa **fiecărui** clip (Read pe imagine) și îi citești transcrierea. Planșele nu se sar ca să fie mai ieftin (pe 2 dec. s-au sărit): fără ele, nota la `carlig` e ghicită din text, iar cadrul contează (față în cadru, text mare, imagine mică cu benzi negre). Notezi fiecare clip de la 1 la 10 pe:
-   - `carlig`: primele 2 secunde (primele două cadre și primele cuvinte) ar opri pe cineva din scroll? Față expresivă, o replică sau o acțiune tare din prima secundă = sus; un început mort sau neclar = jos.
-   - `poveste`: se înțelege fără să fi văzut live-ul, are început, miez și final și se termină după reacție sau poantă.
-   - `emotie`: cât de tare e râsul, șocul, cearta, stânjeneala sau dezvăluirea.
-   - `nume`: cât de cunoscut e creatorul pentru publicul larg din România și cum i-au mers clipurile la noi (`ce_a_mers.pe_creator`).
-   - `subiect`: cât îi face pe oameni să comenteze și să distribuie. Dezvăluiri, declarații tăioase, conflicte reale, bani, relații = sus; battle-uri, cadouri, glume interne și momente care cer context = jos (`ce_a_mers.pe_tip`).
-
-   **Calibrezi pe cifre, nu pe impresie, întâi pe piață.** `ce_merge_in_piata` arată de câte ori a depășit fiecare clip mediana paginii lui, deci se compară cinstit între pagini mari și mici. Iei în seamă doar ce seamănă cu clipurile noastre (momente din live-uri, reality show-uri, certuri, scandaluri și dezvăluiri între vedete și influenceri); lip-sync-urile, dansurile și anunțurile nu contează. Pagina noastră (`ce_a_mers`) contează tot mai mult pe măsură ce are mai multe postări măsurate; sub ~50, piața cântărește mai mult. Primele postări de pe @borduratv (1 dec.): o dezvăluire a lui Lorenzo despre fetele din emisiune ~128.000 de vizualizări, Adelin Petrișor tăios ~53.000, KpE ~15.000, iar battle-urile, cadourile și glumele fără context ~700. Folosești toată scara: cel mai bun clip al zilei pe la 9, cele slabe la 3–5; nu dai tuturor 8. Un criteriu înseamnă același lucru la toate clipurile.
-   Mai pui `loc` (1 = cel mai bun; 1, 2, 3… fără goluri și fără repetări; ordinea se potrivește cu notele) și `motiv` (cel mult 12 cuvinte).
-5. Scrii notele la calea din `note`: `{"note": [{"id", "carlig", "poveste", "emotie", "nume", "subiect", "loc", "motiv"}, …]}`, câte una pentru **fiecare** clip din cerere.
-6. `/usr/bin/python3 ~/SistemAI/clipper_juriu.py --note` trebuie să tipărească `APLICAT`. Dacă tipărește `GREȘELI:`, corectezi fișierul și rulezi din nou. Lucian primește pe Telegram lista în ordine, cu nota și motivul.
-7. `--gata "juriul zilei: N clipuri notate"`.
 
 ## 6. Verificarea pe imagine (`VIZUAL`)
 
@@ -198,7 +151,7 @@ Lucian (4 dec. 2026): „când nu sunt ei în cadru sau e plictiseală, nu mai m
 3. Decizi:
    - `"ok": false` dacă **creatorul nu e în cadru** în cel puțin 2 din cele 4 cadre: cadru gol, perete, tavan, ecran negru sau înghețat, doar o imagine sau o înregistrare de ecran, camera întoarsă. Într-un battle cu ecranul împărțit, creatorul trebuie să se vadă în jumătatea lui.
    - `"ok": false` dacă e **plictiseală**: nu se vede și nu se aude nimic tare (stă și vorbește banal, citește nume, cere inimioare sau tap-uri, mulțumește pentru cadouri, gătește sau mănâncă fără poantă), e o glumă internă sau un moment care cere context, vorba nu se înțelege, ori începutul e mort.
-   - altfel dai un `"scor"` de la 1 la 10, pe aceeași scară ca juriul (secțiunea 5: cel mai bun clip al zilei pe la 9, cele slabe la 3–5): cât de tare e clipul așa cum îl vede cineva care dă scroll. `"ok": true` doar de la **6** în sus; sub 6, `"ok": false`.
+   - altfel dai un `"scor"` de la 1 la 10, (cel mai bun clip al zilei pe la 9, cele slabe la 3–5): cât de tare e clipul așa cum îl vede cineva care dă scroll. `"ok": true` doar de la **6** în sus; sub 6, `"ok": false`.
    - `"motiv"`: cel mult 12 cuvinte, în română, concret („Biți zice că e la regim, cu trei borcane în față”, „nu e nimeni în cadru”, „cere inimioare, nu se întâmplă nimic”). La `ok: true`, Lucian îl vede lângă clip.
 4. Scrii în **același** fișier, păstrând tot ce era, câmpurile `ok`, `scor`, `motiv` și `verificat_la` (timestamp unix): întâi `<fișier>.tmp`, apoi `mv`, apoi verifici JSON-ul cu `python3 -c "import json; json.load(open('<cale>'))"`. Sistemul preia verdictul la următoarea tură (≤ 1 minut): clipul bun pleacă mai departe (pe Telegram sau, în modul hibrid, în coada de postare), cel oprit nu-i mai vine lui Lucian.
 5. Nu schimbi nimic altceva: nici clipul, nici titlul, nici textul. `--gata "verificare pe imagine: N trecute, M oprite"`.
