@@ -1101,6 +1101,9 @@ with contextlib.redirect_stdout(io.StringIO()) as b36:
     panou.de_lucru()
 verifica(os.path.exists(cer36 + '.api_esuat') and not clipper_api.la_api(cer36),
          'a doua oară nu: cererea trece la sarcina Claude, ca înainte (nu se pierde nimic)')
+verifica(not clipper_api.de_luat(cer36), 'imediat după ce a renunțat, API-ul nu reia cererea (pauză)')
+e36 = comun.citeste_json(cer36 + '.api_esuat'); e36['la'] -= 3700; comun.scrie_json(cer36 + '.api_esuat', e36)
+verifica(clipper_api.de_luat(cer36), 'după o oră API-ul reia singur cererea căzută: sarcina Claude e oprită (Lucian, 7 dec.)')
 time.sleep(1.1); open(cer36, 'w', encoding='utf-8').write('# Live @valbiti ÎN CURS — cererea 3\n')
 verifica(clipper_api.de_luat(cer36) and clipper_api.la_api(cer36), 'cererea live următoare (același nume) e din nou a API-ului')
 mesaje.clear(); comun.trimite = banda.trimite

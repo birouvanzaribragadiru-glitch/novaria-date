@@ -1,10 +1,10 @@
 {
- "versiune": "1.67",
- "noutati": "Clipperul: fără juriu, învățare, evaluare și verificarea programărilor; sarcina Claude rămâne doar rezervă",
+ "versiune": "1.68",
+ "noutati": "Clipperul merge fără sarcinile Claude: cererile căzute la API se reiau singure din oră în oră",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "893f53962cf124096748e355deae4440348241e2f9070dbb89aeb9d19e346d20"
+   "sha256": "72940ff6527824fcfa3cd7c066cd8c3bab41aee0b09f39a0593627b9920ff5d2"
   },
   {
    "nume": "clipper.py",
@@ -68,7 +68,7 @@
   },
   {
    "nume": "clipper_api.py",
-   "sha256": "993d89cdae326899958d6c56a795f12920878fe7cac2466f4eb7218c22370771"
+   "sha256": "3618575161e3d9e9d3e8f5dfb727396e7c5bf41c7858b972f948c23d7c59f1a3"
   }
  ]
 }

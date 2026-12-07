@@ -25,6 +25,7 @@ LUCRU_MAX = 3                                             # cereri la API în pa
 EFORT = 'low'                                             # Lucian, 6 dec.: „scade costul extrem de mult” (gândirea era ~80% din ieșire)
 MARCAJ_VECHI = 15 * 60                                    # un marcaj de lucru mai vechi e al unui fir mort (Mini repornit)
 NU_RAMANE_LA_API = 20 * 60                                # după atât fără rezultat, sarcina o ia oricum
+RELUARE = 3600                                            # o cerere la care API-ul a renunțat se reia după o oră (sarcina e oprită)
 REFUZ_CONT = re.compile(r'credit|authentication|x-api-key|permission|billing', re.I)
 
 
@@ -40,7 +41,7 @@ def stare(ok, motiv=''):
     st = citeste_json(STARE)
     scrie_json(STARE, {'ok': ok, 'motiv': motiv, 'la': time.time()})
     if not ok and st.get('ok') is not False:
-        trimite(f'⚠️ Analiza prin API-ul Claude s-a oprit: {motiv}\nPână se rezolvă, o face sarcina Claude, ca înainte. Reîncerc singur peste o oră.')
+        trimite(f'⚠️ Analiza prin API-ul Claude s-a oprit: {motiv}\nCererile așteaptă și le reiau singur din oră în oră (sarcina Claude e oprită).')
     elif ok and st.get('ok') is False:
         trimite('✅ Analiza prin API-ul Claude merge din nou.', sunet=False)
 
@@ -62,9 +63,11 @@ def la_api(cerere):
 
 
 def de_luat(cerere):
-    """API-ul poate începe acum cererea (n-o lucrează alt fir, n-a renunțat la ea, a trecut pauza după o eroare)."""
-    if marcaj(cerere, '.api_esuat'):
-        return False
+    """API-ul poate începe acum cererea (n-o lucrează alt fir, a trecut pauza după o eroare). Una la care a renunțat
+    o reia după o oră: sarcina Claude e oprită (Lucian, 7 dec.), deci altfel n-ar mai lua-o nimeni."""
+    renuntat = marcaj(cerere, '.api_esuat')
+    if renuntat:
+        return time.time() - renuntat.get('la', 0) > RELUARE
     m = marcaj(cerere, '.api')
     if not m:
         return True
@@ -112,8 +115,9 @@ def analizeaza_cererea(cerere, iesire):
     except (OSError, RuntimeError, ValueError) as e:
         esuat(cale_m, cerere, m, e)
         return False
-    if os.path.exists(cale_m):
-        os.remove(cale_m)
+    for f in (cale_m, cerere + '.api_esuat'):
+        if os.path.exists(f):
+            os.remove(f)
     scrie_json(iesire, analiza)
     stare(True)
     c = cost_logat(MODEL, uz, os.path.basename(cerere))
