@@ -19,6 +19,7 @@ MODEL_TEXT = "claude-sonnet-5-5"            # textul zilei; aceeași alegere ca 
 MODEL_SCRIBE = "scribe_v2"
 INCERCARI_TEXT = 3                           # după fiecare încercare greșită, modelul primește erorile validatorului
 EXEMPLU = "2026-12-04"                       # ziua de referință din SCENARIU.md
+EXEMPLU4 = "2026-12-10"                      # ziua de referință din SCENARIU4.md (formatul 4)
 MAX_ZILE = 2
 
 
@@ -58,10 +59,11 @@ def context_text(t):
     return (f"Scrie zile/{t['data']}.json.\n\nNumerele zilei (calculate de cod, nu le schimba): {json.dumps(t['numere'])}; "
             f"în cuvinte: {json.dumps(t['nume'])}; articolul: „{t['articol']}”.\n"
             f"Promisiunea din teaserul de ieri, pe care ziua de azi trebuie s-o țină: {t['promis_ieri'] or '(nu există)'}\n\n"
-            f"Exemplul de referință (forma exactă, alt număr):\n{open(zi_json(EXEMPLU), encoding='utf-8').read()}\n\n"
+            f"Exemplul de referință (forma exactă, alt număr):\n{open(zi_json(EXEMPLU4 if zilnic.FORMAT_NOU == 4 else EXEMPLU), encoding='utf-8').read()}\n\n"
             f"Zile trecute cu același număr ({len(acelasi)}): scrie altfel (alte mișcări, alte exemple, altă umbră).\n"
             + "\n".join(json.dumps(x, ensure_ascii=False) for x in acelasi[-6:])
-            + "\n\nRăspunde doar cu JSON-ul zilei (data, numere, text, ecran), fără nimic în jur.")
+            + ("\n\nRăspunde doar cu JSON-ul zilei (format: 4, data, numere, text, ecran), fără nimic în jur." if zilnic.FORMAT_NOU == 4
+               else "\n\nRăspunde doar cu JSON-ul zilei (data, numere, text, ecran), fără nimic în jur."))
 
 
 def json_din(text):
@@ -75,7 +77,8 @@ def scrie_text(t):
     """Scrie zile/<data>.json prin API-ul Claude; după fiecare încercare greșită trimite înapoi erorile validatorului."""
     data = t["data"]
     sistem = ("Ești autoarea textelor zilnice ale Sofiei (canalul de numerologie „Sofia's Spiritual Journey”). "
-              "Urmezi întocmai regulile de mai jos.\n\n" + open(os.path.join(zilnic.ROOT, "SCENARIU.md"), encoding="utf-8").read())
+              "Urmezi întocmai regulile de mai jos.\n\n"
+              + open(os.path.join(zilnic.ROOT, "SCENARIU4.md" if zilnic.FORMAT_NOU == 4 else "SCENARIU.md"), encoding="utf-8").read())
     mesaje = [{"role": "user", "content": context_text(t)}]
     erori = []
     for _ in range(INCERCARI_TEXT):
@@ -90,7 +93,7 @@ def scrie_text(t):
             z, erori = None, [f"JSON nevalid: {e}"]
         if not erori:
             json.dump(z, open(zi_json(data), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-            print(f"{data}: textul e bun ({len(zilnic.zi_mod().text_voce(z).split())} cuvinte rostite)")
+            print(f"{data}: textul e bun ({len(zilnic.sablon(z).text_voce(z).split())} cuvinte rostite)")
             return z
         print(f"{data}: textul are {len(erori)} erori; îl trimit înapoi")
         mesaje += [{"role": "assistant", "content": raspuns or "{}"},
@@ -105,7 +108,7 @@ def voce(z):
     aud = os.path.join(zilnic.ROOT, "audio_zile", data)
     os.makedirs(aud, exist_ok=True)
     antet = {"xi-api-key": cheie("ELEVENLABS_API_KEY")}
-    text = zilnic.zi_mod().text_voce(z)
+    text = zilnic.sablon(z).text_voce(z)
     mp3 = cerere(f"{ELEVEN_API}/text-to-speech/{zilnic.VOCE['voice_id']}?output_format=mp3_44100_128",
                  json.dumps({"text": text, "model_id": zilnic.VOCE["model_id"]}).encode(), dict(antet, **{"content-type": "application/json"}))
     open(os.path.join(aud, "voice_raw.mp3"), "wb").write(mp3)

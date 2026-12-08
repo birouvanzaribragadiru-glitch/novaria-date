@@ -137,6 +137,9 @@ def transition(kind, A, B, p):
         can = Image.new("RGB", (W, H))
         can.paste(A, (-off, 0)); can.paste(B, (W - off, 0))
         return hblur(can, int(70 * math.sin(math.pi * p)))
+    if kind == "dip":                                   # prin negru: schimbarea de tempo (formatul 4)
+        k = Image.new("RGB", (W, H), (0, 0, 0))
+        return Image.blend(A, k, ease(p * 2)) if p < 0.5 else Image.blend(k, B, ease(p * 2 - 1))
     if kind == "flash":
         base = A if p < 0.5 else B
         a = 0.28 * (1 - abs(p * 2 - 1))
@@ -221,6 +224,8 @@ def render(plan, out_mp4, audio_wav, encoder="libx264", preview_every=None):
             if ov["on"] <= t < ov["off"] + 0.4:
                 a = fade_in(t, ov["on"], 0.3) * (1 - fade_in(t, ov["off"], 0.4))
                 fr = Image.alpha_composite(fr, with_alpha(ov["img"], a))
+        for f in plan.get("dyn", ()):                    # straturi desenate pe loc (bara de progres, flash-ul de start)
+            fr = f(fr, t)
         caps.draw(fr, t)
         arr = np.asarray(fr.convert("RGB"), dtype=np.float32)
         arr = np.clip(arr * vign + grain, 0, 255).astype(np.uint8)

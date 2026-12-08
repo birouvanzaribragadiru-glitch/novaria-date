@@ -1,0 +1,47 @@
+{
+  "format": 4,
+  "data": "2026-12-10",
+  "numere": {"zi": 5, "luna": 4, "an": 1, "maine": 6},
+  "text": {
+    "carlig": "Tomorrow is a five day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the fifth, fourteenth or twenty-third? Then this one is about you.",
+    "intro": "Five moves. Number four is the one people skip.",
+    "miscari": [
+      "One. Change one route you take every day.",
+      "Two. Say yes to the plan you'd normally skip.",
+      "Three. Clear one hour with nothing scheduled.",
+      "Four. Book the trip, even if it's months away.",
+      "Five. Order the dish you've never tried."
+    ],
+    "greseala": "But the mistake almost everyone makes on a five?",
+    "exemple": [
+      "quitting something just because it got boring,",
+      "saying yes to everything at once,",
+      "running from a problem instead of changing it."
+    ],
+    "umbra": "That's restlessness, dressed up as freedom.",
+    "soapta": "Change one thing, not everything.",
+    "aplicat": "At work, pitch the new idea. In love, break the routine. Single? Go somewhere new.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December eleventh is a six. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {"titlu": ["ONE MISTAKE", "WASTES IT ALL"]},
+    "miscari": [
+      {"icon": "door", "titlu": ["CHANGE", "YOUR ROUTE"], "recap": "CHANGE YOUR ROUTE"},
+      {"icon": "yes", "titlu": ["SAY YES", "TO THE PLAN"], "recap": "SAY YES"},
+      {"icon": "hourglass", "titlu": ["ONE FREE", "HOUR"], "recap": "CLEAR ONE HOUR"},
+      {"icon": "calendar", "titlu": ["BOOK", "THE TRIP"], "recap": "BOOK THE TRIP"},
+      {"icon": "bowl", "titlu": ["A NEW", "DISH"], "recap": "TRY A NEW DISH"}
+    ],
+    "sare": 4,
+    "exemple": [
+      {"icon": "door", "titlu": ["QUITTING", "WHEN BORED"], "x": "boring"},
+      {"icon": "people", "titlu": ["YES TO", "EVERYTHING"], "x": "once"},
+      {"icon": "magnifier", "titlu": ["RUNNING", "AWAY"], "x": "changing"}
+    ],
+    "umbra": {"cuvinte": ["RESTLESSNESS", "DRESSED UP AS", "FREEDOM"], "ancore": ["restlessness", "dressed", "freedom"]},
+    "aplicat": {"randuri": ["WORK: PITCH IT", "LOVE: NEW ROUTINE", "SINGLE: GO OUT"], "ancore": ["work", "love", "single"]},
+    "teaser": {"titlu": ["HOME", "& YOUR PEOPLE"]}
+  }
+}

@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FUS = ZoneInfo("Europe/Bucharest")
 PACHET = os.path.join(ROOT, "pachet", "sofia_zilnic.tar")
-PACHET_SHA256 = "10d11be1c850d28f234f289a7de312c16e87752854fccda20153d4b4f9d9b7cb"
+PACHET_SHA256 = "50ee28ca863051c524bcecc89a99fcc27c31a23fcf213c3e524c5c31d2f45274"
 IESIRE = "/mnt/user-data/outputs/de_postat"
 BUCATA = 24_000_000                          # puntea spre Mac mini primește cel mult 25 MB pe fișier
 ORA_POSTARII = 20                            # ora României, în ziua dinaintea datei clipului
@@ -29,6 +29,18 @@ def zi_mod():
     sys.path.insert(0, ROOT)
     import zi
     return zi
+
+
+FORMAT_NOU = 3                               # formatul zilelor noi; devine 4 (~62 s, două tempouri, zi4.py) după „da”-ul lui Lucian
+
+
+def sablon(z):
+    """Șablonul după care se face ziua: formatul 4 (zi4.py) sau cel vechi (zi.py), după câmpul „format” din text."""
+    sys.path.insert(0, ROOT)
+    if z.get("format") == 4:
+        import zi4
+        return zi4
+    return zi_mod()
 
 
 # ------------------------------------------------------------ pregătirea mediului (sesiune nouă, de la zero)
@@ -50,7 +62,7 @@ def pregatire():
             nou = True
     if nou:
         subprocess.run(["fc-cache", "-f"], check=False, capture_output=True)
-    if not (os.path.exists(os.path.join(ROOT, "build", "sofia", "bg.png")) and os.path.exists(os.path.join(ROOT, "sunete", "music_0.mp3"))):
+    if not all(os.path.exists(os.path.join(ROOT, *p)) for p in (("build", "sofia", "bg.png"), ("sunete", "music_0.mp3"), ("sunete", "music_puls.mp3"))):
         h = hashlib.sha256(open(PACHET, "rb").read()).hexdigest()
         if h != PACHET_SHA256:
             sys.exit(f"pachetul are alt SHA-256 ({h}); nu-l despachetez")
@@ -116,6 +128,8 @@ def data_rostita(d):
 
 
 def erori_text(z, data):
+    if z.get("format") == 4:
+        return erori_text4(z, data)
     zi = zi_mod()
     e = []
     if z.get("data") != data:
@@ -229,13 +243,119 @@ def erori_text(z, data):
     return e
 
 
+CAMPURI4 = {"carlig": str, "interactiv": str, "intro": str, "miscari": list, "greseala": str, "exemple": list,
+            "umbra": str, "soapta": str, "aplicat": str, "cta": str, "teaser": str}
+LIMITE4 = dict(carlig=14, miscare=15, recap=20, exemplu=12, umbra=13, aplicat=18, teaser=14)
+
+
+def erori_text4(z, data):
+    """Formatul 4 (~62 s, două tempouri): formele fixe care țin structura, ancorele, lungimile, tonul."""
+    zi = zi_mod()
+    zi4 = sablon(z)
+    if z.get("data") != data:
+        return [f"„data” e {z.get('data')}, trebuie {data}"]
+    e = []
+    n = zi.numere(data)
+    for k in ("zi", "luna", "an", "maine"):
+        if z.get("numere", {}).get(k) != n[k]:
+            e.append(f"numere.{k} = {z.get('numere', {}).get(k)}, calculat {n[k]}")
+    t, ec = z.get("text", {}), z.get("ecran", {})
+    for k, tip in CAMPURI4.items():
+        if not isinstance(t.get(k), tip) or not t.get(k):
+            e.append(f"text.{k} lipsește sau nu e {tip.__name__}")
+    if e:
+        return e
+    N = lambda x: zi.NUME[x]
+    A = zi.articol(n["zi"])
+    jos = lambda s: s.lower().replace("’", "'")
+    nr = lambda s: len(s.split())
+    toks = lambda s: [zi.norm(w) for w in s.split()]
+    if not jos(t["carlig"]).startswith(f"tomorrow is {A} {N(n['zi'])} day in numerology") or "mistake" not in jos(t["carlig"]):
+        e.append(f"carlig: „Tomorrow is {A} {N(n['zi'])} day in numerology, and …mistake…” (miza, nu lista)")
+    if nr(t["carlig"]) > 17:
+        e.append("carlig: cel mult 17 cuvinte (se rostește în primele ~4 s)")
+    if "born" not in jos(t["interactiv"]) or nr(t["interactiv"]) > 15:
+        e.append("interactiv: întrebarea „Born on the …?” cu zilele care dau cifra zilei, cel mult 15 cuvinte")
+    sare = ec.get("sare")
+    if sare not in (1, 2, 3, 4, 5):
+        e.append("ecran.sare trebuie să fie 1–5")
+    elif jos(t["intro"]).rstrip(".") != f"five moves. number {N(sare)} is the one people skip":
+        e.append(f"intro: exact „Five moves. Number {N(sare)} is the one people skip.”")
+    if len(t["miscari"]) != 5:
+        e.append("text.miscari: 5 mișcări")
+    for i, p in enumerate(t["miscari"][:5]):
+        if not p.startswith(NUMARATOARE[i] + " "):
+            e.append(f"miscari[{i}] trebuie să înceapă cu „{NUMARATOARE[i]} ”")
+        if nr(p) > 10:
+            e.append(f"miscari[{i}]: cel mult 10 cuvinte, cu tot cu număr ({p})")
+    if not jos(t["greseala"]).startswith(f"but the mistake almost everyone makes on {A} {N(n['zi'])}"):
+        e.append(f"greseala: exact „But the mistake almost everyone makes on {A} {N(n['zi'])}?” (schimbarea de tempo)")
+    if len(t["exemple"]) != 3 or any(nr(x) > 8 for x in t["exemple"]):
+        e.append("text.exemple: 3 fragmente de cel mult 8 cuvinte")
+    if "dressed up as" not in jos(t["umbra"]):
+        e.append("umbra: „That's X, dressed up as Y.”")
+    if nr(t["soapta"]) > 8:
+        e.append("soapta: cel mult 8 cuvinte")
+    if not all(c in jos(t["aplicat"]) for c in ("work", "love", "single")) or nr(t["aplicat"]) > 17:
+        e.append("aplicat: o propoziție scurtă pentru work, love și single, cel mult 17 cuvinte")
+    if "comment" not in jos(t["cta"]):
+        e.append("cta: cere comentariul (numărul)")
+    m = n["data"] + datetime.timedelta(days=1)
+    te = jos(t["teaser"])
+    if not te.startswith("and tomorrow?") or jos(data_rostita(m)) not in te or f"{zi.articol(n['maine'])} {N(n['maine'])}" not in te \
+            or "follow" not in te:
+        e.append(f"teaser: „And tomorrow? {data_rostita(m)} is {zi.articol(n['maine'])} {N(n['maine'])}. Follow, …”")
+    icon = lambda x, unde: e.append(f"{unde}: iconița „{x}” nu există") if x not in zi.C.ICONS else None
+    lung = lambda linii, lim, unde: [e.append(f"{unde}: „{x}” are {len(x)} caractere (max {lim})") for x in linii if len(x) > lim]
+    ancora = lambda cuv, txt, unde: e.append(f"{unde}: ancora „{cuv}” nu e un cuvânt din „{txt}”") if zi.norm(cuv) not in toks(txt) else None
+    try:
+        if len(ec["carlig"]["titlu"]) != 2:
+            e.append("ecran.carlig.titlu: 2 rânduri (cârligul care se citește fără sunet)")
+        lung(ec["carlig"]["titlu"], LIMITE4["carlig"], "ecran.carlig")
+        if len(ec["miscari"]) != 5:
+            e.append("ecran.miscari: 5 elemente")
+        for i, x in enumerate(ec["miscari"]):
+            icon(x["icon"], f"ecran.miscari[{i}]")
+            lung(x["titlu"], LIMITE4["miscare"], f"ecran.miscari[{i}]")
+            lung([x["recap"]], LIMITE4["recap"], f"ecran.miscari[{i}].recap")
+        for i, x in enumerate(ec["exemple"]):
+            icon(x["icon"], f"ecran.exemple[{i}]")
+            lung(x["titlu"], LIMITE4["exemplu"], f"ecran.exemple[{i}]")
+            if i < len(t["exemple"]):
+                ancora(x["x"], t["exemple"][i], f"ecran.exemple[{i}]")
+        um = ec["umbra"]
+        if len(um["cuvinte"]) != 3 or len(um["ancore"]) != 3:
+            e.append("ecran.umbra: 3 cuvinte și 3 ancore")
+        lung(um["cuvinte"], LIMITE4["umbra"], "ecran.umbra")
+        for a in um["ancore"]:
+            ancora(a, t["umbra"], "ecran.umbra")
+        ap = ec["aplicat"]
+        if len(ap["randuri"]) != 3 or len(ap["ancore"]) != 3:
+            e.append("ecran.aplicat: 3 rânduri și 3 ancore")
+        lung(ap["randuri"], LIMITE4["aplicat"], "ecran.aplicat")
+        for a in ap["ancore"]:
+            ancora(a, t["aplicat"], "ecran.aplicat")
+        lung(ec["teaser"]["titlu"], LIMITE4["teaser"], "ecran.teaser")
+    except (KeyError, TypeError) as x:
+        e.append(f"ecran: lipsește {x}")
+    cuv = len(zi4.text_voce(z).split())
+    if not 140 <= cuv <= 160:
+        e.append(f"textul rostit are {cuv} cuvinte (între 140 și 160: clipul trebuie să treacă de 60 s și să rămână ~62 s)")
+    for k, v in t.items():
+        for s_ in (v if isinstance(v, list) else [v]):
+            for r in INTERZISE:
+                if r in jos(s_):
+                    e.append(f"text.{k}: fără „{r}” ({s_})")
+    return e
+
+
 def valideaza(data):
     z = json.load(open(os.path.join(ROOT, "zile", f"{data}.json"), encoding="utf-8"))
     e = erori_text(z, data)
     if e:
         print("NU e bun:\n- " + "\n- ".join(e))
         sys.exit(1)
-    zi = zi_mod()
+    zi = sablon(z)
     print(f"bun: {len(zi.text_voce(z).split())} cuvinte rostite\n\nTEXTUL PENTRU VOCE (exact așa, la ElevenLabs, {VOCE}):\n")
     print(zi.text_voce(z))
 
@@ -249,9 +369,8 @@ def cuvinte(data, sursa):
     aud = os.path.join(ROOT, "audio_zile", data)
     os.makedirs(aud, exist_ok=True)
     json.dump({"words": w}, open(os.path.join(aud, "words.json"), "w"), ensure_ascii=False)
-    zi = zi_mod()
     z = json.load(open(os.path.join(ROOT, "zile", f"{data}.json"), encoding="utf-8"))
-    _, _, pot = zi.cuvinte(z, w)
+    _, _, pot = sablon(z).cuvinte(z, w)
     print(f"cuvinte: {len(w)}; potrivite exact cu textul: {pot:.0%}")
     if pot < 0.85:
         sys.exit("vocea nu spune textul (sub 85% potrivire): refă vocea")
@@ -267,7 +386,8 @@ def masoara(cale):
 
 
 def randeaza(data):
-    zi = zi_mod()
+    z = json.load(open(os.path.join(ROOT, "zile", f"{data}.json"), encoding="utf-8"))
+    zi = sablon(z)
     aud = os.path.join(ROOT, "audio_zile", data)
     if not (os.path.exists(os.path.join(aud, "voice_raw.mp3")) and os.path.exists(os.path.join(aud, "words.json"))):
         sys.exit(f"lipsesc {aud}/voice_raw.mp3 sau words.json")
@@ -277,8 +397,9 @@ def randeaza(data):
     foaie = os.path.join(ROOT, "out", f"foaie_{data}.png")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-vf", f"fps=12/{durata:.2f},scale=270:-1,tile=6x2", "-frames:v", "1", foaie], check=True)
     print(f"clip: {out}\ndurată {durata:.1f} s, {lufs:.1f} LUFS, {os.path.getsize(out) / 1e6:.1f} MB\nfoaie de cadre: {foaie}")
-    if not (85 <= durata <= 120) or not (-15.5 <= lufs <= -12.5):
-        sys.exit("durata (85–120 s) sau volumul (-14 LUFS) e în afara limitelor")
+    lim = (60.5, 72) if z.get("format") == 4 else (85, 120)       # formatul 4: peste 1 minut (programul de plată TikTok)
+    if not (lim[0] <= durata <= lim[1]) or not (-15.5 <= lufs <= -12.5):
+        sys.exit(f"durata ({lim[0]}–{lim[1]} s) sau volumul (-14 LUFS) e în afara limitelor")
 
 
 # ------------------------------------------------------------ livrarea pe Mac mini
