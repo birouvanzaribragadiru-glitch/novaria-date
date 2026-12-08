@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-11",
+  "numere": {
+    "zi": 6,
+    "luna": 4,
+    "an": 1,
+    "maine": 7
+  },
+  "text": {
+    "carlig": "Tomorrow is a six day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the sixth, fifteenth or twenty-fourth? Then this one is about you.",
+    "intro": "Five moves. Number four is the one people skip.",
+    "miscari": [
+      "One. Cook something for someone you love.",
+      "Two. Fix one small thing at home.",
+      "Three. Call someone who's been on your mind.",
+      "Four. Ask for help.",
+      "Five. Sit down before you serve everyone else."
+    ],
+    "greseala": "But the mistake almost everyone makes on a six?",
+    "exemple": [
+      "fixing people who never asked for help,",
+      "saying yes, then resenting it quietly,",
+      "doing everything yourself so it's done right."
+    ],
+    "umbra": "That's control, dressed up as care.",
+    "soapta": "You can care without carrying everything.",
+    "aplicat": "At work, share the load. In love, say what you need. Single? Fix up your space.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twelfth is a seven. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "bowl",
+        "titlu": [
+          "COOK FOR",
+          "SOMEONE"
+        ],
+        "recap": "COOK FOR SOMEONE"
+      },
+      {
+        "icon": "house_fix",
+        "titlu": [
+          "FIX ONE",
+          "SMALL THING"
+        ],
+        "recap": "FIX ONE THING"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "CALL",
+          "SOMEONE"
+        ],
+        "recap": "MAKE THE CALL"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "ASK FOR",
+          "HELP"
+        ],
+        "recap": "ASK FOR HELP"
+      },
+      {
+        "icon": "candle",
+        "titlu": [
+          "SIT DOWN",
+          "FIRST"
+        ],
+        "recap": "SIT DOWN FIRST"
+      }
+    ],
+    "sare": 4,
+    "exemple": [
+      {
+        "icon": "wrench",
+        "titlu": [
+          "FIXING",
+          "EVERYONE"
+        ],
+        "x": "people"
+      },
+      {
+        "icon": "yes",
+        "titlu": [
+          "SILENT",
+          "RESENTMENT"
+        ],
+        "x": "resenting"
+      },
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "DOING IT",
+          "ALL ALONE"
+        ],
+        "x": "yourself"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "CONTROL",
+        "DRESSED UP AS",
+        "CARE"
+      ],
+      "ancore": [
+        "control",
+        "dressed",
+        "care"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: SHARE IT",
+        "LOVE: SAY IT",
+        "SINGLE: YOUR SPACE"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "QUIET",
+        "& TRUTH"
+      ]
+    }
+  }
+}
