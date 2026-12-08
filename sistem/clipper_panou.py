@@ -175,7 +175,10 @@ def planifica_postarile(acum=None):
         cu mai puține postări, numărând și ce are Mioara de pus azi (la egalitate, la întâmplare). Lucian, 8 dec.: „să se
         împartă în funcție de cum e nevoie”: o zi cu 7 clipuri ale Mioarei lasă 8 locuri de momente pe Bordură."""
         if fix(g):
-            return [g[0][1].get('cont')]
+            cont = g[0][1].get('cont')
+            if cont in impartite and any(i.get('creator') in fixi for _, i in g):
+                return [cont] + [c for c in impartite if c != cont]   # Mioara: ce nu încape pe Bordură merge pe celălalt cont
+            return [cont]
         return sorted(impartite, key=lambda c: (sum(1 for x in ocupat.get(c, []) if abs(x - acum) < ZI) + rezervat.get(c, 0),
                                                 random.random()))
 
@@ -247,7 +250,7 @@ def planifica_postarile(acum=None):
         pe_creator = {}
         for k, (g, ore) in enumerate(puse):
             if g[0][1].get('episod') and len(g) == 1:
-                pe_creator.setdefault(g[0][1].get('creator'), []).append(k)
+                pe_creator.setdefault((g[0][1].get('creator'), g[0][1].get('cont')), []).append(k)   # orele rămân pe contul lor
         for idx in pe_creator.values():
             ore_sortate = sorted(puse[k][1][0] for k in idx)
             for k, t in zip(sorted(idx, key=lambda k: puse[k][0][0][1]['episod']), ore_sortate):

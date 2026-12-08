@@ -807,6 +807,19 @@ verifica(all(info(d).get('publica_la') for d in mio) and len(pe['borduratv']) ==
          and sum(1 for d in pe['borduratv'] if d in mom) == 8,
          'Mioara are 7 azi: îi rămân locurile pe Bordură, iar momentele umplu restul (8 pe Bordură, 15 pe celălalt cont)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+mio = [in_coada2(f'mio{k:02d}', 'mioara', episod=60 + k, scor=8) for k in range(22)]   # Lucian, 8 dec.: ce nu încape pe Bordură
+panou.planifica_postarile(la(2, 7, 5))
+pe = {}
+for d in mio:
+    if info(d).get('publica_la'):
+        pe.setdefault(info(d)['cont'], []).append(info(d)['publica_la'])
+verifica(len(pe.get('borduratv', [])) == 15 and len(pe.get('romanianlegends', [])) == 7
+         and not [d for d in mio if info(d).get('stare') == 'expirat'],
+         'Mioara are 22 de clipuri: 15 pe Bordură, iar cele 7 care nu mai încap merg pe celălalt cont, nu se șterg')
+verifica(all(not {ora_hm(t) for t in pe['romanianlegends']} & {ora_hm(t) for t in pe['borduratv']} for _ in [0])
+         and all(min(b - a for a, b in zip(sorted(o), sorted(o)[1:])) >= 660 for o in pe.values()),
+         'episoadele Mioarei de pe cele două conturi își păstrează orele contului lor (fără același minut, cu pauza de 11 minute)')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 for k in range(15):                                   # @borduratv plin azi: ce se aprobă ziua pleacă pe celălalt cont
     d = in_coada2(f'p{k:02d}', 'x'); i = info(d); i.update(stare='postat', postat_la=la(2, 8) + k * 660)
     comun.scrie_json(os.path.join(d, 'info.json'), i)

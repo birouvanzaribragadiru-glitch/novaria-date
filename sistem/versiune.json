@@ -1,10 +1,10 @@
 {
- "versiune": "1.74",
- "noutati": "împărțirea după nevoie: locurile Mioarei rămân pe Bordură, momentele umplu restul pe ambele conturi",
+ "versiune": "1.75",
+ "noutati": "clipurile Mioarei care nu încap pe Bordură merg pe Romanian Legends, nu se șterg",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "88f5ad4bbe94a7ac09c9af01cd614a315330c951b34bfe7b1c8f317fba3e5ca9"
+   "sha256": "33cbe1524c69ae9a679cfbd23e214fe2375862284d8df68e801c078235f3f1e8"
   },
   {
    "nume": "clipper.py",
@@ -40,7 +40,7 @@
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "26184aea59ccdff5a9c1d41502770495e0738d884e45831dc30cfdc58da23a54"
+   "sha256": "5512352ead0d03a269094db7b979fe982d753b3ca6311b883334197893de5a5c"
   },
   {
    "nume": "clipper_evaluare.py",

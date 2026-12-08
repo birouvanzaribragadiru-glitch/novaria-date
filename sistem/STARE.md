@@ -14,6 +14,8 @@
 - Publicare în acest depozit de pe Mac mini: cheie de deploy doar pentru novaria-date (`~/.ssh/novaria_date_deploy`), în copia `~/ClipperTikTok/depozit/novaria-date`.
 - Primul live real se înregistrează (30 nov., 20:20); e primul care trece prin toată banda.
 
+**v1.75 (8 dec., 22:00): ce nu încape din clipurile Mioarei pe Bordură merge pe @romanianlegends, nu se șterge.** Mioara: întâi Bordura (cele 15 locuri ale ei), apoi celălalt cont, în ordinea notelor, alături de momente. Episoadele își schimbă orele între ele doar pe același cont. Teste: 187 clipper.
+
 **v1.74 (8 dec., 22:05): împărțirea după nevoie.** La topul de dimineață, clipurile Mioarei care așteaptă își păstrează locurile pe Bordură; momentele iau doar ce rămâne acolo și restul pe @romanianlegends (ex. 7 ale Mioarei → 8 momente pe Bordură, 15 pe celălalt). Fără clipuri ale Mioarei, momentele se împart pe ambele. Teste: 185 clipper.
 
 **v1.73 (8 dec., 21:55): cele două conturi nu postează în același minut.** @romanianlegends ia locurile cu 5 minute înaintea Bordurii (20:10 față de 20:15 etc.), `DECALAJ` în clipper_panou. Teste: 184 clipper.
