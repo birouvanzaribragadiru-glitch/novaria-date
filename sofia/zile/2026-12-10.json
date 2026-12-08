@@ -1,0 +1,197 @@
+{
+  "data": "2026-12-10",
+  "numere": {
+    "zi": 5,
+    "luna": 4,
+    "an": 1,
+    "maine": 6
+  },
+  "text": {
+    "hook": "Tomorrow, December tenth, is a five day in numerology. Do these five things, and avoid the one mistake almost everyone makes on a five.",
+    "calcul": "The date reduces to five. Inside a four month. Inside a one year.",
+    "trio": [
+      "One opens.",
+      "Four builds.",
+      "Five shifts."
+    ],
+    "esenta": "Five rules your change, your freedom, your curiosity, and the risks worth taking.",
+    "intro_miscari": "Here are the five moves for a five day. Number three is the one people skip.",
+    "miscari": [
+      "One. Change one routine today: new route, new lunch spot, new playlist.",
+      "Two. Say yes to one invitation you'd normally decline.",
+      "Three. Drop one commitment that makes you feel trapped.",
+      "Four. Learn one new thing for ten minutes.",
+      "Five. Reach out to someone new, or someone you've lost touch with."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number three matters most. A five needs room to move. Nothing changes while you're stuck.",
+    "soapta": "Say it out loud: I'm allowed to change.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: pitch a bold idea, test a new method, and take on a project. Flexibility wins.",
+    "cuplu": "In love: try something new together, and say what feels stale.",
+    "single": "Single? Go somewhere new, not back to the same scroll.",
+    "greseala": "And the mistake almost everyone makes on a five:",
+    "exemple": [
+      "quitting the moment it gets boring,",
+      "saying yes to everything so you never have to choose,",
+      "running from one hard talk and calling it freedom."
+    ],
+    "umbra": "That's avoidance, dressed up as freedom.",
+    "teaser": "And tomorrow? December eleventh is a six. The number of home, and the people you love."
+  },
+  "ecran": {
+    "trio": [
+      {
+        "titlu": [
+          "NEW CHAPTERS"
+        ]
+      },
+      {
+        "titlu": [
+          "BUILD"
+        ]
+      },
+      {
+        "icon": "door",
+        "titlu": [
+          "CHANGE",
+          "AND FREEDOM"
+        ]
+      }
+    ],
+    "esenta": {
+      "etichete": [
+        "CHANGE",
+        "FREEDOM",
+        "CURIOSITY",
+        "RISKS"
+      ],
+      "ancore": [
+        "change",
+        "freedom",
+        "curiosity",
+        "risks"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "sun",
+        "titlu": [
+          "CHANGE ONE",
+          "ROUTINE"
+        ],
+        "recap": "CHANGE ONE ROUTINE"
+      },
+      {
+        "icon": "yes",
+        "titlu": [
+          "SAY YES",
+          "TO AN INVITE"
+        ],
+        "recap": "SAY YES TO AN INVITE"
+      },
+      {
+        "icon": "door",
+        "titlu": [
+          "DROP ONE",
+          "COMMITMENT"
+        ],
+        "recap": "DROP A COMMITMENT"
+      },
+      {
+        "icon": "book",
+        "titlu": [
+          "LEARN",
+          "SOMETHING NEW"
+        ],
+        "recap": "LEARN SOMETHING NEW"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "REACH OUT",
+          "TO SOMEONE NEW"
+        ],
+        "recap": "REACH OUT TO SOMEONE"
+      }
+    ],
+    "sare": 3,
+    "munca": {
+      "randuri": [
+        "PITCH A BOLD IDEA",
+        "TEST A NEW METHOD",
+        "TAKE ON A PROJECT"
+      ],
+      "ancore": [
+        "pitch",
+        "test",
+        "take"
+      ],
+      "bife": [
+        "idea",
+        "method",
+        "project"
+      ]
+    },
+    "cuplu": {
+      "icon": "rings",
+      "titlu": [
+        "COUPLES",
+        "TRY NEW THINGS"
+      ]
+    },
+    "single": {
+      "icon": "star",
+      "titlu": [
+        "SINGLE",
+        "GO SOMEWHERE NEW"
+      ],
+      "sub": "NOT THE SCROLL",
+      "ancora": "not"
+    },
+    "exemple": [
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "QUITTING",
+          "WHEN BORED"
+        ],
+        "x": "boring"
+      },
+      {
+        "icon": "yes",
+        "titlu": [
+          "YES TO",
+          "EVERYTHING"
+        ],
+        "x": "choose"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "RUNNING",
+          "FROM TALKS"
+        ],
+        "x": "freedom"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "AVOIDANCE",
+        "DRESSED UP AS",
+        "FREEDOM"
+      ],
+      "ancore": [
+        "avoidance",
+        "dressed",
+        "freedom"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "HOME",
+        "AND LOVE"
+      ]
+    }
+  }
+}

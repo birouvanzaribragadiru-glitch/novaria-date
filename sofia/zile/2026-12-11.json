@@ -1,0 +1,197 @@
+{
+  "data": "2026-12-11",
+  "numere": {
+    "zi": 6,
+    "luna": 4,
+    "an": 1,
+    "maine": 7
+  },
+  "text": {
+    "hook": "Tomorrow, December eleventh, is a six day in numerology. Do these five things, and avoid the one mistake almost everyone makes on a six.",
+    "calcul": "The date reduces to six. Inside a four month. Inside a one year.",
+    "trio": [
+      "One opens.",
+      "Four builds.",
+      "Six nurtures."
+    ],
+    "esenta": "Six rules your home, your family, your responsibilities, and the people who depend on you.",
+    "intro_miscari": "Here are the five moves for a six day. Number three is the one people skip.",
+    "miscari": [
+      "One. Fix one small thing at home that's been bothering you.",
+      "Two. Call someone who depends on you, and really listen.",
+      "Three. Say no to one favor you'd only give out of guilt.",
+      "Four. Cook a real meal, and eat it with someone.",
+      "Five. Keep one promise you made to someone."
+    ],
+    "recap": "Which one are you doing first? Comment the number.",
+    "cheie": "Number three matters most. A six can care for everyone. A real yes needs a real no.",
+    "soapta": "Breathe in. You can't carry everyone.",
+    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
+    "munca": "At work: help a teammate, keep your word, and ask for support. Steady care wins.",
+    "cuplu": "In love: cook, listen, show up, without keeping score.",
+    "single": "Single? Choose someone steady, not someone to rescue.",
+    "greseala": "And the mistake almost everyone makes on a six:",
+    "exemple": [
+      "rescuing people who never asked for help,",
+      "giving until you resent everyone,",
+      "managing everyone's life so you feel needed."
+    ],
+    "umbra": "That's control, dressed up as love.",
+    "teaser": "And tomorrow? December twelfth is a seven. The number of silence, and the truth you hear in it."
+  },
+  "ecran": {
+    "trio": [
+      {
+        "titlu": [
+          "NEW CHAPTERS"
+        ]
+      },
+      {
+        "titlu": [
+          "BUILD"
+        ]
+      },
+      {
+        "icon": "heart",
+        "titlu": [
+          "NURTURE",
+          "WHO NEEDS YOU"
+        ]
+      }
+    ],
+    "esenta": {
+      "etichete": [
+        "HOME",
+        "FAMILY",
+        "DUTIES",
+        "PEOPLE"
+      ],
+      "ancore": [
+        "home",
+        "family",
+        "responsibilities",
+        "people"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "house_fix",
+        "titlu": [
+          "FIX ONE",
+          "THING AT HOME"
+        ],
+        "recap": "FIX ONE THING"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "CALL SOMEONE",
+          "AND LISTEN"
+        ],
+        "recap": "CALL AND LISTEN"
+      },
+      {
+        "icon": "door",
+        "titlu": [
+          "SAY NO TO",
+          "ONE FAVOR"
+        ],
+        "recap": "SAY NO TO ONE FAVOR"
+      },
+      {
+        "icon": "bowl",
+        "titlu": [
+          "COOK A",
+          "REAL MEAL"
+        ],
+        "recap": "COOK A REAL MEAL"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "KEEP ONE",
+          "PROMISE"
+        ],
+        "recap": "KEEP ONE PROMISE"
+      }
+    ],
+    "sare": 3,
+    "munca": {
+      "randuri": [
+        "HELP A TEAMMATE",
+        "KEEP YOUR WORD",
+        "ASK FOR SUPPORT"
+      ],
+      "ancore": [
+        "help",
+        "keep",
+        "ask"
+      ],
+      "bife": [
+        "teammate",
+        "word",
+        "support"
+      ]
+    },
+    "cuplu": {
+      "icon": "rings",
+      "titlu": [
+        "COUPLES",
+        "NO KEEPING SCORE"
+      ]
+    },
+    "single": {
+      "icon": "star",
+      "titlu": [
+        "SINGLE",
+        "CHOOSE STEADY"
+      ],
+      "sub": "NOT A RESCUE",
+      "ancora": "not"
+    },
+    "exemple": [
+      {
+        "icon": "people",
+        "titlu": [
+          "RESCUING",
+          "PEOPLE"
+        ],
+        "x": "help"
+      },
+      {
+        "icon": "candle",
+        "titlu": [
+          "GIVING",
+          "TO RESENT"
+        ],
+        "x": "resent"
+      },
+      {
+        "icon": "eye",
+        "titlu": [
+          "MANAGING",
+          "EVERYONE"
+        ],
+        "x": "needed"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "CONTROL",
+        "DRESSED UP AS",
+        "LOVE"
+      ],
+      "ancore": [
+        "control",
+        "dressed",
+        "love"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "SILENCE",
+        "AND TRUTH"
+      ]
+    }
+  }
+}
