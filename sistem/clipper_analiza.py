@@ -22,7 +22,8 @@ from clipper_comun import cfg, citeste_json, creator_al, durata, scrie_json  # n
 PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
 MOMENTE_MAX = 3
 SCOR_MOMENT_LIVE = 8          # în timpul live-ului se taie doar momentele foarte tari (scor 8–10)
-SCOR_PRIORITAR = 7            # live marcat „prioritar” de Lucian: se taie de la 7 în sus, iar analiza finală reia tot live-ul
+SCOR_PRIORITAR = 6            # live marcat „prioritar” de Lucian: se taie de la 6 în sus (le aprobă el), iar analiza finală reia tot live-ul
+MOMENTE_PRIORITAR = 20        # Lucian, 8 dec. (Mioara cu Gabriela de la Insula Iubirii): „scoate cât mai multe momente, le aprob eu”
 SCOR_MINIM = 8                # Lucian, 2 dec.: 9–10 sunt prima alegere, 8 sunt rezervele cu care se umple topul dacă nu ajung (sub 8 nu se taie; config: scor_minim)
 CERERE_LIVE_MINIM = 240       # o cerere nouă de analiză după cel puțin atâtea secunde transcrise în plus
 FERESTRE_MAX = 8              # la creatorii cu momente: câte ferestre de interes primește analiza dintr-o cerere
@@ -184,6 +185,11 @@ def momente_max(s):
     return int(profil(s).get('momente_max') or MOMENTE_MAX)
 
 
+def momente_limita(s, folder):
+    """Câte momente se taie dintr-un live: din profil, sau MOMENTE_PRIORITAR la un live marcat prioritar."""
+    return MOMENTE_PRIORITAR if prioritar(folder) else momente_max(s)
+
+
 def prioritar(folder):
     """Live marcat de Lucian ca foarte bun (fișierul `prioritar` în dosarul sesiunii): atenție sporită și prioritate la postare."""
     return os.path.exists(os.path.join(folder, 'prioritar'))
@@ -266,12 +272,12 @@ def deja_live(folder):
     L = citeste_json(os.path.join(folder, 'live_stare.json'))
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
     if not L.get('runde'):
-        return 0.0, [], momente_max(s)
+        return 0.0, [], momente_limita(s, folder)
     intact = len(s.get('parti') or []) == L.get('nr_parti', 1)     # lipirea bucăților a mers: aceleași secunde
     de_la = L.get('gata_pana_la', 0.0) if intact and not prioritar(folder) else 0.0   # prioritar: se recitește tot
     linii = [f'- Ep. {a.get("episod") or "?"}: {a.get("prenume") or "?"} (secundele {a["start"]:.0f}–{a["end"]:.0f})'
              for a in L.get('apeluri', [])]
-    return de_la, linii, max(0, momente_max(s) * (2 if prioritar(folder) else 1) - L.get('momente', 0))
+    return de_la, linii, max(0, momente_limita(s, folder) - L.get('momente', 0))
 
 
 def pregateste(folder):
@@ -282,7 +288,8 @@ def pregateste(folder):
     if prioritar(folder):
         linii += [f'**Lucian: live-ul ăsta e foarte bun și trebuie postat — atenție sporită.** Citește-l cu grijă de la început '
                   f'până la sfârșit, inclusiv partea analizată în timpul live-ului. Ia toate apelurile încheiate cu o reacție sau o '
-                  f'replică bună (scor ≥ {SCOR_PRIORITAR}), iar la momente poți da până la {momente}.', '']
+                  f'replică bună (scor ≥ {SCOR_PRIORITAR}). Lucian vrea cât mai multe momente (le aprobă el, pe rând): ia orice '
+                  f'moment cu o reacție, o replică sau o poantă bună (scor ≥ {SCOR_PRIORITAR}), până la {momente}.', '']
     if facute:
         linii += [f'În timpul live-ului s-au tăiat deja apelurile de mai jos. NU le mai pune în analiză. '
                   f'Transcrierea de aici începe la secunda {de_la:.0f}, de unde n-a mai fost analizată. '
@@ -512,7 +519,7 @@ def pregateste_live(folder, minim=None):
     cr = cronologie_live(folder)
     de_la, pana = L.get('gata_pana_la', 0.0), cr['transcris_pana_la']
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
-    minim = minim or float(profil(s).get('interval_analiza') or CERERE_LIVE_MINIM)
+    minim = minim or (CERERE_LIVE_MINIM if prioritar(folder) else float(profil(s).get('interval_analiza') or CERERE_LIVE_MINIM))
     if pana - de_la < minim:
         return None
     nr = L.get('runde', 0) + 1
@@ -522,10 +529,11 @@ def pregateste_live(folder, minim=None):
              f'Pune în `apeluri` DOAR apelurile care s-au încheiat sigur înainte de secunda {pana:.0f} (după ele urmează vorbă cu '
              'chatul sau alt apel). Un apel care încă merge la final NU intră: îl primești întreg data viitoare.',
              f'`gata_pana_la` = secunda până la care ai terminat: începutul apelului neterminat de la final, altfel ~{pana:.0f}.',
-             f'Momente scurte (`momente`, cu `scor` 1–10 și `tip`): doar cele foarte tari, cel mult {max(0, momente_max(s) - L.get("momente", 0))}.']
+             f'Momente scurte (`momente`, cu `scor` 1–10 și `tip`): doar cele foarte tari, cel mult {max(0, momente_limita(s, folder) - L.get("momente", 0))}.']
     if prioritar(folder):
         linii += [f'**Lucian: live-ul ăsta e foarte bun și trebuie postat — atenție sporită:** ia toate apelurile încheiate cu o reacție '
-                  f'sau o replică bună (scor ≥ {SCOR_PRIORITAR}).']
+                  f'sau o replică bună (scor ≥ {SCOR_PRIORITAR}). La momente, Lucian vrea cât mai multe (le aprobă el, pe rând): ia orice '
+                  f'moment cu o reacție, o replică sau o poantă bună, de la scorul {SCOR_PRIORITAR} în sus, nu doar pe cele foarte tari.']
     if L.get('apeluri'):
         linii += ['', 'Deja tăiate în cererile trecute (nu le repeta):'] + [
             f'- {a.get("prenume") or "?"} (secundele {a["start"]:.0f}–{a["end"]:.0f})' for a in L['apeluri']]
@@ -580,7 +588,7 @@ def plan_live(folder):
     momente = sorted([m for m in an.get('momente', []) if (m.get('scor') or 0) >= prag
                       and isinstance(m.get('end'), (int, float)) and m['end'] <= gata + 1], key=lambda m: -(m.get('scor') or 0))
     clipuri, probleme = planifica(tr, {'apeluri': apeluri, 'momente': momente}, len(L.get('apeluri', [])) + 1,
-                                  L.get('momente', 0) + 1, max(0, momente_max(s) * (2 if prioritar(folder) else 1) - L.get('momente', 0)),
+                                  L.get('momente', 0) + 1, max(0, momente_limita(s, folder) - L.get('momente', 0)),
                                   de_la, prag=SCOR_PRIORITAR if prioritar(folder) else None)
     for c in clipuri if prioritar(folder) else []:
         c['prioritar'] = True

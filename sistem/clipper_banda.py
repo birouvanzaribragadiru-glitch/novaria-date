@@ -455,7 +455,7 @@ class Banda:
             return True                                   # o tăiere dublată (repornire) nu trimite clipul a doua oară
         nr = r.get('nr_episod')
         cr = self.creator(folder)
-        if clip['fel'] == 'moment' and cr.get('acord'):
+        if clip['fel'] == 'moment' and cr.get('acord') and not clip.get('prioritar'):   # live prioritar: le judecă Lucian
             oprit = self.poarta_imagine(folder, clip, cid, r, ident, cr, eticheta)
             if oprit:
                 return 'vizual' if oprit == 'vizual' else False
@@ -987,7 +987,7 @@ class Banda:
         """Cu postarea automată „hibrid”: pleacă singure doar momentele sigure (fără avertisment, scor ≥ 8, nu de test,
         de la un creator cu acord); apelurile, testele și clipurile cu ceva de verificat așteaptă butonul tău."""
         mod = self.c.get('postare_automata')
-        if not mod or clip.get('avertisment') or not cr.get('acord'):
+        if not mod or clip.get('avertisment') or not cr.get('acord') or clip.get('prioritar'):   # prioritar: le aprobă Lucian
             return False
         if mod == 'hibrid':
             return clip.get('fel') == 'moment' and (clip.get('scor') or 0) >= 8 and not clip.get('test')

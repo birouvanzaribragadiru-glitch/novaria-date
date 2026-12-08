@@ -1179,4 +1179,17 @@ for cont39 in ('miomiooo05', 'valbiti'):
 verifica(ef39 == {'miomiooo05': 'high', 'valbiti': 'low'}, 'Mioara se analizează cu efort normal, ceilalți cu efort mic')
 os.remove(cale_cfg)
 
+# 40. live prioritar (Lucian, 8 dec.: Mioara cu Gabriela de la Insula Iubirii): cât mai multe momente, cereri dese, le aprobă el
+fp40 = os.path.join(comun.LIVE, '2026-12-08_20-24_mimishow22'); os.makedirs(fp40, exist_ok=True)
+comun.scrie_json(os.path.join(fp40, 'sesiune.json'), {'cont': 'mimishow22', 'etapa': 'inregistrare'})
+open(os.path.join(fp40, 'prioritar'), 'w').write('x')
+verifica(an.momente_limita({'cont': 'mimishow22'}, fp40) == an.MOMENTE_PRIORITAR >= 20 and an.SCOR_PRIORITAR == 6,
+         'la un live prioritar se pot tăia până la 20 de momente, de la nota 6')
+cr40 = dict(ba.c)
+ba.c = dict(ba.c, postare_automata='hibrid')
+verifica(not ba.postez_singur({'acord': 'da'}, {'fel': 'moment', 'scor': 9, 'prioritar': True})
+         and ba.postez_singur({'acord': 'da'}, {'fel': 'moment', 'scor': 9}),
+         'momentele unui live prioritar nu pleacă singure: le aprobă Lucian, chiar cu nota 9')
+ba.c = cr40
+
 print(f'\n{reusite} verificări trecute')

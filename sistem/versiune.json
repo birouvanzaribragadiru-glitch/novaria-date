@@ -1,10 +1,10 @@
 {
- "versiune": "1.68",
- "noutati": "Clipperul merge fără sarcinile Claude: cererile căzute la API se reiau singure din oră în oră",
+ "versiune": "1.69",
+ "noutati": "live prioritar: până la 20 de momente de la nota 6, cereri la 4 minute, toate la Lucian pentru aprobare",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "72940ff6527824fcfa3cd7c066cd8c3bab41aee0b09f39a0593627b9920ff5d2"
+   "sha256": "1c3924d577d1fb6f4f5814a050dbcf3bc070376bc11e497b3b7dd1afea7ea32c"
   },
   {
    "nume": "clipper.py",
@@ -28,7 +28,7 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "7bb95c8d2265c23bd32910893bd77cba33b4ede0048d858670721678eb09a388"
+   "sha256": "984b2932fe1b6183678d36bce9fb9158fc0b0bd47621f975a1b25701b248b8e6"
   },
   {
    "nume": "clipper_taie.py",
@@ -36,7 +36,7 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "8be0126bdcee5915ae551de1fddf423024e36ea540e90b680a53ba354732b8f5"
+   "sha256": "d84a9b5557befa6c271fe6237aa52bc7879ad9f7b1ec5d2d56f45ea98eecd1f0"
   },
   {
    "nume": "clipper_panou.py",
