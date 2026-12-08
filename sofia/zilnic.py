@@ -31,7 +31,7 @@ def zi_mod():
     return zi
 
 
-FORMAT_NOU = 3                               # formatul zilelor noi; devine 4 (~62 s, două tempouri, zi4.py) după „da”-ul lui Lucian
+FORMAT_NOU = 4                               # formatul zilelor noi: 4 (~62 s, două tempouri, zi4.py), aprobat de Lucian pe 8 dec. 2026
 
 
 def sablon(z):

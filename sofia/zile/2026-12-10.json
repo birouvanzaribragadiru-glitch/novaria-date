@@ -1,197 +1,47 @@
 {
+  "format": 4,
   "data": "2026-12-10",
-  "numere": {
-    "zi": 5,
-    "luna": 4,
-    "an": 1,
-    "maine": 6
-  },
+  "numere": {"zi": 5, "luna": 4, "an": 1, "maine": 6},
   "text": {
-    "hook": "Tomorrow, December tenth, is a five day in numerology. Do these five things, and avoid the one mistake almost everyone makes on a five.",
-    "calcul": "The date reduces to five. Inside a four month. Inside a one year.",
-    "trio": [
-      "One opens.",
-      "Four builds.",
-      "Five shifts."
-    ],
-    "esenta": "Five rules your change, your freedom, your curiosity, and the risks worth taking.",
-    "intro_miscari": "Here are the five moves for a five day. Number three is the one people skip.",
+    "carlig": "Tomorrow is a five day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the fifth, fourteenth or twenty-third? Then this one is about you.",
+    "intro": "Five moves. Number four is the one people skip.",
     "miscari": [
-      "One. Change one routine today: new route, new lunch spot, new playlist.",
-      "Two. Say yes to one invitation you'd normally decline.",
-      "Three. Drop one commitment that makes you feel trapped.",
-      "Four. Learn one new thing for ten minutes.",
-      "Five. Reach out to someone new, or someone you've lost touch with."
+      "One. Change one route you take every day.",
+      "Two. Say yes to the plan you'd normally skip.",
+      "Three. Clear one hour with nothing scheduled.",
+      "Four. Book the trip, even if it's months away.",
+      "Five. Order the dish you've never tried."
     ],
-    "recap": "Which one are you doing first? Comment the number.",
-    "cheie": "Number three matters most. A five needs room to move. Nothing changes while you're stuck.",
-    "soapta": "Say it out loud: I'm allowed to change.",
-    "follow": "Follow me, so tomorrow's reading finds you before your day starts.",
-    "munca": "At work: pitch a bold idea, test a new method, and take on a project. Flexibility wins.",
-    "cuplu": "In love: try something new together, and say what feels stale.",
-    "single": "Single? Go somewhere new, not back to the same scroll.",
-    "greseala": "And the mistake almost everyone makes on a five:",
+    "greseala": "But the mistake almost everyone makes on a five?",
     "exemple": [
-      "quitting the moment it gets boring,",
-      "saying yes to everything so you never have to choose,",
-      "running from one hard talk and calling it freedom."
+      "quitting something just because it got boring,",
+      "saying yes to everything at once,",
+      "running from a problem instead of changing it."
     ],
-    "umbra": "That's avoidance, dressed up as freedom.",
-    "teaser": "And tomorrow? December eleventh is a six. The number of home, and the people you love."
+    "umbra": "That's restlessness, dressed up as freedom.",
+    "soapta": "Change one thing, not everything.",
+    "aplicat": "At work, pitch the new idea. In love, break the routine. Single? Go somewhere new.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December eleventh is a six. Follow, so it finds you first."
   },
   "ecran": {
-    "trio": [
-      {
-        "titlu": [
-          "NEW CHAPTERS"
-        ]
-      },
-      {
-        "titlu": [
-          "BUILD"
-        ]
-      },
-      {
-        "icon": "door",
-        "titlu": [
-          "CHANGE",
-          "AND FREEDOM"
-        ]
-      }
-    ],
-    "esenta": {
-      "etichete": [
-        "CHANGE",
-        "FREEDOM",
-        "CURIOSITY",
-        "RISKS"
-      ],
-      "ancore": [
-        "change",
-        "freedom",
-        "curiosity",
-        "risks"
-      ]
-    },
+    "carlig": {"titlu": ["ONE MISTAKE", "WASTES IT ALL"]},
     "miscari": [
-      {
-        "icon": "sun",
-        "titlu": [
-          "CHANGE ONE",
-          "ROUTINE"
-        ],
-        "recap": "CHANGE ONE ROUTINE"
-      },
-      {
-        "icon": "yes",
-        "titlu": [
-          "SAY YES",
-          "TO AN INVITE"
-        ],
-        "recap": "SAY YES TO AN INVITE"
-      },
-      {
-        "icon": "door",
-        "titlu": [
-          "DROP ONE",
-          "COMMITMENT"
-        ],
-        "recap": "DROP A COMMITMENT"
-      },
-      {
-        "icon": "book",
-        "titlu": [
-          "LEARN",
-          "SOMETHING NEW"
-        ],
-        "recap": "LEARN SOMETHING NEW"
-      },
-      {
-        "icon": "people",
-        "titlu": [
-          "REACH OUT",
-          "TO SOMEONE NEW"
-        ],
-        "recap": "REACH OUT TO SOMEONE"
-      }
+      {"icon": "door", "titlu": ["CHANGE", "YOUR ROUTE"], "recap": "CHANGE YOUR ROUTE"},
+      {"icon": "yes", "titlu": ["SAY YES", "TO THE PLAN"], "recap": "SAY YES"},
+      {"icon": "hourglass", "titlu": ["ONE FREE", "HOUR"], "recap": "CLEAR ONE HOUR"},
+      {"icon": "calendar", "titlu": ["BOOK", "THE TRIP"], "recap": "BOOK THE TRIP"},
+      {"icon": "bowl", "titlu": ["A NEW", "DISH"], "recap": "TRY A NEW DISH"}
     ],
-    "sare": 3,
-    "munca": {
-      "randuri": [
-        "PITCH A BOLD IDEA",
-        "TEST A NEW METHOD",
-        "TAKE ON A PROJECT"
-      ],
-      "ancore": [
-        "pitch",
-        "test",
-        "take"
-      ],
-      "bife": [
-        "idea",
-        "method",
-        "project"
-      ]
-    },
-    "cuplu": {
-      "icon": "rings",
-      "titlu": [
-        "COUPLES",
-        "TRY NEW THINGS"
-      ]
-    },
-    "single": {
-      "icon": "star",
-      "titlu": [
-        "SINGLE",
-        "GO SOMEWHERE NEW"
-      ],
-      "sub": "NOT THE SCROLL",
-      "ancora": "not"
-    },
+    "sare": 4,
     "exemple": [
-      {
-        "icon": "hourglass",
-        "titlu": [
-          "QUITTING",
-          "WHEN BORED"
-        ],
-        "x": "boring"
-      },
-      {
-        "icon": "yes",
-        "titlu": [
-          "YES TO",
-          "EVERYTHING"
-        ],
-        "x": "choose"
-      },
-      {
-        "icon": "talk",
-        "titlu": [
-          "RUNNING",
-          "FROM TALKS"
-        ],
-        "x": "freedom"
-      }
+      {"icon": "door", "titlu": ["QUITTING", "WHEN BORED"], "x": "boring"},
+      {"icon": "people", "titlu": ["YES TO", "EVERYTHING"], "x": "once"},
+      {"icon": "magnifier", "titlu": ["RUNNING", "AWAY"], "x": "changing"}
     ],
-    "umbra": {
-      "cuvinte": [
-        "AVOIDANCE",
-        "DRESSED UP AS",
-        "FREEDOM"
-      ],
-      "ancore": [
-        "avoidance",
-        "dressed",
-        "freedom"
-      ]
-    },
-    "teaser": {
-      "titlu": [
-        "HOME",
-        "AND LOVE"
-      ]
-    }
+    "umbra": {"cuvinte": ["RESTLESSNESS", "DRESSED UP AS", "FREEDOM"], "ancore": ["restlessness", "dressed", "freedom"]},
+    "aplicat": {"randuri": ["WORK: PITCH IT", "LOVE: NEW ROUTINE", "SINGLE: GO OUT"], "ancore": ["work", "love", "single"]},
+    "teaser": {"titlu": ["HOME", "& YOUR PEOPLE"]}
   }
 }

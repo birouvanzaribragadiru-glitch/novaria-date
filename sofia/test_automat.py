@@ -14,9 +14,12 @@ TMP = tempfile.mkdtemp()
 shutil.copytree(os.path.join(AICI, "zile"), os.path.join(TMP, "zile"))
 shutil.copy(os.path.join(AICI, "SCENARIU.md"), TMP)
 zilnic.ROOT = TMP
+zilnic.FORMAT_NOU = 3                                    # ziua de probă e un text real de format 3
 ZI = "2026-12-08"
 BUN = json.load(open(os.path.join(TMP, "zile", f"{ZI}.json"), encoding="utf-8"))   # text real, validat
 os.remove(os.path.join(TMP, "zile", f"{ZI}.json"))
+if os.path.exists(os.path.join(TMP, "zile", f"{ZI}.livrat")):   # ziua de probă a fost livrată de-adevăratelea
+    os.remove(os.path.join(TMP, "zile", f"{ZI}.livrat"))
 
 cereri, raspunsuri_claude, cuvinte_scribe = [], [], []
 
