@@ -1,14 +1,14 @@
 {
- "versiune": "1.70",
- "noutati": "live prioritar: ce urmărește Lucian (din fișierul prioritar) intră în analiză",
+ "versiune": "1.71",
+ "noutati": "creator prioritar din profil: fiecare live al Gabrielei pornește prioritar (momentele le aprobă Lucian)",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "079a8d636cd448c91b4257d643ab8cfa87925c4fadf56d35b3bebf1a9b7b1e82"
+   "sha256": "604f2f5519e0a3cdcd5d130d7eb605d41bbc6463696dba854430b16e85c64e5f"
   },
   {
    "nume": "clipper.py",
-   "sha256": "a36303cf36471f5865f378cb81adfc9907ee4f9d7ee804d98df6bff152d6d60d"
+   "sha256": "af893bd0fa1ccf8c39ec3f8733506bef1e133677ef3b28bbe7cd0e5630ef34cb"
   },
   {
    "nume": "clipper_comun.py",
@@ -28,7 +28,7 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "7fa1eb18b050564b2499d4ec0d6528bdec8e4a5797306218c0423e1b861c6608"
+   "sha256": "5505bfc26bc0e4c545bd8d29954424f3fd9479bdaeaa479aa28ee92e164de10e"
   },
   {
    "nume": "clipper_taie.py",

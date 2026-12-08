@@ -196,6 +196,8 @@ class Clipper(Banda):
         s = citeste_json(os.path.join(folder, 'sesiune.json')) or {'cont': cont, 'creat': time.time()}
         s.update({'etapa': 'inregistrare', 'oprit': None, 'anuntat': True, 'creator': cr.get('id'), 'creator_nume': cr.get('nume')})
         scrie_json(os.path.join(folder, 'sesiune.json'), s)
+        import clipper_analiza
+        clipper_analiza.prioritar_din_profil(folder, cr)
         jur = open(os.path.join(folder, 'inregistrare.log'), 'a')
         env = dict(os.environ, PATH=os.path.join(ACASA, 'bin') + ':/usr/bin:/bin:/usr/sbin:/sbin', PYTHONUNBUFFERED='1')
         # în sesiunea lor proprie: dacă supraveghetorul se repornește (cod nou), înregistrarea merge mai departe

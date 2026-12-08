@@ -1196,4 +1196,16 @@ open(os.path.join(fp40, 'prioritar'), 'w', encoding='utf-8').write('marcat\nbâr
 verifica(any('bârfe despre Insula Iubirii' in l for l in an.ce_cauta_lucian(fp40)),
          'ce urmărește Lucian la live-ul prioritar (scris în fișier) ajunge în cererea de analiză')
 
+# 41. creator prioritar din profil (Lucian, 8 dec.: Gabriela, live singură): fiecare live al ei pornește prioritar, cu ce urmărește el
+fp41 = tempfile.mkdtemp()
+an.prioritar_din_profil(fp41, {'nume': 'Gabriela', 'prioritar': 'bârfe și cancan despre Insula Iubirii și Marco'})
+verifica(an.prioritar(fp41) and any('Insula Iubirii și Marco' in l for l in an.ce_cauta_lucian(fp41)),
+         'un creator marcat prioritar în profil: live-ul pornește prioritar, iar textul ajunge în cerere')
+fp41b = tempfile.mkdtemp()
+an.prioritar_din_profil(fp41b, {'nume': 'Sonia'})
+verifica(not an.prioritar(fp41b), 'un creator obișnuit nu devine prioritar')
+an.prioritar_din_profil(fp40, {'nume': 'Mioara', 'prioritar': 'altceva'})
+verifica(any('bârfe despre Insula Iubirii' in l for l in an.ce_cauta_lucian(fp40)),
+         'fișierul prioritar pus deja în sesiune nu se suprascrie din profil')
+
 print(f'\n{reusite} verificări trecute')

@@ -204,6 +204,16 @@ def prioritar(folder):
     return os.path.exists(os.path.join(folder, 'prioritar'))
 
 
+def prioritar_din_profil(folder, cr):
+    """Creator cu „prioritar” în profil (textul = ce urmărește Lucian): fiecare live al lui pornește prioritar.
+    Un fișier `prioritar` deja pus în sesiune nu se atinge."""
+    cale = os.path.join(folder, 'prioritar')
+    if cr.get('prioritar') and not os.path.exists(cale):
+        text = cr['prioritar'] if isinstance(cr['prioritar'], str) else ''
+        with open(cale, 'w', encoding='utf-8') as f:
+            f.write(f'{time.strftime("%Y-%m-%d %H:%M")} — din profilul {cr.get("nume")}: creator prioritar\n{text}\n')
+
+
 def doar_momente(s):
     """Creatorii fără apeluri (cântăreți, conversații): analiza caută doar momente, pe ferestre triate local."""
     return profil(s).get('tip') == 'momente'
