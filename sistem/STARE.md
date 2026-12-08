@@ -14,6 +14,10 @@
 - Publicare în acest depozit de pe Mac mini: cheie de deploy doar pentru novaria-date (`~/.ssh/novaria_date_deploy`), în copia `~/ClipperTikTok/depozit/novaria-date`.
 - Primul live real se înregistrează (30 nov., 20:20); e primul care trece prin toată banda.
 
+**v1.72 (8 dec., 21:55): două conturi de postare, 15 + 15 pe zi.** Mioara și episoadele rămân pe @borduratv; celelalte momente se împart între @borduratv și @romanianlegends (`conturi_impartire` în config, `cont_fix: true` la Mioara), fiecare cont cu cele 15 locuri ale lui și cu limita lui TikTok de 15 în 24 de ore. Momentul merge pe contul cu mai puține postări (la egalitate, la întâmplare). Împărțirea pornește doar când @romanianlegends apare conectat în Zernio (lista `conectate` din postare_zernio.json; Lucian primește mesaj pe Telegram); până atunci totul pleacă pe @borduratv. Sofia nu folosește niciodată conturile clipperului. Teste: 183 clipper, 53 postare.
+
+**v1.71 (8 dec., 21:00): creator prioritar din profil.** `prioritar` (textul cu ce urmărește Lucian) în profilul creatorului: fiecare live al lui pornește cu fișierul `prioritar` scris de recorder. Pus la Gabriela (@gabriellahahlingagg), adăugată pe 8 dec. cu acordul lui Lucian.
+
 **v1.70 (8 dec., 20:55): ce urmărește Lucian la un live prioritar.** Textul din fișierul `prioritar` (de la al doilea rând) intră în cererea de analiză, live și finală, înaintea regulilor obișnuite. La live-ul Mioarei cu Gabriela: bârfe, cancan și povești despre Insula Iubirii și Marco, nu scandal sau apeluri. Teste: 175 clipper.
 
 **v1.69 (8 dec., 20:50): live prioritar = cât mai multe momente, aprobate de Lucian.** Mioara live cu Gabriela de la Insula Iubirii: „scoate cât mai multe momente, le aprob eu”. La un live cu fișierul `prioritar`: până la `MOMENTE_PRIORITAR` = 20 de momente, de la nota 6 (`SCOR_PRIORITAR`), cereri la 4 minute (nu la `interval_analiza`), instrucțiuni care cer orice moment bun, nu doar pe cele foarte tari; momentele lui nu trec prin verificarea pe imagine și nu pleacă singure în modul hibrid: le aprobă Lucian pe Telegram. Teste: 174 clipper.

@@ -354,6 +354,14 @@ verifica(not os.path.exists(os.path.join(postare.COADA, '2026-12-09.json')) and 
          'un clip care nu se potrivește cu amprenta din manifest nu intră în coadă (se reîncearcă la tura următoare)')
 release('2026-12-09', fisier='../alt.mp4')
 curat(); postare.coada(trimite, acum=ACUM)
+# 16. al doilea cont al clipperului (@romanianlegends, 8 dec.): nici pe el nu postează Sofia
+postare.CLIPPER_CFG = os.path.join(TMP, 'config_clipper.json')
+json.dump({'creatori': [{'id': 'adelin', 'cont_postare': 'borduratv'}], 'conturi_impartire': ['borduratv', '@RomanianLegends']},
+          open(postare.CLIPPER_CFG, 'w'))
+verifica(postare.conturi_clipper() == {'borduratv', 'romanianlegends'}
+         and postare.al_clipperului({'username': 'romanianlegends'}) and not postare.al_clipperului(SOFIA[0]),
+         'contul cu care clipperul își împarte clipurile e și el al clipperului; Sofia rămâne pe contul ei')
+
 verifica(not os.path.exists(os.path.join(postare.COADA, '2026-12-09.json')) and not os.path.exists(os.path.join(TMP, 'alt.mp4')),
          'un manifest cu alt nume de fișier decât ziua lui e refuzat')
 

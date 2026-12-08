@@ -710,11 +710,28 @@ class Banda:
         return next((c for c in lista if c.get('platform') == 'tiktok'
                      and str(c.get('username') or '').lstrip('@').lower() == nume), None)
 
+    def conturi_impartite(self, acum):
+        """Din `conturi_impartire` (config), cele conectate în Zernio: doar pe ele împarte topul clipurile (Lucian, 8 dec.).
+        Lucian află pe Telegram când împărțirea pornește sau când un cont lipsește din Zernio."""
+        vrea = [str(x).lstrip('@').lower() for x in cfg().get('conturi_impartire') or []]
+        gata = [x for x in vrea if self.cont_zernio(x, acum)]
+        st = citeste_json(ZERNIO_STARE)
+        if st.get('conectate') == gata:
+            return
+        scrie_json(ZERNIO_STARE, dict(st, conectate=gata))
+        lipsa = [x for x in vrea if x not in gata]
+        if len(gata) >= 2:
+            trimite(f"✅ Clipurile se împart acum pe @{', @'.join(gata)}: până la 15 pe zi pe fiecare cont. "
+                    'Mioara și episoadele rămân pe contul lor.', sunet=False)
+        elif lipsa:
+            trimite(f"📌 @{', @'.join(lipsa)} nu e conectat în Zernio: până îl conectezi, clipurile pleacă doar pe contul lor obișnuit.",
+                    sunet=False)
+
     def stare_zernio(self, ok, motiv):
         st = citeste_json(ZERNIO_STARE)
         if st.get('ok') == ok and st.get('motiv') == motiv:
             return
-        scrie_json(ZERNIO_STARE, {'ok': ok, 'motiv': motiv, 'la': time.time()})
+        scrie_json(ZERNIO_STARE, dict(st, ok=ok, motiv=motiv, la=time.time()))
         if ok:
             trimite('✅ Clipurile se postează acum de pe Mac mini, prin Zernio, la ora lor: nu mai depind de Claude.', sunet=False)
         elif st.get('ok') is not False:
@@ -728,6 +745,7 @@ class Banda:
         self.stare_zernio(not lipsa, f"@{', @'.join(lipsa)} nu e conectat în Zernio" if lipsa else '')
         if lipsa:
             return
+        self.conturi_impartite(acum)
         # 1. după ora lor: au apărut pe TikTok?
         for cale in sorted(glob.glob(os.path.join(PUBLICARE, '*', 'info.json'))):
             i = citeste_json(cale)

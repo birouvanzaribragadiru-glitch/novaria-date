@@ -1,10 +1,10 @@
 {
- "versiune": "1.71",
- "noutati": "creator prioritar din profil: fiecare live al Gabrielei pornește prioritar (momentele le aprobă Lucian)",
+ "versiune": "1.72",
+ "noutati": "două conturi de postare: Mioara și episoadele pe @borduratv, restul momentelor împărțite cu @romanianlegends, 15 + 15 pe zi",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "604f2f5519e0a3cdcd5d130d7eb605d41bbc6463696dba854430b16e85c64e5f"
+   "sha256": "4fd3676392f84f1ed0f5e764a6bbf994825c9261d20738595cd7ec9cbf01e3d0"
   },
   {
    "nume": "clipper.py",
@@ -36,11 +36,11 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "d84a9b5557befa6c271fe6237aa52bc7879ad9f7b1ec5d2d56f45ea98eecd1f0"
+   "sha256": "bca862c8c62ff700d5c8729990fee8c4afb55b5c04151b3451b8586480461a89"
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "721a9df3e78f61ca71a8ab0ece363fb972ad43e4fbbaab800032eee6bdb503bf"
+   "sha256": "c5e84893249ce6354a3d510b880d271d9fa39282cf21a40345216306c95320fb"
   },
   {
    "nume": "clipper_evaluare.py",
@@ -60,7 +60,7 @@
   },
   {
    "nume": "postare.py",
-   "sha256": "32e63a9281c1c595f5153a6cdec72d23c31bd5077c851cbd42f100b9714392d1"
+   "sha256": "cbd123d7f18ccecc67104460c0425fa13b2626749e3e439dd5ffd281b7699126"
   },
   {
    "nume": "claude_api.py",

@@ -763,6 +763,46 @@ verifica('mâine' in panou.cand_pleaca(la(2, 23, 55)) and panou.cand_pleaca(la(3
          'mesajul de la aprobare spune când pleacă (ziua: nimic în plus)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 
+# 28b. două conturi (Lucian, 8 dec.): Mioara și episoadele pe @borduratv, restul momentelor împărțite cu @romanianlegends, 15 + 15
+cfg28 = os.path.join(comun.ACASA, 'config.json'); vechi28 = comun.citeste_json(cfg28)
+zst28 = os.path.join(comun.DATE, 'postare_zernio.json'); zvechi28 = comun.citeste_json(zst28)
+comun.scrie_json(cfg28, dict(vechi28, conturi_impartire=['borduratv', 'romanianlegends'],
+                             creatori=[{'id': 'mioara', 'cont_fix': True}, {'id': 'x'}]))
+def in_coada2(ident, creator, episod=None, scor=9):
+    d = in_coada(ident, la(2, 1), episod=episod, scor=scor); i = info(d); i.update(creator=creator, cont='borduratv')
+    comun.scrie_json(os.path.join(d, 'info.json'), i); return d
+comun.scrie_json(zst28, {'ok': True, 'conectate': ['borduratv']})          # @romanianlegends încă neconectat în Zernio
+mom = [in_coada2(f'm{k:02d}', 'x') for k in range(20)]
+panou.planifica_postarile(la(2, 7, 5))
+verifica(sum(1 for d in mom if info(d).get('publica_la')) == 15 and all(info(d)['cont'] == 'borduratv' for d in mom),
+         'cât timp al doilea cont nu e conectat în Zernio, totul pleacă pe @borduratv, ca înainte (15 pe zi)')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+comun.scrie_json(zst28, {'ok': True, 'conectate': ['borduratv', 'romanianlegends']})
+mio = [in_coada2(f'mio{k}', 'mioara', episod=20 + k, scor=10) for k in range(5)]
+mom = [in_coada2(f'm{k:02d}', 'x', scor=9 if k % 2 else 8) for k in range(40)]
+ep_x = in_coada2('ep_x', 'x', episod=3, scor=10)
+panou.planifica_postarile(la(2, 7, 5))
+pe = {}
+for d in mio + mom + [ep_x]:
+    if info(d).get('publica_la'):
+        pe.setdefault(info(d)['cont'], []).append(info(d)['publica_la'])
+verifica(len(pe.get('borduratv', [])) == 15 and len(pe.get('romanianlegends', [])) == 15,
+         'cu ambele conturi conectate pleacă 30 pe zi: 15 pe @borduratv și 15 pe @romanianlegends')
+verifica(all(info(d)['cont'] == 'borduratv' and info(d).get('publica_la') for d in mio) and info(ep_x)['cont'] == 'borduratv',
+         'Mioara și episoadele rămân toate pe @borduratv')
+verifica(all(min(b - a for a, b in zip(sorted(o), sorted(o)[1:])) >= 660 for o in pe.values()),
+         'pe fiecare cont, postările rămân la cel puțin 11 minute una de alta')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+for k in range(15):                                   # @borduratv plin azi: ce se aprobă ziua pleacă pe celălalt cont
+    d = in_coada2(f'p{k:02d}', 'x'); i = info(d); i.update(stare='postat', postat_la=la(2, 8) + k * 660)
+    comun.scrie_json(os.path.join(d, 'info.json'), i)
+ziua2 = in_coada2('ziua2', 'x'); i = info(ziua2); i['aprobat_la'] = la(2, 14, 30); comun.scrie_json(os.path.join(ziua2, 'info.json'), i)
+panou.planifica_postarile(la(2, 14, 31))
+verifica(info(ziua2).get('publica_la') and info(ziua2)['cont'] == 'romanianlegends',
+         'un moment aprobat ziua, cu @borduratv la limită, ia primul loc liber pe @romanianlegends')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+comun.scrie_json(cfg28, vechi28); comun.scrie_json(zst28, zvechi28)
+
 # 29. chatul arată unde s-a întâmplat ceva (val de reacții, ploaie de inimioare necerută); pe ecran nu apare
 fc = os.path.join(comun.LIVE, '2026-12-09_21-00_cont_chat'); os.makedirs(fc)
 t0 = 1800000000.0

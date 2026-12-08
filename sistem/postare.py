@@ -80,7 +80,8 @@ def conturi_clipper():
         c = json.load(open(CLIPPER_CFG, encoding='utf-8'))
     except (OSError, ValueError):
         return set()
-    return {str(p.get('cont_postare') or '').lstrip('@').lower() for p in c.get('creatori') or []} - {''}
+    return {str(x or '').lstrip('@').lower() for x in [p.get('cont_postare') for p in c.get('creatori') or []]
+            + list(c.get('conturi_impartire') or [])} - {''}
 
 
 def al_clipperului(cont):
