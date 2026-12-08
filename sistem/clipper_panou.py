@@ -49,6 +49,7 @@ MAX_ZI = 15                # TikTok: ~15 postări prin aplicații în 24 de ore 
 ZI = 24 * 3600
 MARJA = 15 * 60            # la limita pe 24 de ore: postarea apare pe TikTok la câteva minute după ora ei
 ABATERE = 10 * 60          # cât se poate muta un loc ca să respecte pauza sau limita
+DECALAJ = 5 * 60           # al doilea cont de postare: cu atât înaintea primului, nu în același minut
 
 
 def pauza_postari():
@@ -153,11 +154,15 @@ def planifica_postarile(acum=None):
         return ore
 
     impartite, fixi = impartirea()
-    libere_azi = [t for t in locuri if t > acum]      # în ordinea calității
-    libere = {}                                       # fiecare cont are cele 15 locuri ale lui
+    libere = {}                                       # fiecare cont are cele 15 locuri ale lui, în ordinea calității
 
     def locuri_cont(cont):
-        return libere.setdefault(cont, list(libere_azi))
+        """Locurile rămase azi pe cont. Al doilea cont postează cu DECALAJ mai devreme (Bordură la 20:15, celălalt la
+        20:10): Lucian, 8 dec., „să nu fie exact în același minut”."""
+        if cont not in libere:
+            d = DECALAJ * impartite.index(cont) if cont in impartite else 0
+            libere[cont] = [t - d for t in locuri if t - d > acum]
+        return libere[cont]
 
     def conturi_pentru(g):
         """Episoadele și creatorii cu cont fix (Mioara) rămân pe contul lor; celelalte momente merg pe contul cu mai

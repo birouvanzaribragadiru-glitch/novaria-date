@@ -792,6 +792,9 @@ verifica(all(info(d)['cont'] == 'borduratv' and info(d).get('publica_la') for d 
          'Mioara și episoadele rămân toate pe @borduratv')
 verifica(all(min(b - a for a, b in zip(sorted(o), sorted(o)[1:])) >= 660 for o in pe.values()),
          'pe fiecare cont, postările rămân la cel puțin 11 minute una de alta')
+verifica(not {ora_hm(t) for t in pe['romanianlegends']} & {ora_hm(t) for t in pe['borduratv']}
+         and '20:10' in {ora_hm(t) for t in pe['romanianlegends']} and '20:15' in {ora_hm(t) for t in pe['borduratv']},
+         'cele două conturi nu postează în același minut: Bordură la 20:15, celălalt la 20:10')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 for k in range(15):                                   # @borduratv plin azi: ce se aprobă ziua pleacă pe celălalt cont
     d = in_coada2(f'p{k:02d}', 'x'); i = info(d); i.update(stare='postat', postat_la=la(2, 8) + k * 660)

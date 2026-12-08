@@ -14,6 +14,8 @@
 - Publicare în acest depozit de pe Mac mini: cheie de deploy doar pentru novaria-date (`~/.ssh/novaria_date_deploy`), în copia `~/ClipperTikTok/depozit/novaria-date`.
 - Primul live real se înregistrează (30 nov., 20:20); e primul care trece prin toată banda.
 
+**v1.73 (8 dec., 21:55): cele două conturi nu postează în același minut.** @romanianlegends ia locurile cu 5 minute înaintea Bordurii (20:10 față de 20:15 etc.), `DECALAJ` în clipper_panou. Teste: 184 clipper.
+
 **v1.72 (8 dec., 21:55): două conturi de postare, 15 + 15 pe zi.** Mioara și episoadele rămân pe @borduratv; celelalte momente se împart între @borduratv și @romanianlegends (`conturi_impartire` în config, `cont_fix: true` la Mioara), fiecare cont cu cele 15 locuri ale lui și cu limita lui TikTok de 15 în 24 de ore. Momentul merge pe contul cu mai puține postări (la egalitate, la întâmplare). Împărțirea pornește doar când @romanianlegends apare conectat în Zernio (lista `conectate` din postare_zernio.json; Lucian primește mesaj pe Telegram); până atunci totul pleacă pe @borduratv. Sofia nu folosește niciodată conturile clipperului. Teste: 183 clipper, 53 postare.
 
 **v1.71 (8 dec., 21:00): creator prioritar din profil.** `prioritar` (textul cu ce urmărește Lucian) în profilul creatorului: fiecare live al lui pornește cu fișierul `prioritar` scris de recorder. Pus la Gabriela (@gabriellahahlingagg), adăugată pe 8 dec. cu acordul lui Lucian.
