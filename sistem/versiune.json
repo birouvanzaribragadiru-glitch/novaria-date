@@ -1,10 +1,10 @@
 {
- "versiune": "1.69",
- "noutati": "live prioritar: până la 20 de momente de la nota 6, cereri la 4 minute, toate la Lucian pentru aprobare",
+ "versiune": "1.70",
+ "noutati": "live prioritar: ce urmărește Lucian (din fișierul prioritar) intră în analiză",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "1c3924d577d1fb6f4f5814a050dbcf3bc070376bc11e497b3b7dd1afea7ea32c"
+   "sha256": "079a8d636cd448c91b4257d643ab8cfa87925c4fadf56d35b3bebf1a9b7b1e82"
   },
   {
    "nume": "clipper.py",
@@ -28,7 +28,7 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "984b2932fe1b6183678d36bce9fb9158fc0b0bd47621f975a1b25701b248b8e6"
+   "sha256": "7fa1eb18b050564b2499d4ec0d6528bdec8e4a5797306218c0423e1b861c6608"
   },
   {
    "nume": "clipper_taie.py",

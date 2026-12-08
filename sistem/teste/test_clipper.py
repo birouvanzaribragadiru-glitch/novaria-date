@@ -1192,4 +1192,8 @@ verifica(not ba.postez_singur({'acord': 'da'}, {'fel': 'moment', 'scor': 9, 'pri
          'momentele unui live prioritar nu pleacă singure: le aprobă Lucian, chiar cu nota 9')
 ba.c = cr40
 
+open(os.path.join(fp40, 'prioritar'), 'w', encoding='utf-8').write('marcat\nbârfe despre Insula Iubirii și Marco, nu scandal')
+verifica(any('bârfe despre Insula Iubirii' in l for l in an.ce_cauta_lucian(fp40)),
+         'ce urmărește Lucian la live-ul prioritar (scris în fișier) ajunge în cererea de analiză')
+
 print(f'\n{reusite} verificări trecute')

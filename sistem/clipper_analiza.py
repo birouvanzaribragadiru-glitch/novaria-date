@@ -190,6 +190,15 @@ def momente_limita(s, folder):
     return MOMENTE_PRIORITAR if prioritar(folder) else momente_max(s)
 
 
+def ce_cauta_lucian(folder):
+    """Ce urmărește Lucian la un live prioritar (textul din fișierul `prioritar`, după primul rând), pus în cererea de analiză."""
+    try:
+        text = open(os.path.join(folder, 'prioritar'), encoding='utf-8').read().split('\n', 1)[1].strip()
+    except (OSError, IndexError):
+        return []
+    return [f'**Ce urmărește Lucian la live-ul ăsta (mai important decât regulile obișnuite):** {text}', ''] if text else []
+
+
 def prioritar(folder):
     """Live marcat de Lucian ca foarte bun (fișierul `prioritar` în dosarul sesiunii): atenție sporită și prioritate la postare."""
     return os.path.exists(os.path.join(folder, 'prioritar'))
@@ -290,6 +299,7 @@ def pregateste(folder):
                   f'până la sfârșit, inclusiv partea analizată în timpul live-ului. Ia toate apelurile încheiate cu o reacție sau o '
                   f'replică bună (scor ≥ {SCOR_PRIORITAR}). Lucian vrea cât mai multe momente (le aprobă el, pe rând): ia orice '
                   f'moment cu o reacție, o replică sau o poantă bună (scor ≥ {SCOR_PRIORITAR}), până la {momente}.', '']
+        linii += ce_cauta_lucian(folder)
     if facute:
         linii += [f'În timpul live-ului s-au tăiat deja apelurile de mai jos. NU le mai pune în analiză. '
                   f'Transcrierea de aici începe la secunda {de_la:.0f}, de unde n-a mai fost analizată. '
@@ -533,7 +543,8 @@ def pregateste_live(folder, minim=None):
     if prioritar(folder):
         linii += [f'**Lucian: live-ul ăsta e foarte bun și trebuie postat — atenție sporită:** ia toate apelurile încheiate cu o reacție '
                   f'sau o replică bună (scor ≥ {SCOR_PRIORITAR}). La momente, Lucian vrea cât mai multe (le aprobă el, pe rând): ia orice '
-                  f'moment cu o reacție, o replică sau o poantă bună, de la scorul {SCOR_PRIORITAR} în sus, nu doar pe cele foarte tari.']
+                  f'moment cu o reacție, o replică sau o poantă bună, de la scorul {SCOR_PRIORITAR} în sus, nu doar pe cele foarte tari.', '']
+        linii += ce_cauta_lucian(folder)
     if L.get('apeluri'):
         linii += ['', 'Deja tăiate în cererile trecute (nu le repeta):'] + [
             f'- {a.get("prenume") or "?"} (secundele {a["start"]:.0f}–{a["end"]:.0f})' for a in L['apeluri']]

@@ -14,6 +14,8 @@
 - Publicare în acest depozit de pe Mac mini: cheie de deploy doar pentru novaria-date (`~/.ssh/novaria_date_deploy`), în copia `~/ClipperTikTok/depozit/novaria-date`.
 - Primul live real se înregistrează (30 nov., 20:20); e primul care trece prin toată banda.
 
+**v1.70 (8 dec., 20:55): ce urmărește Lucian la un live prioritar.** Textul din fișierul `prioritar` (de la al doilea rând) intră în cererea de analiză, live și finală, înaintea regulilor obișnuite. La live-ul Mioarei cu Gabriela: bârfe, cancan și povești despre Insula Iubirii și Marco, nu scandal sau apeluri. Teste: 175 clipper.
+
 **v1.69 (8 dec., 20:50): live prioritar = cât mai multe momente, aprobate de Lucian.** Mioara live cu Gabriela de la Insula Iubirii: „scoate cât mai multe momente, le aprob eu”. La un live cu fișierul `prioritar`: până la `MOMENTE_PRIORITAR` = 20 de momente, de la nota 6 (`SCOR_PRIORITAR`), cereri la 4 minute (nu la `interval_analiza`), instrucțiuni care cer orice moment bun, nu doar pe cele foarte tari; momentele lui nu trec prin verificarea pe imagine și nu pleacă singure în modul hibrid: le aprobă Lucian pe Telegram. Teste: 174 clipper.
 
 **v1.6 (30 nov., seara):** transcrierea merge în timpul live-ului (bucăți de 10 min, întârziere ~12–20 min); `/clipper` arată cât e transcris. Golurile din fluxul live se umplu cu liniște, ca timpii să rămână exacți (verificat: 0 ms decalaj între fișierul live și MP4-ul final). Pentru live-ul din 30 nov. a rulat un ajutor temporar (`~/ClipperTikTok/ajutor_live_azi.sh`), fiindcă supraveghetorul pornise cu codul vechi.
