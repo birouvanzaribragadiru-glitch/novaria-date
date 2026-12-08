@@ -164,17 +164,28 @@ def planifica_postarile(acum=None):
             libere[cont] = [t - d for t in locuri if t - d > acum]
         return libere[cont]
 
+    def fix(g):
+        return len(impartite) < 2 or g[0][1].get('cont') not in impartite \
+            or any(i.get('episod') or i.get('creator') in fixi for _, i in g)
+
+    rezervat = {}                                     # clipurile cu cont fix (Mioara) care își așteaptă locul în topul de azi
+
     def conturi_pentru(g):
-        """Episoadele și creatorii cu cont fix (Mioara) rămân pe contul lor; celelalte momente merg pe contul cu mai
-        puține postări în jurul zilei de azi (la egalitate, la întâmplare), ca fiecare cont să ajungă la 15."""
-        cont = g[0][1].get('cont')
-        if len(impartite) < 2 or cont not in impartite or any(i.get('episod') or i.get('creator') in fixi for _, i in g):
-            return [cont]
-        return sorted(impartite, key=lambda c: (sum(1 for x in ocupat.get(c, []) if abs(x - acum) < ZI), random.random()))
+        """Episoadele și creatorii cu cont fix (Mioara) rămân pe contul lor. Celelalte momente merg unde e loc: pe contul
+        cu mai puține postări, numărând și ce are Mioara de pus azi (la egalitate, la întâmplare). Lucian, 8 dec.: „să se
+        împartă în funcție de cum e nevoie”: o zi cu 7 clipuri ale Mioarei lasă 8 locuri de momente pe Bordură."""
+        if fix(g):
+            return [g[0][1].get('cont')]
+        return sorted(impartite, key=lambda c: (sum(1 for x in ocupat.get(c, []) if abs(x - acum) < ZI) + rezervat.get(c, 0),
+                                                random.random()))
 
     def pune(g, ordonat=False):
         """Primul loc liber pe primul cont care îl are: (ore) și contul trecut în info, sau None."""
+        if fix(g) and rezervat.get(g[0][1].get('cont')):
+            rezervat[g[0][1].get('cont')] -= 1
         for cont in conturi_pentru(g):
+            if not fix(g) and len(locuri_cont(cont)) <= rezervat.get(cont, 0):
+                continue                              # locurile rămase pe cont sunt ale Mioarei
             for t0 in (sorted if ordonat else list)(locuri_cont(cont)):
                 ore = rezerva(g, t0, cont)
                 if ore:
@@ -221,6 +232,9 @@ def planifica_postarile(acum=None):
         for cale, i in amanate:                       # un apel împărțit în părți = un singur loc în program
             grupe.setdefault((i.get('creator'), i['episod']) if i.get('episod') else cale, []).append((cale, i))
         clasate = sorted(grupe.values(), key=cheie)
+        for g in clasate:
+            if fix(g) and g[0][1].get('cont') in impartite:
+                rezervat[g[0][1].get('cont')] = rezervat.get(g[0][1].get('cont'), 0) + 1
         puse, restul = [], []
         for g in clasate:
             g = parti(g)

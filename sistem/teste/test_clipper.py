@@ -796,6 +796,17 @@ verifica(not {ora_hm(t) for t in pe['romanianlegends']} & {ora_hm(t) for t in pe
          and '20:10' in {ora_hm(t) for t in pe['romanianlegends']} and '20:15' in {ora_hm(t) for t in pe['borduratv']},
          'cele două conturi nu postează în același minut: Bordură la 20:15, celălalt la 20:10')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
+mio = [in_coada2(f'mio{k}', 'mioara', episod=50 + k, scor=6) for k in range(7)]   # Mioara cu note mai mici decât momentele
+mom = [in_coada2(f'm{k:02d}', 'x', scor=9) for k in range(40)]
+panou.planifica_postarile(la(2, 7, 5))
+pe = {}
+for d in mio + mom:
+    if info(d).get('publica_la'):
+        pe.setdefault(info(d)['cont'], []).append(d)
+verifica(all(info(d).get('publica_la') for d in mio) and len(pe['borduratv']) == 15 and len(pe['romanianlegends']) == 15
+         and sum(1 for d in pe['borduratv'] if d in mom) == 8,
+         'Mioara are 7 azi: îi rămân locurile pe Bordură, iar momentele umplu restul (8 pe Bordură, 15 pe celălalt cont)')
+_sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 for k in range(15):                                   # @borduratv plin azi: ce se aprobă ziua pleacă pe celălalt cont
     d = in_coada2(f'p{k:02d}', 'x'); i = info(d); i.update(stare='postat', postat_la=la(2, 8) + k * 660)
     comun.scrie_json(os.path.join(d, 'info.json'), i)

@@ -14,6 +14,8 @@
 - Publicare în acest depozit de pe Mac mini: cheie de deploy doar pentru novaria-date (`~/.ssh/novaria_date_deploy`), în copia `~/ClipperTikTok/depozit/novaria-date`.
 - Primul live real se înregistrează (30 nov., 20:20); e primul care trece prin toată banda.
 
+**v1.74 (8 dec., 22:05): împărțirea după nevoie.** La topul de dimineață, clipurile Mioarei care așteaptă își păstrează locurile pe Bordură; momentele iau doar ce rămâne acolo și restul pe @romanianlegends (ex. 7 ale Mioarei → 8 momente pe Bordură, 15 pe celălalt). Fără clipuri ale Mioarei, momentele se împart pe ambele. Teste: 185 clipper.
+
 **v1.73 (8 dec., 21:55): cele două conturi nu postează în același minut.** @romanianlegends ia locurile cu 5 minute înaintea Bordurii (20:10 față de 20:15 etc.), `DECALAJ` în clipper_panou. Teste: 184 clipper.
 
 **v1.72 (8 dec., 21:55): două conturi de postare, 15 + 15 pe zi.** Mioara și episoadele rămân pe @borduratv; celelalte momente se împart între @borduratv și @romanianlegends (`conturi_impartire` în config, `cont_fix: true` la Mioara), fiecare cont cu cele 15 locuri ale lui și cu limita lui TikTok de 15 în 24 de ore. Momentul merge pe contul cu mai puține postări (la egalitate, la întâmplare). Împărțirea pornește doar când @romanianlegends apare conectat în Zernio (lista `conectate` din postare_zernio.json; Lucian primește mesaj pe Telegram); până atunci totul pleacă pe @borduratv. Sofia nu folosește niciodată conturile clipperului. Teste: 183 clipper, 53 postare.
