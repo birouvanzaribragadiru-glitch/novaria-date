@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-12",
+  "numere": {
+    "zi": 7,
+    "luna": 4,
+    "an": 1,
+    "maine": 8
+  },
+  "text": {
+    "carlig": "Tomorrow is a seven day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the seventh, sixteenth or twenty-fifth? Then this one is about you.",
+    "intro": "Five moves. Number four is the one people skip.",
+    "miscari": [
+      "One. Study one thing you're curious about.",
+      "Two. Sit in silence for ten minutes.",
+      "Three. Take a walk without headphones.",
+      "Four. Admit one thing you've been pretending.",
+      "Five. Go to bed an hour earlier."
+    ],
+    "greseala": "But the mistake almost everyone makes on a seven?",
+    "exemple": [
+      "pulling away the moment it gets personal,",
+      "waiting to feel certain before you act,",
+      "acting like you don't need anyone."
+    ],
+    "umbra": "That's hiding, dressed up as wisdom.",
+    "soapta": "One honest thought is enough.",
+    "aplicat": "At work, think before you reply. In love, say what's true. Single? Enjoy your own company.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December thirteenth is an eight. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "book",
+        "titlu": [
+          "STUDY",
+          "ONE THING"
+        ],
+        "recap": "STUDY ONE THING"
+      },
+      {
+        "icon": "candle",
+        "titlu": [
+          "TEN MINUTES",
+          "OF SILENCE"
+        ],
+        "recap": "SIT IN SILENCE"
+      },
+      {
+        "icon": "phone_off",
+        "titlu": [
+          "WALK WITHOUT",
+          "HEADPHONES"
+        ],
+        "recap": "WALK, NO HEADPHONES"
+      },
+      {
+        "icon": "key",
+        "titlu": [
+          "ADMIT",
+          "THE TRUTH"
+        ],
+        "recap": "ADMIT THE TRUTH"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "BED AN HOUR",
+          "EARLIER"
+        ],
+        "recap": "SLEEP EARLIER"
+      }
+    ],
+    "sare": 4,
+    "exemple": [
+      {
+        "icon": "door",
+        "titlu": [
+          "PULLING",
+          "AWAY"
+        ],
+        "x": "personal"
+      },
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "WAITING TO",
+          "FEEL SURE"
+        ],
+        "x": "certain"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "NEEDING",
+          "NO ONE"
+        ],
+        "x": "need"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "HIDING",
+        "DRESSED UP AS",
+        "WISDOM"
+      ],
+      "ancore": [
+        "hiding",
+        "dressed",
+        "wisdom"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: THINK FIRST",
+        "LOVE: SAY TRUTH",
+        "SINGLE: SOLO TIME"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "POWER",
+        "& AUTHORITY"
+      ]
+    }
+  }
+}
