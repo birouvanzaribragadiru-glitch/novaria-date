@@ -7,7 +7,7 @@
 #   clipper_panou.py --de-lucru      pentru sarcina Claude: ce are de analizat / postat (și notează că a verificat)
 #   clipper_panou.py --incep "text"  sarcina Claude anunță ce face acum (apare în panou)
 #   clipper_panou.py --gata "text"   sarcina Claude a terminat (rezumatul apare în panou)
-import glob, json, os, random, re, subprocess, sys, time
+import glob, json, os, re, subprocess, sys, time
 
 DATE = os.path.expanduser(os.environ.get('CLIPPER_DATE', '~/Movies/ClipperTikTok'))
 ACASA = os.path.expanduser(os.environ.get('CLIPPER_ACASA', '~/ClipperTikTok'))
@@ -65,13 +65,12 @@ def sloturi():
 
 
 def impartirea():
-    """(conturile între care se împart clipurile, creatorii care rămân pe contul lor). Lucian, 8 dec. 2026: Mioara și
-    episoadele rămân pe @borduratv, celelalte momente se împart cu @romanianlegends, câte 15 pe zi pe fiecare cont.
-    Contează doar conturile conectate în Zernio (lista o ține banda în postare_zernio.json)."""
+    """Conturile între care se împart clipurile, primul fiind contul mare. Lucian, 10 dec. 2026: pe @borduratv cele mai bune
+    clipuri, oricine ar fi (Gabi intră primele), ce nu mai încape pe @romanianlegends. Contează doar conturile conectate
+    în Zernio (lista o ține banda în postare_zernio.json)."""
     c = j(os.path.join(ACASA, 'config.json'))
     gata = set(j(os.path.join(DATE, 'postare_zernio.json')).get('conectate') or [])
-    conturi = [x for x in (str(y).lstrip('@').lower() for y in c.get('conturi_impartire') or []) if x in gata]
-    return conturi, {p.get('id') for p in c.get('creatori') or [] if p.get('cont_fix')}
+    return [x for x in (str(y).lstrip('@').lower() for y in c.get('conturi_impartire') or []) if x in gata]
 
 
 def la_ora(acum, ora, minut=0):
@@ -153,7 +152,7 @@ def planifica_postarile(acum=None):
             t += pauza                                # părțile aceluiași apel, una după alta
         return ore
 
-    impartite, fixi = impartirea()
+    impartite = impartirea()
     libere = {}                                       # fiecare cont are cele 15 locuri ale lui, în ordinea calității
 
     def locuri_cont(cont):
@@ -164,31 +163,14 @@ def planifica_postarile(acum=None):
             libere[cont] = [t - d for t in locuri if t - d > acum]
         return libere[cont]
 
-    def fix(g):
-        return len(impartite) < 2 or g[0][1].get('cont') not in impartite \
-            or any(i.get('episod') or i.get('creator') in fixi for _, i in g)
-
-    rezervat = {}                                     # clipurile cu cont fix (Mioara) care își așteaptă locul în topul de azi
-
     def conturi_pentru(g):
-        """Episoadele și creatorii cu cont fix (Mioara) rămân pe contul lor. Celelalte momente merg unde e loc: pe contul
-        cu mai puține postări, numărând și ce are Mioara de pus azi (la egalitate, la întâmplare). Lucian, 8 dec.: „să se
-        împartă în funcție de cum e nevoie”: o zi cu 7 clipuri ale Mioarei lasă 8 locuri de momente pe Bordură."""
-        if fix(g):
-            cont = g[0][1].get('cont')
-            if cont in impartite and any(i.get('creator') in fixi for _, i in g):
-                return [cont] + [c for c in impartite if c != cont]   # Mioara: ce nu încape pe Bordură merge pe celălalt cont
-            return [cont]
-        return sorted(impartite, key=lambda c: (sum(1 for x in ocupat.get(c, []) if abs(x - acum) < ZI) + rezervat.get(c, 0),
-                                                random.random()))
+        """Conturile pe care poate pleca grupul, în ordinea încercării: întâi contul mare, apoi celelalte."""
+        cont = g[0][1].get('cont')
+        return list(impartite) if len(impartite) > 1 and cont in impartite else [cont]
 
-    def pune(g, ordonat=False):
-        """Primul loc liber pe primul cont care îl are: (ore) și contul trecut în info, sau None."""
-        if fix(g) and rezervat.get(g[0][1].get('cont')):
-            rezervat[g[0][1].get('cont')] -= 1
-        for cont in conturi_pentru(g):
-            if not fix(g) and len(locuri_cont(cont)) <= rezervat.get(cont, 0):
-                continue                              # locurile rămase pe cont sunt ale Mioarei
+    def pune(g, conturi, ordonat=False):
+        """Primul loc liber pe primul dintre `conturi` care îl are: (ore) și contul trecut în info, sau None."""
+        for cont in conturi:
             for t0 in (sorted if ordonat else list)(locuri_cont(cont)):
                 ore = rezerva(g, t0, cont)
                 if ore:
@@ -235,13 +217,17 @@ def planifica_postarile(acum=None):
         for cale, i in amanate:                       # un apel împărțit în părți = un singur loc în program
             grupe.setdefault((i.get('creator'), i['episod']) if i.get('episod') else cale, []).append((cale, i))
         clasate = sorted(grupe.values(), key=cheie)
-        for g in clasate:
-            if fix(g) and g[0][1].get('cont') in impartite:
-                rezervat[g[0][1].get('cont')] = rezervat.get(g[0][1].get('cont'), 0) + 1
-        puse, restul = [], []
-        for g in clasate:
+        puse, al_doilea, restul = [], [], []
+        for g in clasate:                             # contul mare ia cele mai bune, oricine ar fi
             g = parti(g)
-            ore = pune(g)
+            conturi = conturi_pentru(g)
+            ore = pune(g, conturi[:1])
+            if ore:
+                puse.append((g, ore))
+            else:
+                (al_doilea if len(conturi) > 1 else restul).append(g)
+        for g in sorted(al_doilea, key=cheie_nota):   # pe celălalt cont doar după notă: Gabi nu mai trece înainte
+            ore = pune(g, conturi_pentru(g)[1:])
             if ore:
                 puse.append((g, ore))
             else:
@@ -264,7 +250,8 @@ def planifica_postarile(acum=None):
                 i.pop('publica_la', None)
                 scrie(cale, i)
     for cale, i in sorted(de_pus, key=lambda x: x[1].get('aprobat_la') or 0):
-        ore = pune([(cale, i)], ordonat=True)         # aprobat ziua: primul loc liber, în ordinea orelor
+        g = [(cale, i)]                               # aprobat ziua: primul loc liber, în ordinea orelor, întâi pe contul mare
+        ore = pune(g, conturi_pentru(g), ordonat=True)
         if ore:
             scrie_ora(cale, i, ore[0])
     return de_dat

@@ -763,13 +763,15 @@ verifica('mâine' in panou.cand_pleaca(la(2, 23, 55)) and panou.cand_pleaca(la(3
          'mesajul de la aprobare spune când pleacă (ziua: nimic în plus)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 
-# 28b. două conturi (Lucian, 8 dec.): Mioara și episoadele pe @borduratv, restul momentelor împărțite cu @romanianlegends, 15 + 15
+# 28b. două conturi (Lucian, 8 și 10 dec.): pe @borduratv cele mai bune clipuri, oricine ar fi (Gabi primele); restul pe @romanianlegends, cel mult 15 + 15
 cfg28 = os.path.join(comun.ACASA, 'config.json'); vechi28 = comun.citeste_json(cfg28)
 zst28 = os.path.join(comun.DATE, 'postare_zernio.json'); zvechi28 = comun.citeste_json(zst28)
 comun.scrie_json(cfg28, dict(vechi28, conturi_impartire=['borduratv', 'romanianlegends'],
-                             creatori=[{'id': 'mioara', 'cont_fix': True}, {'id': 'x'}]))
-def in_coada2(ident, creator, episod=None, scor=9):
+                             creatori=[{'id': 'mioara'}, {'id': 'x'}]))
+def in_coada2(ident, creator, episod=None, scor=9, prioritar=False):
     d = in_coada(ident, la(2, 1), episod=episod, scor=scor); i = info(d); i.update(creator=creator, cont='borduratv')
+    if prioritar:
+        i['prioritar'] = True
     comun.scrie_json(os.path.join(d, 'info.json'), i); return d
 comun.scrie_json(zst28, {'ok': True, 'conectate': ['borduratv']})          # @romanianlegends încă neconectat în Zernio
 mom = [in_coada2(f'm{k:02d}', 'x') for k in range(20)]
@@ -788,24 +790,23 @@ for d in mio + mom + [ep_x]:
         pe.setdefault(info(d)['cont'], []).append(info(d)['publica_la'])
 verifica(len(pe.get('borduratv', [])) == 15 and len(pe.get('romanianlegends', [])) == 15,
          'cu ambele conturi conectate pleacă 30 pe zi: 15 pe @borduratv și 15 pe @romanianlegends')
-verifica(all(info(d)['cont'] == 'borduratv' and info(d).get('publica_la') for d in mio) and info(ep_x)['cont'] == 'borduratv',
-         'Mioara și episoadele rămân toate pe @borduratv')
+note28 = {c: [info(d)['scor'] for d in mio + mom + [ep_x] if info(d).get('publica_la') and info(d)['cont'] == c] for c in pe}
+verifica(min(note28['borduratv']) >= max(note28['romanianlegends']) and info(ep_x)['cont'] == 'borduratv'
+         and all(info(d)['cont'] == 'borduratv' for d in mio),
+         'pe Bordură pleacă cele mai bune clipuri, oricine ar fi (aici și episoadele cu nota 10); restul pe celălalt cont')
 verifica(all(min(b - a for a, b in zip(sorted(o), sorted(o)[1:])) >= 660 for o in pe.values()),
          'pe fiecare cont, postările rămân la cel puțin 11 minute una de alta')
 verifica(not {ora_hm(t) for t in pe['romanianlegends']} & {ora_hm(t) for t in pe['borduratv']}
          and '20:10' in {ora_hm(t) for t in pe['romanianlegends']} and '20:15' in {ora_hm(t) for t in pe['borduratv']},
          'cele două conturi nu postează în același minut: Bordură la 20:15, celălalt la 20:10')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
-mio = [in_coada2(f'mio{k}', 'mioara', episod=50 + k, scor=6) for k in range(7)]   # Mioara cu note mai mici decât momentele
-mom = [in_coada2(f'm{k:02d}', 'x', scor=9) for k in range(40)]
+gabi = [in_coada2(f'g{k:02d}', 'mioara', scor=6, prioritar=True) for k in range(20)]   # Gabi, aprobate de Lucian, note mici
+mom = [in_coada2(f'm{k:02d}', 'x', scor=9) for k in range(20)]
 panou.planifica_postarile(la(2, 7, 5))
-pe = {}
-for d in mio + mom:
-    if info(d).get('publica_la'):
-        pe.setdefault(info(d)['cont'], []).append(d)
-verifica(all(info(d).get('publica_la') for d in mio) and len(pe['borduratv']) == 15 and len(pe['romanianlegends']) == 15
-         and sum(1 for d in pe['borduratv'] if d in mom) == 8,
-         'Mioara are 7 azi: îi rămân locurile pe Bordură, iar momentele umplu restul (8 pe Bordură, 15 pe celălalt cont)')
+verifica(sum(1 for d in gabi if info(d).get('publica_la') and info(d)['cont'] == 'borduratv') == 15
+         and sum(1 for d in mom if info(d).get('publica_la') and info(d)['cont'] == 'romanianlegends') == 15
+         and not any(info(d).get('publica_la') and info(d)['cont'] == 'romanianlegends' for d in gabi),
+         'clipurile cu Gabi intră primele, dar doar pe Bordură; pe celălalt cont trec cele mai bune după notă (10 dec.)')
 _sh.rmtree(os.path.join(comun.DATE, 'de_publicat'))
 mio = [in_coada2(f'mio{k:02d}', 'mioara', episod=60 + k, scor=8) for k in range(22)]   # Lucian, 8 dec.: ce nu încape pe Bordură
 panou.planifica_postarile(la(2, 7, 5))
@@ -815,7 +816,7 @@ for d in mio:
         pe.setdefault(info(d)['cont'], []).append(info(d)['publica_la'])
 verifica(len(pe.get('borduratv', [])) == 15 and len(pe.get('romanianlegends', [])) == 7
          and not [d for d in mio if info(d).get('stare') == 'expirat'],
-         'Mioara are 22 de clipuri: 15 pe Bordură, iar cele 7 care nu mai încap merg pe celălalt cont, nu se șterg')
+         '22 de clipuri ale Mioarei: 15 pe Bordură, iar cele 7 care nu mai încap merg pe celălalt cont, nu se șterg')
 verifica(all(not {ora_hm(t) for t in pe['romanianlegends']} & {ora_hm(t) for t in pe['borduratv']} for _ in [0])
          and all(min(b - a for a, b in zip(sorted(o), sorted(o)[1:])) >= 660 for o in pe.values()),
          'episoadele Mioarei de pe cele două conturi își păstrează orele contului lor (fără același minut, cu pauza de 11 minute)')

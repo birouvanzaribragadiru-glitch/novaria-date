@@ -1,10 +1,10 @@
 {
- "versiune": "1.75",
- "noutati": "clipurile Mioarei care nu încap pe Bordură merg pe Romanian Legends, nu se șterg",
+ "versiune": "1.76",
+ "noutati": "pe Bordură cele mai bune clipuri, oricine ar fi (Gabi primele); restul pe Romanian Legends, după notă",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "33cbe1524c69ae9a679cfbd23e214fe2375862284d8df68e801c078235f3f1e8"
+   "sha256": "a3462cc352540ccf591c48cbbf315ec2461b9c4a5a878b57f68626255653300d"
   },
   {
    "nume": "clipper.py",
@@ -40,7 +40,7 @@
   },
   {
    "nume": "clipper_panou.py",
-   "sha256": "5512352ead0d03a269094db7b979fe982d753b3ca6311b883334197893de5a5c"
+   "sha256": "215cd865b34b49c4bc955fcf6bb76a8e79d6e8a566adb66814e21470c7ba4101"
   },
   {
    "nume": "clipper_evaluare.py",
