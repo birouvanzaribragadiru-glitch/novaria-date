@@ -1,10 +1,10 @@
 {
- "versiune": "1.77",
- "noutati": "Biți: etapele rețetei din live-urile de gătit, tăieturi simple, puse pe Google Drive pentru el",
+ "versiune": "1.78",
+ "noutati": "Drive-ul lui Biți nu poate opri postarea, dacă macOS refuză accesul",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "c847338e9c60da55a0d62ac339c33bd39a08db5d1077dcc722a551ee667cc7a0"
+   "sha256": "274e901d11605cc119084ee1fd183b3aa427aec0b0ac918f79099808eb4f5384"
   },
   {
    "nume": "clipper.py",
@@ -36,7 +36,7 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "a823f1c6b2fe289bbb777cb9db1395d93fb3b196444eb0c72dd2c69d953ca1f6"
+   "sha256": "42b8867fa0525a476f588e8f61d1f3cab06b0dce5f9fed7da1d6b061647d5c7e"
   },
   {
    "nume": "clipper_panou.py",

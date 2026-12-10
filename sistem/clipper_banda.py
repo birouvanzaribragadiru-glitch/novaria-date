@@ -545,10 +545,16 @@ class Banda:
         rad = radacina_drive()
         if not rad:
             return False
-        for cale in glob.glob(os.path.join(DRIVE_LOCAL, '**', '*.mp4'), recursive=True):
-            dest = os.path.join(rad, os.path.relpath(cale, DRIVE_LOCAL))
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            shutil.move(cale, dest)
+        try:
+            for cale in glob.glob(os.path.join(DRIVE_LOCAL, '**', '*.mp4'), recursive=True):
+                dest = os.path.join(rad, os.path.relpath(cale, DRIVE_LOCAL))
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.move(cale, dest)
+        except OSError as e:                              # macOS poate refuza accesul la Google Drive: restul benzii merge
+            if str(e) != getattr(self, 'eroare_drive', None):
+                self.eroare_drive = str(e)
+                jurnal(f'mutarea pe Google Drive a dat eroare (clipurile rămân în {DRIVE_LOCAL}): {e}')
+            return False
         return True
 
     def trimite_clipurile(self, folder, s, cod):

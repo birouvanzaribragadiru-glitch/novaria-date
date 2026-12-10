@@ -1309,6 +1309,19 @@ ba.banda()
 verifica(os.path.exists(os.path.join(_drv, 'GoogleDrive-x', 'My Drive', 'Biți - rețete', '2026-12-11 19-05',
                                      '003 min - Călește ceapa cu ulei.mp4')) and not os.path.exists(asteapta42),
          'când apare Google Drive, ce aștepta se mută singur în „Biți - rețete/<ziua live-ului>”, în ordinea minutelor')
+os.makedirs(os.path.dirname(asteapta42), exist_ok=True); open(asteapta42, 'wb').write(b'etapa')
+_mv = banda.shutil.move
+def _refuz(*a, **k):
+    raise PermissionError(1, 'Operation not permitted')
+banda.shutil.move = _refuz                                 # macOS refuză accesul la folderul Google Drive
+zernio42 = []; _pz = ba.postari_zernio; ba.postari_zernio = lambda: zernio42.append(1)
+try:
+    ba.banda(); ok42 = True
+except Exception:
+    ok42 = False
+banda.shutil.move, ba.postari_zernio = _mv, _pz
+verifica(ok42 and zernio42 and os.path.exists(asteapta42),
+         'dacă macOS refuză accesul la Google Drive, clipul rămâne pe Mac și postarea prin Zernio merge mai departe')
 banda.radacina_drive = _rad
 
 print(f'\n{reusite} verificări trecute')
