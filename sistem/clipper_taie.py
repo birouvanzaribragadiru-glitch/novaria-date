@@ -13,8 +13,8 @@ import json, math, os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_analiza import cronologie_live, cuvinte, norm  # noqa: E402
-from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, creator_al, durata, jurnal, progres,  # noqa: E402
-                           scrie_json, verifica_fisier)
+from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, creator_al, durata, este_flv, flv_cu_parametri,  # noqa: E402
+                           jurnal, progres, scrie_json, verifica_fisier)
 
 L, H = 1080, 1920
 PAUZA_MAX = 1.4          # pauzele mai lungi de atât se scurtează la PAUZA_RAMASA
@@ -423,12 +423,33 @@ def expr_intre(intervale, decalaj):
 
 def sursa_video(folder, clip):
     """(fișierul din care se taie, secunda din live la care începe). În timpul live-ului: bucata înregistrării
-    (chiar dacă încă se scrie); după live: brut.mp4, care are aceleași secunde ca live-ul."""
+    (chiar dacă încă se scrie), sau felia ei reparată (`_felie`, vezi randeaza); după live: brut.mp4, cu aceleași secunde."""
+    if clip.get('_felie'):
+        return clip['_felie'][0], float(clip['_felie'][1])
     if clip.get('sursa'):
         for f in (clip['sursa'] + '_flv.mp4', clip['sursa'] + '.mp4'):
             if os.path.exists(os.path.join(folder, f)):
                 return os.path.join(folder, f), float(clip.get('decalaj') or 0)
     return os.path.join(folder, 'brut.mp4'), 0.0
+
+
+def sursa_curata(brut, ds, a, b, out_dir, nume):
+    """(fișierul din care se taie, decalajul): dintr-o bucată FLV a live-ului, felia [a, b] (secunde din live) cu
+    parametrii video buni, ca tăierea să nu iasă cu dungi colorate după o schimbare de rezoluție (Lucian, 10 dec.);
+    orice alt fișier rămâne cum e."""
+    if not este_flv(brut):
+        return brut, ds
+    felie = os.path.join(out_dir, nume + '_sursa.flv')
+    k = flv_cu_parametri(brut, felie, de_la=max(0.0, a - ds), pana_la=b - ds)
+    return felie, ds + k
+
+
+def capetele(clip):
+    """Prima și ultima secundă din live de care are nevoie tăierea: clipul, bucățile unui montaj și hook-ul."""
+    pts = [clip['start'], clip['end']]
+    for x in (clip.get('segmente') or []) + ([clip['hook']] if clip.get('hook') else []):
+        pts += [x[0], x[1]]
+    return min(pts), max(pts)
 
 
 def livrare_drive(folder):
@@ -476,7 +497,23 @@ def monteaza_simplu(clip, brut, ds, out_dir, nume):
     return {'fisier': final, 'telegram': final, 'coperta': None, 'durata': round(lung, 1), 'secunda_coperta': 1.0, 'parte': None}
 
 
-def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, parte=None, adaugiri=True):
+def randeaza(folder, clip, *args, **kw):
+    """Tăierea unui clip. Dintr-o bucată FLV a live-ului în curs se taie dintr-o felie cu parametrii video buni."""
+    brut, ds = sursa_video(folder, clip)
+    if clip.get('_felie') or not este_flv(brut):
+        return _randeaza(folder, clip, *args, **kw)
+    out_dir = os.path.join(folder, 'clipuri')
+    os.makedirs(out_dir, exist_ok=True)
+    a, b = capetele(clip)
+    felie, ds2 = sursa_curata(brut, ds, a - 3, b + 3, out_dir, f"{clip['fel']}{clip['nr']:02d}")
+    try:
+        return _randeaza(folder, dict(clip, _felie=[felie, ds2]), *args, **kw)
+    finally:
+        if felie != brut and os.path.exists(felie):
+            os.remove(felie)
+
+
+def _randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, parte=None, adaugiri=True):
     """parte = (k, n, intervale): partea k din n a unui apel prea lung; doar prima are hook.
     adaugiri = zoomul pe vârf, cardul de final și efectele sonore; dacă ffmpeg cade cu ele, clipul se reface o dată fără ele."""
     simplu = livrare_drive(folder)

@@ -1,18 +1,18 @@
 {
- "versiune": "1.80",
- "noutati": "episoadele lui Biți montate rapid: doar bucățile alese, lipite fără recodare, fără titluri sau efecte",
+ "versiune": "1.81",
+ "noutati": "gata cu cadrele corupte: FLV-ul de la TikTok se repară înainte de tăiere și înainte de MP4",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "06a9fa95145ed81aa2514d896e9ad0485cbd20cb7f5f7ee6d2bf53a449b44476"
+   "sha256": "63653f19eb0fa4b7e3fe0c2b88d64c33164fe7816f25b854e5e1752be4e04da6"
   },
   {
    "nume": "clipper.py",
-   "sha256": "af893bd0fa1ccf8c39ec3f8733506bef1e133677ef3b28bbe7cd0e5630ef34cb"
+   "sha256": "48760ac050b62adc44fe3952f975c5113650d06d0a8825a3dea821fd9e5ee8bb"
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "938a791c2792bb8682489a3a33095bc8319888e6c59bee26bfa9f1e3f3e1a270"
+   "sha256": "9ceaa448e1193e482b566d92e219ccb06706f86be773b9e7fca8adb16d3388a0"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -32,7 +32,7 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "b69839caac6b223d67b95b3c5bbe8f3fc9a98751191d43703e524f6316a21253"
+   "sha256": "24d4c795dd6fb7fb9ef6196d59a673861a005453afd60a1ff7f886120c009347"
   },
   {
    "nume": "clipper_banda.py",

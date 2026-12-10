@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_banda import Banda  # noqa: E402
 from clipper_comun import (ACASA, DATE, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER, STARE,  # noqa: E402
-                           cfg, citeste_json, creator_al, durata, eveniment, gb_liberi, jurnal, ore_minute, scrie_json,
-                           stare_prioritate, trimite)
+                           cfg, citeste_json, creator_al, durata, este_flv, eveniment, flv_cu_parametri, gb_liberi, jurnal,
+                           ore_minute, scrie_json, stare_prioritate, trimite)
 
 VERSIUNE_CLIPPER = '1.7'
 PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
@@ -261,8 +261,18 @@ class Clipper(Banda):
             if f.endswith('_flv.mp4') or f.endswith('_hls.ts'):
                 sursa = os.path.join(folder, f)
                 tinta = re.sub(r'_(flv\.mp4|hls\.ts)$', '.mp4', sursa)
-                r = subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', sursa, '-c', 'copy', tinta],
+                intrare = sursa
+                if este_flv(sursa):                       # parametrii video în fața fiecărui cadru-cheie: altfel MP4-ul
+                    intrare = sursa + '.reparat.flv'      # iese cu dungi colorate după o schimbare de rezoluție (10 dec.)
+                    try:
+                        flv_cu_parametri(sursa, intrare)
+                    except Exception as e:
+                        jurnal(f'repararea FLV {f} a dat eroare, remux direct: {e}')
+                        intrare = sursa
+                r = subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', intrare, '-c', 'copy', tinta],
                                    capture_output=True, text=True)
+                if intrare != sursa and os.path.exists(intrare):
+                    os.remove(intrare)
                 if r.returncode == 0 and (durata(tinta) or 0) > 0:
                     os.remove(sursa)
                 else:

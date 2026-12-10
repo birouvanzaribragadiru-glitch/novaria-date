@@ -245,6 +245,117 @@ def trimite_video(cale, text, butoane=None, coperta=None, sunet=True):
 
 
 # ------------------------------------------------------------------ ffmpeg
+def este_flv(cale):
+    try:
+        with open(cale, 'rb') as f:
+            return f.read(3) == b'FLV'
+    except OSError:
+        return False
+
+
+def _parametri_avc(date):
+    """Din antetul AVC al unui tag video FLV (AVCDecoderConfigurationRecord): (mărimea lungimilor NAL, [SPS..., PPS...])."""
+    c = date[5:]                                          # după octetul cadrului, tipul pachetului și timpul compoziției
+    lung, nal, p = (c[4] & 3) + 1, [], 6
+    for _ in range(c[5] & 0x1F):                          # SPS
+        n = int.from_bytes(c[p:p + 2], 'big'); nal.append(bytes(c[p + 2:p + 2 + n])); p += 2 + n
+    nr_pps, p = c[p], p + 1
+    for _ in range(nr_pps):                               # PPS
+        n = int.from_bytes(c[p:p + 2], 'big'); nal.append(bytes(c[p + 2:p + 2 + n])); p += 2 + n
+    return lung, nal
+
+
+def flv_cu_parametri(sursa, tinta, de_la=None, pana_la=None):
+    """Copiază un FLV de la TikTok punând parametrii video curenți (SPS/PPS) în fața fiecărui cadru-cheie.
+    TikTok schimbă rezoluția în timpul live-ului (432×864 ↔ 640×1280) și scrie parametrii noi o singură dată, în locul
+    schimbării; o tăiere care sare peste locul acela decodează cu cei vechi și iese cu dungi colorate (Lucian, 10 dec.).
+    Cu `de_la`/`pana_la` (secunde de la începutul fișierului) scrie doar felia de la ultimul cadru-cheie de dinainte de
+    `de_la` până după `pana_la`, cu timpul pornind de la 0. Întoarce secunda din sursă la care începe felia (0 pentru tot)."""
+    with open(sursa, 'rb') as f:
+        cap = f.read(9)
+        f.seek(int.from_bytes(cap[5:9], 'big') + 4)
+        antet_v = antet_a = None                          # ultimele antete (tagurile întregi) văzute
+        lung, nal = 4, []
+        start_ts = None
+        inceput = 0                                       # poziția tagului de la care se copiază
+        k_ms = 0
+        if de_la is not None:                             # caută ultimul cadru-cheie de dinainte de de_la, fără să copieze
+            poz_v, poz_a, poz_k, nal_k, lung_k = None, None, None, [], 4
+            while True:
+                poz = f.tell()
+                h = f.read(11)
+                if len(h) < 11:
+                    break
+                n = int.from_bytes(h[1:4], 'big')
+                ts = int.from_bytes(h[4:7], 'big') | (h[7] << 24)
+                if h[0] in (8, 9) and start_ts is None:
+                    start_ts = ts
+                if h[0] == 9:
+                    d2 = f.read(2)
+                    if len(d2) == 2 and (d2[0] & 0x0F) == 7 and d2[1] == 0:
+                        f.seek(poz)
+                        tag = f.read(11 + n)
+                        poz_v = tag
+                        lung, nal = _parametri_avc(tag[11:])
+                    elif len(d2) == 2 and (d2[0] >> 4) == 1 and d2[1] == 1:
+                        if start_ts is not None and (ts - start_ts) / 1000 > de_la:
+                            break
+                        poz_k, k_ms, nal_k, lung_k, antet_v = poz, ts, list(nal), lung, poz_v
+                elif h[0] == 8:
+                    d2 = f.read(2)
+                    if len(d2) == 2 and (d2[0] >> 4) == 10 and d2[1] == 0:
+                        f.seek(poz)
+                        poz_a = f.read(11 + n)
+                        antet_a = poz_a
+                f.seek(poz + 11 + n + 4)
+            if poz_k is None:
+                de_la = None                              # n-a găsit niciun cadru-cheie înainte: copiază de la început
+                f.seek(int.from_bytes(cap[5:9], 'big') + 4)
+                lung, nal, antet_v, antet_a = 4, [], None, None
+            else:
+                inceput, nal, lung = poz_k, nal_k, lung_k
+        else:
+            f.seek(int.from_bytes(cap[5:9], 'big') + 4)
+        if de_la is not None:
+            f.seek(inceput)
+        with open(tinta, 'wb') as o:
+            o.write(b'FLV\x01\x05' + (9).to_bytes(4, 'big') + bytes(4))
+
+            def scrie(tag, ts=None):
+                tag = bytearray(tag)
+                if ts is not None:
+                    tag[4:7] = (ts & 0xFFFFFF).to_bytes(3, 'big')
+                    tag[7] = (ts >> 24) & 0xFF
+                o.write(tag)
+                o.write(len(tag).to_bytes(4, 'big'))
+            if de_la is not None:
+                for t in (antet_v, antet_a):
+                    if t:
+                        scrie(t, 0)
+            while True:
+                h = f.read(11)
+                if len(h) < 11:
+                    break
+                n = int.from_bytes(h[1:4], 'big')
+                date = f.read(n)
+                if len(date) < n or len(f.read(4)) < 4:  # fișierul încă se scrie: ultimul tag e neterminat
+                    break
+                ts = int.from_bytes(h[4:7], 'big') | (h[7] << 24)
+                if de_la is not None:
+                    if h[0] == 18:
+                        continue                          # metadatele vechi (rezoluția de la început) nu ajută
+                    if start_ts is not None and pana_la is not None and (ts - start_ts) / 1000 > pana_la + 2:
+                        break
+                    ts = max(0, ts - k_ms)
+                if h[0] == 9 and len(date) > 5 and (date[0] & 0x0F) == 7:
+                    if date[1] == 0:
+                        lung, nal = _parametri_avc(date)
+                    elif date[1] == 1 and (date[0] >> 4) == 1 and nal and len(date) > 5 + lung and date[5 + lung] & 0x1F != 7:
+                        date = date[:5] + b''.join(len(x).to_bytes(lung, 'big') + x for x in nal) + date[5:]   # cadru-cheie
+                scrie(h[:1] + len(date).to_bytes(3, 'big') + h[4:11] + date, ts)
+    return round((k_ms - start_ts) / 1000, 3) if de_la is not None and start_ts is not None else 0.0
+
+
 def durata(cale):
     """Durata în secunde a unui fișier video (din antetul citit de ffmpeg), sau None."""
     try:

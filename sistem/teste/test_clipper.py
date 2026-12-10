@@ -1364,4 +1364,71 @@ if _shu.which('ffmpeg'):
              'episodul lui Biți: bucățile lipite (11 s din 3 bucăți, peste o schimbare de rezoluție), 1080×1920, cu sunet, repede')
     taie.FFMPEG = _fv
 
+# 44. cadrele corupte (Lucian, 10 dec.): TikTok schimbă rezoluția în timpul live-ului, iar FLV-ul ține parametrii noi doar
+# în locul schimbării. O tăiere care sare peste el decodează cu parametrii vechi (dungi colorate); la fel MP4-ul de după live.
+if _shu.which('ffmpeg'):
+    d44 = tempfile.mkdtemp()
+    for nume, (w, h) in (('a', (640, 1280)), ('b', (432, 864))):
+        _sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=size={w}x{h}:rate=25:duration=20', '-f', 'lavfi',
+                 '-i', 'sine=frequency=440:duration=20', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '50', '-c:a', 'aac',
+                 '-shortest', os.path.join(d44, nume + '.flv')], check=True)
+
+    def _taguri(cale):
+        f = open(cale, 'rb').read(); p, out = 13, []
+        while p + 11 <= len(f):
+            n = int.from_bytes(f[p + 1:p + 4], 'big'); out.append(bytearray(f[p:p + 11 + n])); p += 11 + n + 4
+        return f[:13], out
+    _h, ta = _taguri(os.path.join(d44, 'a.flv')); _, tb = _taguri(os.path.join(d44, 'b.flv'))
+    _fin = max(int.from_bytes(t[4:7], 'big') for t in ta) + 40
+    live44 = bytearray(_h)
+    for t in ta:
+        live44 += t + len(t).to_bytes(4, 'big')
+    for t in tb:
+        if t[0] == 18:                                       # fără al doilea onMetaData, ca TikTok
+            continue
+        v = int.from_bytes(t[4:7], 'big') + _fin; t[4:7] = v.to_bytes(3, 'big')
+        live44 += t + len(t).to_bytes(4, 'big')
+    src44 = os.path.join(d44, 'TK_test_flv.mp4'); open(src44, 'wb').write(live44)       # ca la TikTok: al doilea antet la 20 s
+
+    def erori(cale, ss, t=3):
+        r = _sp.run(['ffmpeg', '-v', 'error', '-ss', str(ss), '-i', cale, '-t', str(t), '-an', '-f', 'null', '-'],
+                    capture_output=True, text=True)
+        return len([l for l in r.stderr.splitlines() if 'error' in l or 'Reference' in l])
+    verifica(erori(src44, 5) == 0 and erori(src44, 30) > 20, 'testul reproduce problema: sărind peste schimbare ies cadre stricate')
+    rep44 = os.path.join(d44, 'reparat.flv')
+    comun.flv_cu_parametri(src44, rep44)
+    _sp.run(['ffmpeg', '-v', 'error', '-y', '-i', rep44, '-c', 'copy', os.path.join(d44, 'brut.mp4')], check=True)
+    verifica(erori(rep44, 30) == 0 and erori(os.path.join(d44, 'brut.mp4'), 30) == 0
+             and erori(os.path.join(d44, 'brut.mp4'), 0, 40) == 0,
+             'FLV-ul reparat (parametrii în fața fiecărui cadru-cheie) se taie curat oriunde, iar MP4-ul de după live nu mai are dungi')
+    fel44 = os.path.join(d44, 'felie.flv')
+    k44 = comun.flv_cu_parametri(src44, fel44, de_la=29.0, pana_la=34.0)
+    verifica(27.5 <= k44 <= 29.0 and erori(fel44, 29.0 - k44) == 0 and os.path.getsize(fel44) < os.path.getsize(src44) / 4,
+             'în timpul live-ului, tăierea ia doar felia de care are nevoie (cu parametrii buni): curată și mică')
+    b44, ds44 = taie.sursa_curata(src44, 0.0, 29.0, 34.0, d44, 'x')
+    verifica(b44 != src44 and abs(ds44 - k44) < 0.01 and taie.sursa_curata(os.path.join(d44, 'brut.mp4'), 0.0, 29, 34, d44, 'x')[0]
+             == os.path.join(d44, 'brut.mp4'), 'tăierea folosește felia reparată doar pentru FLV; MP4-ul rămâne cum e')
+    # după live: bucata FLV devine MP4 prin repararea de mai sus
+    s44 = tempfile.mkdtemp()
+    _shu.copy(src44, os.path.join(s44, 'TK_test_2026.12.10_23-04-36_flv.mp4'))
+    _ff = (clipper.FFMPEG, comun.FFMPEG)
+    clipper.FFMPEG = comun.FFMPEG = _shu.which('ffmpeg')
+    p44 = cl.parti(s44)
+    clipper.FFMPEG, comun.FFMPEG = _ff
+    mp44 = os.path.join(s44, 'TK_test_2026.12.10_23-04-36.mp4')
+    verifica(len(p44) == 1 and os.path.exists(mp44) and erori(mp44, 30) == 0 and erori(mp44, 0, 40) == 0
+             and sorted(os.listdir(s44)) == ['TK_test_2026.12.10_23-04-36.mp4'],
+             'la finalul live-ului, bucata FLV devine un MP4 curat peste schimbarea de rezoluție (fără fișiere rămase)')
+    # în timpul live-ului: tăierea dintr-o bucată FLV trece prin felia reparată, apoi felia se șterge
+    _shu.copy(src44, os.path.join(f42, 'TK_x_flv.mp4'))
+    apeluri44, _orig = [], taie.flv_cu_parametri
+    taie.flv_cu_parametri = lambda *a, **k: apeluri44.append(k) or _orig(*a, **k)
+    taie.FFMPEG = _shu.which('ffmpeg')
+    r44 = taie.randeaza(f42, {'fel': 'moment', 'nr': 4, 'titlu': 'Episodul 2 – Masa', 'start': 25.0, 'end': 33.0,
+                              'segmente': [[25.0, 28.0], [30.0, 33.0]], 'sursa': 'TK_x', 'decalaj': 0.0}, lista=[])
+    taie.flv_cu_parametri, taie.FFMPEG = _orig, _fv
+    verifica(apeluri44 and 20 <= apeluri44[0]['de_la'] <= 25 and 33 <= apeluri44[0]['pana_la'] <= 37
+             and abs(r44['durata'] - 6) < 0.6 and not glob.glob(os.path.join(f42, 'clipuri', '*_sursa.flv')),
+             'în timpul live-ului, tăierea dintr-o bucată FLV ia felia reparată din jurul clipului și o șterge după')
+
 print(f'\n{reusite} verificări trecute')
