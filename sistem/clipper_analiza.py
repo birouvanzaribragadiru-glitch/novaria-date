@@ -214,18 +214,26 @@ def prioritar_din_profil(folder, cr):
             f.write(f'{time.strftime("%Y-%m-%d %H:%M")} — din profilul {cr.get("nume")}: creator prioritar\n{text}\n')
 
 
+MAX_EPISOD_RETETA = 180       # Lucian, 10 dec.: tot live-ul de gătit al lui Biți montat în cel mult 3 minute
+
+
 def reteta(s):
     """Creator cu `reteta` în profil (Biți, 10 dec. 2026): live-urile în care gătește se taie pe etapele rețetei, din toată
     transcrierea, nu din ferestrele cu cel mai mult interes."""
     return bool(profil(s).get('reteta'))
 
 
-RETETA = ('**Live de gătit (Lucian, 10 dec.): aici NU cauți momente virale, mai important decât regulile obișnuite.** '
-          'Împarte ce gătește în etapele rețetei, în ordine: ce prepară, ce ingrediente pune, cum le taie, amestecă, coace '
-          'sau prăjește. Fiecare etapă e un `moment` de 20–90 s, cu `titlu` scurt care spune etapa (ex. „Călește ceapa cu '
-          'ardei”), `tip` „etapa”, fără `hook` și fără `sunete`. Dă `scor` 8 fiecărei etape clare (se aude sau se vede ce '
-          'face) și 5 celor neclare. Când nu gătește (vorbește cu chatul, mănâncă, citește comentarii), nu pune nicio etapă. '
-          'Ai primit toată transcrierea, nu doar ferestre.')
+RETETA = ('**Live de gătit (Lucian, 10 dec.): aici NU cauți momente virale; asta e mai important decât regulile obișnuite.** '
+          'Din tot live-ul faci cel mult 2 `momente`, care sunt episoade montate din mai multe bucăți scurte. '
+          '**Episodul 1** = gătitul, de la început până fix înainte să fie gata mâncarea, înainte să se pună la masă: se '
+          'termină cu suspans, ca lumea să vrea episodul 2. Pui pe scurt fiecare etapă: ce prepară, ce ingrediente pune, cum '
+          f'taie, amestecă, coace sau prăjește. Cel mult {MAX_EPISOD_RETETA} s în total. '
+          '**Episodul 2** = masa: mâncarea gata, cum gustă și ce spune el atunci. Mai scurt decât episodul 1, cel mult 120 s. '
+          'Biți spune des lucruri doar ca să atragă publicul (vorbă cu chatul, promisiuni, glume): nu te lua după ele, urmărește '
+          'ce gătește și ce mănâncă. Fiecare episod are `segmente`: lista bucăților păstrate, `[[început, sfârșit], ...]` în '
+          'secunde, în ordine, fiecare de 4–30 s; `start` = începutul primei bucăți, `end` = sfârșitul ultimei; `titlu` începe '
+          'cu „Episodul 1 –” sau „Episodul 2 –” și spune ce gătește; `tip` „episod_reteta”; `scor` 8; fără `hook` și fără '
+          '`sunete`. Dacă nu gătește deloc în live, nu pune niciun episod. Ai primit toată transcrierea.')
 
 
 def doar_momente(s):
@@ -410,6 +418,26 @@ def interval_ok(x, durata):
     return isinstance(x, (int, float)) and 0 <= x <= durata + 1
 
 
+def segmente_ok(seg, durata):
+    """Bucățile unui episod montat (rețetele lui Biți): valide, în ordine, lipite unde se suprapun, cel mult
+    MAX_EPISOD_RETETA s în total (dacă trec, fiecare bucată se scurtează în aceeași proporție). None dacă nu e un montaj."""
+    if not isinstance(seg, list):
+        return None
+    b = sorted([float(x[0]), float(x[1])] for x in seg if isinstance(x, (list, tuple)) and len(x) == 2
+               and interval_ok(x[0], durata) and interval_ok(x[1], durata) and x[1] - x[0] >= 1)
+    lipite = []
+    for x, y in b:
+        if lipite and x <= lipite[-1][1]:
+            lipite[-1][1] = max(lipite[-1][1], y)
+        else:
+            lipite.append([x, y])
+    total = sum(y - x for x, y in lipite)
+    if total > MAX_EPISOD_RETETA:
+        f = MAX_EPISOD_RETETA / total
+        lipite = [[x, round(x + (y - x) * f, 2)] for x, y in lipite]
+    return lipite or None
+
+
 def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0, prag=None):
     """Verifică o analiză față de transcriere: (clipuri, probleme). Numerotarea apelurilor începe la nr_apel;
     apelurile care încep înainte de `de_la` (deja tăiate în timpul live-ului) se lasă deoparte."""
@@ -449,7 +477,10 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                         'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar, 'descriere': a.get('descriere', ''),
                         'hashtaguri': a.get('hashtaguri', []), 'varf': a.get('varf'), 'sunete': a.get('sunete') or []})
     for j, m in enumerate(momente[:momente_max], nr_moment):
-        if not (interval_ok(m.get('start'), durata) and interval_ok(m.get('end'), durata) and 8 <= m['end'] - m['start'] <= 90):
+        seg = segmente_ok(m.get('segmente'), durata)
+        if seg:                                       # episod montat din bucăți (Biți): de la prima la ultima bucată
+            m = dict(m, start=seg[0][0], end=seg[-1][1])
+        elif not (interval_ok(m.get('start'), durata) and interval_ok(m.get('end'), durata) and 8 <= m['end'] - m['start'] <= 90):
             probleme.append(f'momentul {j}: interval greșit')
             continue
         bipuri, sar = [], None
@@ -469,7 +500,7 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                         'tip': m.get('tip'), 'scor': m.get('scor'), 'test': bool(m.get('test')),
                         'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar,
                         'descriere': m.get('descriere', ''), 'hashtaguri': m.get('hashtaguri', []), 'varf': m.get('varf'),
-                        'sunete': m.get('sunete') or []})
+                        'sunete': m.get('sunete') or [], 'segmente': seg})
     return clipuri, probleme
 
 
@@ -552,6 +583,8 @@ def pregateste_live(folder, minim=None):
     L = citeste_json(cale_L)
     if L.get('cerere') or os.path.exists(os.path.join(folder, 'cerere_analiza.md')):
         return None
+    if reteta(citeste_json(os.path.join(folder, 'sesiune.json'))):
+        return None                                   # rețetele: episoadele se montează din tot live-ul, la final
     cr = cronologie_live(folder)
     de_la, pana = L.get('gata_pana_la', 0.0), cr['transcris_pana_la']
     s = citeste_json(os.path.join(folder, 'sesiune.json'))
@@ -566,8 +599,6 @@ def pregateste_live(folder, minim=None):
              'chatul sau alt apel). Un apel care încă merge la final NU intră: îl primești întreg data viitoare.',
              f'`gata_pana_la` = secunda până la care ai terminat: începutul apelului neterminat de la final, altfel ~{pana:.0f}.',
              f'Momente scurte (`momente`, cu `scor` 1–10 și `tip`): doar cele foarte tari, cel mult {max(0, momente_limita(s, folder) - L.get("momente", 0))}.']
-    if reteta(s):
-        linii += ['Excepție la live-ul ăsta de gătit: „momentele” sunt etapele rețetei de mai sus, nu doar cele foarte tari.']
     if prioritar(folder):
         linii += [f'**Lucian: live-ul ăsta e foarte bun și trebuie postat — atenție sporită:** ia toate apelurile încheiate cu o reacție '
                   f'sau o replică bună (scor ≥ {SCOR_PRIORITAR}). La momente, Lucian vrea cât mai multe (le aprobă el, pe rând): ia orice '

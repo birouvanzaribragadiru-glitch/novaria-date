@@ -526,7 +526,7 @@ class Banda:
         f = os.path.basename(folder)
         titlu = re.sub(r'[\\/:*?"<>|]', '', clip.get('titlu') or 'etapa').strip()[:80] or 'etapa'
         sub = os.path.join(cr.get('drive_folder') or cr.get('nume') or cr['id'], f[:16].replace('_', ' '))
-        nume = f"{int(float(clip.get('start') or 0) // 60):03d} min - {titlu}.mp4"
+        nume = f'{titlu}.mp4' if clip.get('segmente') else f"{int(float(clip.get('start') or 0) // 60):03d} min - {titlu}.mp4"
         os.makedirs(os.path.join(DRIVE_LOCAL, sub), exist_ok=True)
         shutil.copy2(r['fisier'], os.path.join(DRIVE_LOCAL, sub, nume))
         reg = citeste_json(REGISTRU)

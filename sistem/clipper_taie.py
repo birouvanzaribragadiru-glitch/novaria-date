@@ -437,10 +437,19 @@ def livrare_drive(folder):
     return creator_al(cont=s.get('cont'), ident=s.get('creator')).get('livrare') == 'drive'
 
 
+def bucati_clip(clip, lista, protejat=()):
+    """Ce se păstrează din sursă: bucățile alese de analiză la un episod montat (rețetele lui Biți), altfel intervalul
+    clipului fără tăcerile lungi."""
+    if clip.get('segmente'):
+        return [[float(a), float(b)] for a, b in clip['segmente']]
+    return intervale_pastrate(lista, clip['start'], clip['end'], protejat)
+
+
 def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, parte=None, adaugiri=True):
     """parte = (k, n, intervale): partea k din n a unui apel prea lung; doar prima are hook.
     adaugiri = zoomul pe vârf, cardul de final și efectele sonore; dacă ffmpeg cade cu ele, clipul se reface o dată fără ele."""
-    if livrare_drive(folder):                             # tăieturi simple: fără hook, zoom, card de final sau efecte sonore
+    simplu = livrare_drive(folder)
+    if simplu:                                            # tăieturi simple: fără hook, zoom, card de final sau efecte sonore
         clip, adaugiri = dict(clip, hook=None, varf=None, sunete=[]), False
     brut, decalaj_sursa = sursa_video(folder, clip)
     FPS = fps_sursa(brut)
@@ -456,7 +465,7 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     protejat = []
     if clip.get('dezvaluire'):
         protejat.append([clip['dezvaluire'] - LINISTE_DEZVALUIRE, clip['dezvaluire'] + LINISTE_DEZVALUIRE])
-    principal = intervale_pastrate(lista, clip['start'], clip['end'], protejat)
+    principal = bucati_clip(clip, lista, protejat)
     if parte:
         principal = parte[2]
         nume += f'_p{parte[0]}'
@@ -483,6 +492,8 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
 
     titlu_png = os.path.join(out_dir, nume + '_titlu.png')
     eticheta = f'EP. {nr_episod}' if (clip['fel'] == 'apel' and nr_episod) else ('MOMENTUL' if clip['fel'] == 'moment' else '')
+    if simplu:                                            # Biți: titlul spune singur episodul
+        eticheta = ''
     if parte:
         eticheta = (eticheta + ' · ' if eticheta else '') + f'PARTEA {parte[0]}/{parte[1]}'
     deseneaza_titlu(clip.get('titlu') or clip.get('prenume') or '', eticheta, titlu_png)

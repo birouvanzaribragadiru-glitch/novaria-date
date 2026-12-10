@@ -1286,9 +1286,20 @@ comun.scrie_json(os.path.join(f42, 'sesiune.json'), s42)
 segs42 = [{'start': float(t), 'end': t + 5.0, 'text': x} for t, x in
           [(30, 'acum tai ceapa mărunt'), (200, 'pun ceapa la călit în ulei'), (400, 'adaug carnea și amestec'), (590, 'gata')]]
 lin42 = an.linii_transcriere(f42, s42, segs42, 0, 600)
-verifica(any('etapele rețetei' in l for l in an.despre_creator(s42)) and not any('ferestrele' in l for l in an.despre_creator(s42))
+verifica(any('Episodul 2' in l and 'segmente' in l for l in an.despre_creator(s42)) and not any('ferestrele' in l for l in an.despre_creator(s42))
          and sum(1 for l in lin42 if ' | ' in l) == 4 and not any(l.startswith('---') for l in lin42),
-         'la un live de gătit analiza primește toată transcrierea și cere etapele rețetei, nu momente virale')
+         'la un live de gătit analiza primește toată transcrierea și cere 2 episoade montate (gătitul, apoi masa), nu momente virale')
+comun.scrie_json(os.path.join(f42, 'live_stare.json'), {})
+verifica(an.pregateste_live(f42, minim=1) is None and not os.path.exists(os.path.join(f42, 'cerere_live.md')),
+         'live-ul de gătit nu se analizează pe bucăți în timp ce merge: episoadele se montează din tot live-ul, la final')
+cl42, pr42 = an.planifica(tr((10.0, 'pun ceapa'), (595.0, 'poftă bună')), {'momente': [
+    {'titlu': 'Episodul 1 – Tocăniță', 'scor': 8, 'segmente': [[300, 420], [10, 40], [100, 160], [150, 170]]},
+    {'titlu': 'Episodul 2 – Masa', 'scor': 8, 'segmente': [[500, 560]]}]}, prag=8)
+e1 = cl42[0]['segmente'] if cl42 else []
+verifica(len(cl42) == 2 and [round(x) for x, _ in e1] == [10, 100, 300] and abs(sum(b - a for a, b in e1) - 180) < 0.5
+         and cl42[0]['start'] == 10 and cl42[0]['end'] == e1[-1][1] and cl42[1]['segmente'] == [[500.0, 560.0]]
+         and taie.bucati_clip(cl42[0], []) == e1,
+         'un episod e montat din bucățile alese, în ordine, lipite unde se suprapun, cel mult 3 minute (scurtate la fel dacă trec)')
 verifica(taie.livrare_drive(f42), 'clipurile lui Biți se taie simplu (fără hook, zoom, card de final sau efecte sonore)')
 cale42 = os.path.join(f42, 'clipuri', 'moment01.mp4'); open(cale42, 'wb').write(b'etapa')
 r42 = {'fisier': cale42, 'telegram': cale42, 'durata': 45.0,
@@ -1298,6 +1309,11 @@ banda.DRIVE_LOCAL = os.path.join(_drv, 'asteapta')
 banda.radacina_drive = lambda: None                       # Google Drive încă neinstalat pe Mac
 video.clear(); mesaje.clear()
 p42 = ba.livreaza(f42, s42, r42['clip'], 'moment01', r42, [], [])
+cale42e = os.path.join(f42, 'clipuri', 'moment02.mp4'); open(cale42e, 'wb').write(b'ep')
+r42e = {'fisier': cale42e, 'telegram': cale42e, 'durata': 175.0, 'clip': dict(cl42[0], nr=2)}
+ba.livreaza(f42, s42, r42e['clip'], 'moment02', r42e, [], [])
+verifica(os.path.exists(os.path.join(banda.DRIVE_LOCAL, 'Biți - rețete', '2026-12-11 19-05', 'Episodul 1 – Tocăniță.mp4')),
+         'episodul ajunge pe Drive cu titlul lui („Episodul 1 – ...”), în folderul zilei live-ului')
 id42 = banda.id_clip(f42, 'moment01')
 asteapta42 = os.path.join(banda.DRIVE_LOCAL, 'Biți - rețete', '2026-12-11 19-05', '003 min - Călește ceapa cu ulei.mp4')
 verifica(p42 is True and os.path.exists(asteapta42) and not video and comun.citeste_json(banda.REGISTRU)[id42]['stare'] == 'pe_drive'

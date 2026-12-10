@@ -1,10 +1,10 @@
 {
- "versiune": "1.78",
- "noutati": "Drive-ul lui Biți nu poate opri postarea, dacă macOS refuză accesul",
+ "versiune": "1.79",
+ "noutati": "Biți: un live de gătit = 2 episoade montate (gătitul în max 3 min, apoi masa), pe Drive",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "274e901d11605cc119084ee1fd183b3aa427aec0b0ac918f79099808eb4f5384"
+   "sha256": "2dd30c513492cb7d959df2f083fc6e4d394b294a2183c8f647d9228c46af43a0"
   },
   {
    "nume": "clipper.py",
@@ -28,15 +28,15 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "7f13226a2413ed1071b540b4e71e1495fe3905d5003fcc04defe5c16a8449cb8"
+   "sha256": "629bcf82da70bb6dbd629b838ba4beea259a9efbc222bd15e7ea69f26879b6fd"
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "d042cdc95a5a5ac9ddaa19bdadaa20f2b2bcc886505a26de32e1d3b9ecc5dffd"
+   "sha256": "c4214a9fd75b66117b16c22c78f0ec3afb6fc26ff372baa1e60b760d7dea7219"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "42b8867fa0525a476f588e8f61d1f3cab06b0dce5f9fed7da1d6b061647d5c7e"
+   "sha256": "a43f6b2ec635b964a42e7f7f92bdc20e13ebdc60cd683866b76aa4b545f73c18"
   },
   {
    "nume": "clipper_panou.py",
