@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-13",
+  "numere": {
+    "zi": 8,
+    "luna": 4,
+    "an": 1,
+    "maine": 9
+  },
+  "text": {
+    "carlig": "Tomorrow is an eight day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the eighth, seventeenth or twenty-sixth? Then this one is about you.",
+    "intro": "Five moves. Number five is the one people skip.",
+    "miscari": [
+      "One. Set one goal, with a deadline.",
+      "Two. Delegate one task you're holding onto.",
+      "Three. Dress sharp, even if you're home.",
+      "Four. Say no, calmly, to one request.",
+      "Five. Thank someone who helped you get here."
+    ],
+    "greseala": "But the mistake almost everyone makes on an eight?",
+    "exemple": [
+      "refusing help so nobody sees you struggle,",
+      "measuring your worth by your results,",
+      "being harsh and calling it honesty."
+    ],
+    "umbra": "That's hardness, dressed up as strength.",
+    "soapta": "Real power can say thank you.",
+    "aplicat": "At work, take the lead and share credit. In love, soften first. Single? Show your warm side.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December fourteenth is a nine. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "calendar",
+        "titlu": [
+          "ONE GOAL",
+          "+ DEADLINE"
+        ],
+        "recap": "SET ONE GOAL"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "DELEGATE",
+          "ONE TASK"
+        ],
+        "recap": "DELEGATE ONE TASK"
+      },
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "DRESS",
+          "SHARP"
+        ],
+        "recap": "DRESS SHARP"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "SAY NO,",
+          "CALMLY"
+        ],
+        "recap": "SAY NO CALMLY"
+      },
+      {
+        "icon": "heart",
+        "titlu": [
+          "THANK",
+          "SOMEONE"
+        ],
+        "recap": "THANK SOMEONE"
+      }
+    ],
+    "sare": 5,
+    "exemple": [
+      {
+        "icon": "shield",
+        "titlu": [
+          "REFUSING",
+          "HELP"
+        ],
+        "x": "struggle"
+      },
+      {
+        "icon": "coins",
+        "titlu": [
+          "WORTH =",
+          "RESULTS"
+        ],
+        "x": "worth"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "BEING",
+          "HARSH"
+        ],
+        "x": "harsh"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "HARDNESS",
+        "DRESSED UP AS",
+        "STRENGTH"
+      ],
+      "ancore": [
+        "hardness",
+        "dressed",
+        "strength"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: SHARE CREDIT",
+        "LOVE: SOFTEN FIRST",
+        "SINGLE: BE WARM"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "LET GO",
+        "& FINISH"
+      ]
+    }
+  }
+}
