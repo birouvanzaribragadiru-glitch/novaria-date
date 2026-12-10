@@ -431,9 +431,17 @@ def sursa_video(folder, clip):
     return os.path.join(folder, 'brut.mp4'), 0.0
 
 
+def livrare_drive(folder):
+    """Creatorul sesiunii își primește clipurile pe Drive (Biți, 10 dec. 2026): tăieturi simple, pentru el."""
+    s = citeste_json(os.path.join(folder, 'sesiune.json'))
+    return creator_al(cont=s.get('cont'), ident=s.get('creator')).get('livrare') == 'drive'
+
+
 def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, parte=None, adaugiri=True):
     """parte = (k, n, intervale): partea k din n a unui apel prea lung; doar prima are hook.
     adaugiri = zoomul pe vârf, cardul de final și efectele sonore; dacă ffmpeg cade cu ele, clipul se reface o dată fără ele."""
+    if livrare_drive(folder):                             # tăieturi simple: fără hook, zoom, card de final sau efecte sonore
+        clip, adaugiri = dict(clip, hook=None, varf=None, sunete=[]), False
     brut, decalaj_sursa = sursa_video(folder, clip)
     FPS = fps_sursa(brut)
     if lista is None:

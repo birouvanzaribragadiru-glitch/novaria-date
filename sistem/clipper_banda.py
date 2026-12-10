@@ -27,7 +27,9 @@ ASTEPTARE_LIVE_LA_FINAL = 30 * 60                       # după live, o cerere l
 INTERVAL_LIVE = 60                                      # cât de des se uită după o bucată nouă de 5 minute, în timpul live-ului
 PASTRARE_CLIPURI_ZILE = 7
 LIMITA_ZILNICA = re.compile(r'spam_risk_too_many_posts|limita zilnic|too many posts', re.I)   # vidIQ / Zernio (TikTok 40000)
-STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat', 'pierdut', 'respins_imagine')
+STARI_FINALE = ('aprobat', 'aruncat', 'postat', 'programat', 'expirat', 'eroare_publicare', 'anulat', 'pierdut', 'respins_imagine',
+                'pe_drive')
+DRIVE_LOCAL = os.path.join(DATE, 'pentru_drive')        # clipurile pentru Drive așteaptă aici până apare Google Drive pe Mac
 VIZUAL = os.path.join(DATE, 'vizual')                  # momentele tăiate așteaptă aici verificarea pe imagine (o face sarcina Claude)
 ZERNIO_STARE = os.path.join(DATE, 'postare_zernio.json')  # merge postarea de pe Mini? (panoul ține sarcina deoparte doar atunci)
 ASTEPTARE_VIZUAL = 3 * 3600                            # fără verdict în atâta timp, clipul pleacă oricum, marcat „neverificat”
@@ -59,6 +61,15 @@ def parti_rezultat(rez_toate, cid):
 
 def baza(cid):
     return re.sub(r'p\d+$', '', cid)
+
+
+def radacina_drive():
+    """„My Drive” din Google Drive for desktop (~/Library/CloudStorage/GoogleDrive-<cont>/), sau None dacă nu e instalat."""
+    for cont in sorted(glob.glob(os.path.expanduser('~/Library/CloudStorage/GoogleDrive-*'))):
+        for nume in ('My Drive', 'Drive-ul meu'):
+            if os.path.isdir(os.path.join(cont, nume)):
+                return os.path.join(cont, nume)
+    return None
 
 
 def id_clip(folder, cid):
@@ -205,6 +216,8 @@ class Banda:
         if not self.doar_folder:
             self.clipuri_pierdute()
             self.verificari_imagine()
+            if glob.glob(os.path.join(DRIVE_LOCAL, '**', '*.mp4'), recursive=True):
+                self.muta_pe_drive()                      # Google Drive a apărut între timp pe Mac
             self.postari_zernio()
             self.lucru_api()
             self.decizii()
@@ -455,6 +468,8 @@ class Banda:
             return True                                   # o tăiere dublată (repornire) nu trimite clipul a doua oară
         nr = r.get('nr_episod')
         cr = self.creator(folder)
+        if cr.get('livrare') == 'drive':                  # Biți: clipurile sunt pentru el, nu le postăm noi
+            return self.pune_pe_drive(folder, clip, cid, r, ident, cr)
         if clip['fel'] == 'moment' and cr.get('acord') and not clip.get('prioritar'):   # live prioritar: le judecă Lucian
             oprit = self.poarta_imagine(folder, clip, cid, r, ident, cr, eticheta)
             if oprit:
@@ -503,6 +518,37 @@ class Banda:
             if r.get(k) and os.path.exists(r[k]):
                 os.remove(r[k])
         eveniment(f'✂️ gata {eticheta_clip(clip, nr)} → pe Telegram, așteaptă decizia ta')
+        return True
+
+    def pune_pe_drive(self, folder, clip, cid, r, ident, cr):
+        """Clipul merge în folderul creatorului din Google Drive (`drive_folder`/<ziua live-ului>), de unde îl descarcă el;
+        numele începe cu minutul din live, ca etapele să stea în ordine. Lui Lucian îi scrie pe scurt, fără sunet."""
+        f = os.path.basename(folder)
+        titlu = re.sub(r'[\\/:*?"<>|]', '', clip.get('titlu') or 'etapa').strip()[:80] or 'etapa'
+        sub = os.path.join(cr.get('drive_folder') or cr.get('nume') or cr['id'], f[:16].replace('_', ' '))
+        nume = f"{int(float(clip.get('start') or 0) // 60):03d} min - {titlu}.mp4"
+        os.makedirs(os.path.join(DRIVE_LOCAL, sub), exist_ok=True)
+        shutil.copy2(r['fisier'], os.path.join(DRIVE_LOCAL, sub, nume))
+        reg = citeste_json(REGISTRU)
+        reg[ident] = {'folder': folder, 'cid': cid, 'stare': 'pe_drive', 'trimis_la': time.time(), 'creator': cr['id'],
+                      'tip': clip.get('tip') or clip['fel'], 'drive': os.path.join(sub, nume)}
+        scrie_json(REGISTRU, reg)
+        pe_drive = self.muta_pe_drive()
+        trimite(f"🍳 {cr.get('nume')} · {titlu} ({int(r['durata'] // 60)}:{int(r['durata'] % 60):02d}) → "
+                + (f'pus pe Drive, în „{sub}”' if pe_drive else
+                   'așteaptă pe Mac mini: Google Drive nu e încă instalat acolo (îl mut singur când apare)'), sunet=False)
+        eveniment(f'🍳 {eticheta_clip(clip, None)} → pe Drive ({cr.get("nume")})')
+        return True
+
+    def muta_pe_drive(self):
+        """Mută în Google Drive ce așteaptă în DRIVE_LOCAL. True dacă Google Drive e pe Mac."""
+        rad = radacina_drive()
+        if not rad:
+            return False
+        for cale in glob.glob(os.path.join(DRIVE_LOCAL, '**', '*.mp4'), recursive=True):
+            dest = os.path.join(rad, os.path.relpath(cale, DRIVE_LOCAL))
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.move(cale, dest)
         return True
 
     def trimite_clipurile(self, folder, s, cod):

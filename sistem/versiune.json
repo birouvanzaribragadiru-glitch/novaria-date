@@ -1,10 +1,10 @@
 {
- "versiune": "1.76",
- "noutati": "pe Bordură cele mai bune clipuri, oricine ar fi (Gabi primele); restul pe Romanian Legends, după notă",
+ "versiune": "1.77",
+ "noutati": "Biți: etapele rețetei din live-urile de gătit, tăieturi simple, puse pe Google Drive pentru el",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "a3462cc352540ccf591c48cbbf315ec2461b9c4a5a878b57f68626255653300d"
+   "sha256": "c847338e9c60da55a0d62ac339c33bd39a08db5d1077dcc722a551ee667cc7a0"
   },
   {
    "nume": "clipper.py",
@@ -28,15 +28,15 @@
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "5505bfc26bc0e4c545bd8d29954424f3fd9479bdaeaa479aa28ee92e164de10e"
+   "sha256": "7f13226a2413ed1071b540b4e71e1495fe3905d5003fcc04defe5c16a8449cb8"
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "beab931057a1a17934501450975f8da2b5d1856240086070206bbe6b53463acf"
+   "sha256": "d042cdc95a5a5ac9ddaa19bdadaa20f2b2bcc886505a26de32e1d3b9ecc5dffd"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "bca862c8c62ff700d5c8729990fee8c4afb55b5c04151b3451b8586480461a89"
+   "sha256": "a823f1c6b2fe289bbb777cb9db1395d93fb3b196444eb0c72dd2c69d953ca1f6"
   },
   {
    "nume": "clipper_panou.py",

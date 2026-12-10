@@ -1276,4 +1276,39 @@ an.prioritar_din_profil(fp40, {'nume': 'Mioara', 'prioritar': 'altceva'})
 verifica(any('bârfe despre Insula Iubirii' in l for l in an.ce_cauta_lucian(fp40)),
          'fișierul prioritar pus deja în sesiune nu se suprascrie din profil')
 
+# 42. Biți gătește în live (Lucian, 10 dec.): etapele rețetei, tăieturi simple, puse pe Drive pentru el, nepostate de noi
+comun.scrie_json(cale_cfg, {'creatori': [{'id': 'biti', 'nume': 'Val Biți', 'conturi': ['valbiti'], 'cont_postare': 'borduratv',
+                                          'tip': 'momente', 'acord': 'da', 'reteta': True, 'livrare': 'drive',
+                                          'drive_folder': 'Biți - rețete'}]})
+f42 = os.path.join(comun.LIVE, '2026-12-11_19-05_valbiti'); os.makedirs(os.path.join(f42, 'clipuri'))
+s42 = {'etapa': 'live', 'cont': 'valbiti', 'creat': time.time()}
+comun.scrie_json(os.path.join(f42, 'sesiune.json'), s42)
+segs42 = [{'start': float(t), 'end': t + 5.0, 'text': x} for t, x in
+          [(30, 'acum tai ceapa mărunt'), (200, 'pun ceapa la călit în ulei'), (400, 'adaug carnea și amestec'), (590, 'gata')]]
+lin42 = an.linii_transcriere(f42, s42, segs42, 0, 600)
+verifica(any('etapele rețetei' in l for l in an.despre_creator(s42)) and not any('ferestrele' in l for l in an.despre_creator(s42))
+         and sum(1 for l in lin42 if ' | ' in l) == 4 and not any(l.startswith('---') for l in lin42),
+         'la un live de gătit analiza primește toată transcrierea și cere etapele rețetei, nu momente virale')
+verifica(taie.livrare_drive(f42), 'clipurile lui Biți se taie simplu (fără hook, zoom, card de final sau efecte sonore)')
+cale42 = os.path.join(f42, 'clipuri', 'moment01.mp4'); open(cale42, 'wb').write(b'etapa')
+r42 = {'fisier': cale42, 'telegram': cale42, 'durata': 45.0,
+       'clip': {'fel': 'moment', 'nr': 1, 'titlu': 'Călește ceapa: cu ulei', 'scor': 8, 'start': 195, 'end': 240}}
+_drv = tempfile.mkdtemp(); _rad = banda.radacina_drive
+banda.DRIVE_LOCAL = os.path.join(_drv, 'asteapta')
+banda.radacina_drive = lambda: None                       # Google Drive încă neinstalat pe Mac
+video.clear(); mesaje.clear()
+p42 = ba.livreaza(f42, s42, r42['clip'], 'moment01', r42, [], [])
+id42 = banda.id_clip(f42, 'moment01')
+asteapta42 = os.path.join(banda.DRIVE_LOCAL, 'Biți - rețete', '2026-12-11 19-05', '003 min - Călește ceapa cu ulei.mp4')
+verifica(p42 is True and os.path.exists(asteapta42) and not video and comun.citeste_json(banda.REGISTRU)[id42]['stare'] == 'pe_drive'
+         and not os.path.exists(os.path.join(banda.VIZUAL, id42 + '.json')) and 'nu e încă instalat' in mesaje[-1],
+         'fără Google Drive pe Mac, etapa așteaptă pe Mac mini; nu trece pe la verificarea pe imagine, nu se postează')
+os.makedirs(os.path.join(_drv, 'GoogleDrive-x', 'My Drive'))
+banda.radacina_drive = lambda: os.path.join(_drv, 'GoogleDrive-x', 'My Drive')
+ba.banda()
+verifica(os.path.exists(os.path.join(_drv, 'GoogleDrive-x', 'My Drive', 'Biți - rețete', '2026-12-11 19-05',
+                                     '003 min - Călește ceapa cu ulei.mp4')) and not os.path.exists(asteapta42),
+         'când apare Google Drive, ce aștepta se mută singur în „Biți - rețete/<ziua live-ului>”, în ordinea minutelor')
+banda.radacina_drive = _rad
+
 print(f'\n{reusite} verificări trecute')

@@ -214,6 +214,20 @@ def prioritar_din_profil(folder, cr):
             f.write(f'{time.strftime("%Y-%m-%d %H:%M")} — din profilul {cr.get("nume")}: creator prioritar\n{text}\n')
 
 
+def reteta(s):
+    """Creator cu `reteta` în profil (Biți, 10 dec. 2026): live-urile în care gătește se taie pe etapele rețetei, din toată
+    transcrierea, nu din ferestrele cu cel mai mult interes."""
+    return bool(profil(s).get('reteta'))
+
+
+RETETA = ('**Live de gătit (Lucian, 10 dec.): aici NU cauți momente virale, mai important decât regulile obișnuite.** '
+          'Împarte ce gătește în etapele rețetei, în ordine: ce prepară, ce ingrediente pune, cum le taie, amestecă, coace '
+          'sau prăjește. Fiecare etapă e un `moment` de 20–90 s, cu `titlu` scurt care spune etapa (ex. „Călește ceapa cu '
+          'ardei”), `tip` „etapa”, fără `hook` și fără `sunete`. Dă `scor` 8 fiecărei etape clare (se aude sau se vede ce '
+          'face) și 5 celor neclare. Când nu gătește (vorbește cu chatul, mănâncă, citește comentarii), nu pune nicio etapă. '
+          'Ai primit toată transcrierea, nu doar ferestre.')
+
+
 def doar_momente(s):
     """Creatorii fără apeluri (cântăreți, conversații): analiza caută doar momente, pe ferestre triate local."""
     return profil(s).get('tip') == 'momente'
@@ -262,7 +276,9 @@ def despre_creator(s):
              f"ghidul SEO: `{p.get('seo')}`"]
     if p.get('format'):
         linii.append(f"Formatul lui: {p['format']}")
-    if doar_momente(s):
+    if reteta(s):
+        linii.append(f"Caută DOAR `momente` (niciun apel/episod), cel mult {momente_max(s)} pe tot live-ul. {RETETA}")
+    elif doar_momente(s):
         linii.append(f"Caută DOAR `momente` (niciun apel/episod), cel mult {momente_max(s)} pe tot live-ul. Ți-am trimis doar "
                      "ferestrele cu cel mai mult interes (triate local după chat, cadouri și cuvinte-cheie), nu tot live-ul.")
     return linii + ['']
@@ -277,7 +293,7 @@ def linii_transcriere(folder, s, segmente, de_la, pana_la, sesiune_chat=None):
         r = [(x['start'], f'{x["start"]:.1f} | ' + re.sub(r' -(?=\w)', '-', x['text'])) for x in segmente if a <= x['start'] < b]
         r += [(x['secunda'] + 0.01, marcaj_chat(x)) for x in explozii if a <= x['secunda'] < b]
         return [l for _, l in sorted(r, key=lambda p: p[0])]
-    if not doar_momente(s):
+    if not doar_momente(s) or reteta(s):                # rețetele: toată transcrierea, ca să nu scape nicio etapă
         return bucata(de_la - 1, pana_la)
     linii = []
     for k, (a, b) in enumerate(ferestre_interes(folder, s, segmente, de_la, pana_la, sesiune_chat), 1):
@@ -550,6 +566,8 @@ def pregateste_live(folder, minim=None):
              'chatul sau alt apel). Un apel care încă merge la final NU intră: îl primești întreg data viitoare.',
              f'`gata_pana_la` = secunda până la care ai terminat: începutul apelului neterminat de la final, altfel ~{pana:.0f}.',
              f'Momente scurte (`momente`, cu `scor` 1–10 și `tip`): doar cele foarte tari, cel mult {max(0, momente_limita(s, folder) - L.get("momente", 0))}.']
+    if reteta(s):
+        linii += ['Excepție la live-ul ăsta de gătit: „momentele” sunt etapele rețetei de mai sus, nu doar cele foarte tari.']
     if prioritar(folder):
         linii += [f'**Lucian: live-ul ăsta e foarte bun și trebuie postat — atenție sporită:** ia toate apelurile încheiate cu o reacție '
                   f'sau o replică bună (scor ≥ {SCOR_PRIORITAR}). La momente, Lucian vrea cât mai multe (le aprobă el, pe rând): ia orice '
