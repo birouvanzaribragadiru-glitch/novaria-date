@@ -1,10 +1,10 @@
 {
- "versiune": "1.79",
- "noutati": "Biți: un live de gătit = 2 episoade montate (gătitul în max 3 min, apoi masa), pe Drive",
+ "versiune": "1.80",
+ "noutati": "episoadele lui Biți montate rapid: doar bucățile alese, lipite fără recodare, fără titluri sau efecte",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "2dd30c513492cb7d959df2f083fc6e4d394b294a2183c8f647d9228c46af43a0"
+   "sha256": "06a9fa95145ed81aa2514d896e9ad0485cbd20cb7f5f7ee6d2bf53a449b44476"
   },
   {
    "nume": "clipper.py",
@@ -32,7 +32,7 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "c4214a9fd75b66117b16c22c78f0ec3afb6fc26ff372baa1e60b760d7dea7219"
+   "sha256": "b69839caac6b223d67b95b3c5bbe8f3fc9a98751191d43703e524f6316a21253"
   },
   {
    "nume": "clipper_banda.py",

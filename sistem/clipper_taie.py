@@ -445,6 +445,37 @@ def bucati_clip(clip, lista, protejat=()):
     return intervale_pastrate(lista, clip['start'], clip['end'], protejat)
 
 
+CODARE_SIMPLA = (['-c:v', 'h264_videotoolbox', '-b:v', '6M'] if sys.platform == 'darwin'
+                 else ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23'])
+
+
+def monteaza_simplu(clip, brut, ds, out_dir, nume):
+    """Episodul pe Drive (Biți, 10 dec.): fiecare bucată citită direct de la secunda ei, fără să decodeze tot live-ul, adusă
+    la 1080×1920, apoi lipite fără recodare. Fără titlu, subtitrări sau efecte: rapid și ieftin (Lucian: calitate-preț-viteză)."""
+    bucati = []
+    for k, (a, b) in enumerate(clip['segmente']):
+        p = os.path.join(out_dir, f'{nume}_b{k:02d}.mp4')
+        r = subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{a - ds:.3f}', '-to', f'{b - ds:.3f}', '-i', brut,
+                            '-vf', f'scale={L}:{H}:force_original_aspect_ratio=decrease,pad={L}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30',
+                            *CODARE_SIMPLA, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', p],
+                           capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.exists(p):
+            raise RuntimeError(f'bucata {k} ({a:.0f}–{b:.0f} s): {r.stderr[-400:]}')
+        bucati.append(p)
+    lista = os.path.join(out_dir, nume + '_bucati.txt')
+    with open(lista, 'w') as f:
+        f.write(''.join(f"file '{p}'\n" for p in bucati))
+    final = os.path.join(out_dir, nume + '.mp4')
+    r = subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lista,
+                        '-c', 'copy', '-movflags', '+faststart', final], capture_output=True, text=True)
+    for p in bucati + [lista]:
+        os.remove(p)
+    if r.returncode != 0 or not os.path.exists(final):
+        raise RuntimeError(f'lipirea bucăților: {r.stderr[-400:]}')
+    lung = durata(final) or sum(b - a for a, b in clip['segmente'])
+    return {'fisier': final, 'telegram': final, 'coperta': None, 'durata': round(lung, 1), 'secunda_coperta': 1.0, 'parte': None}
+
+
 def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, parte=None, adaugiri=True):
     """parte = (k, n, intervale): partea k din n a unui apel prea lung; doar prima are hook.
     adaugiri = zoomul pe vârf, cardul de final și efectele sonore; dacă ffmpeg cade cu ele, clipul se reface o dată fără ele."""
@@ -452,6 +483,9 @@ def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=No
     if simplu:                                            # tăieturi simple: fără hook, zoom, card de final sau efecte sonore
         clip, adaugiri = dict(clip, hook=None, varf=None, sunete=[]), False
     brut, decalaj_sursa = sursa_video(folder, clip)
+    if simplu and clip.get('segmente'):
+        os.makedirs(os.path.join(folder, 'clipuri'), exist_ok=True)
+        return monteaza_simplu(clip, brut, decalaj_sursa, os.path.join(folder, 'clipuri'), f"{clip['fel']}{clip['nr']:02d}_episod")
     FPS = fps_sursa(brut)
     if lista is None:
         lista = cuvinte(citeste_json(os.path.join(folder, 'transcriere.json')))

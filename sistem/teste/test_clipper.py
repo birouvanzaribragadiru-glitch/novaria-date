@@ -1340,4 +1340,28 @@ verifica(ok42 and zernio42 and os.path.exists(asteapta42),
          'dacă macOS refuză accesul la Google Drive, clipul rămâne pe Mac și postarea prin Zernio merge mai departe')
 banda.radacina_drive = _rad
 
+# 43. eficiență (Lucian, 10 dec.): episodul lui Biți se montează citind doar bucățile, nu tot live-ul; fără titlu sau efecte
+import shutil as _shu, subprocess as _sp
+if _shu.which('ffmpeg'):
+    _fv = taie.FFMPEG
+    taie.FFMPEG = _shu.which('ffmpeg')
+    for k, (w, h) in enumerate(((640, 1280), (432, 864))):       # TikTok schimbă rezoluția în timpul live-ului
+        _sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc=size={w}x{h}:rate=30:duration=15', '-f', 'lavfi',
+                 '-i', 'sine=frequency=440:duration=15', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-shortest',
+                 os.path.join(f42, f'_p{k}.mp4')], check=True)
+    open(os.path.join(f42, '_p.txt'), 'w').write(''.join(f"file '{os.path.join(f42, f'_p{k}.mp4')}'\n" for k in (0, 1)))
+    _sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', os.path.join(f42, '_p.txt'), '-c', 'copy',
+             os.path.join(f42, 'brut.mp4')], check=True)
+    t0 = time.time()
+    r43 = taie.randeaza(f42, {'fel': 'moment', 'nr': 3, 'titlu': 'Episodul 1 – Test', 'start': 2.0, 'end': 24.0,
+                              'segmente': [[2.0, 5.0], [10.0, 14.0], [20.0, 24.0]]}, lista=[])
+    pr = _sp.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0',
+                  r43['fisier']], capture_output=True, text=True).stdout.strip()
+    au = _sp.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0',
+                  r43['fisier']], capture_output=True, text=True).stdout.strip()
+    verifica(abs(r43['durata'] - 11) < 0.6 and pr == '1080,1920' and au == 'aac' and time.time() - t0 < 60
+             and not glob.glob(os.path.join(f42, 'clipuri', '*_b*.mp4')),
+             'episodul lui Biți: bucățile lipite (11 s din 3 bucăți, peste o schimbare de rezoluție), 1080×1920, cu sunet, repede')
+    taie.FFMPEG = _fv
+
 print(f'\n{reusite} verificări trecute')
