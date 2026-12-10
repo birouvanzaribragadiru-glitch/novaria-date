@@ -1278,7 +1278,7 @@ verifica(any('bârfe despre Insula Iubirii' in l for l in an.ce_cauta_lucian(fp4
 
 # 42. Biți gătește în live (Lucian, 10 dec.): etapele rețetei, tăieturi simple, puse pe Drive pentru el, nepostate de noi
 comun.scrie_json(cale_cfg, {'creatori': [{'id': 'biti', 'nume': 'Val Biți', 'conturi': ['valbiti'], 'cont_postare': 'borduratv',
-                                          'tip': 'momente', 'acord': 'da', 'reteta': True, 'livrare': 'drive',
+                                          'tip': 'momente', 'reteta': True, 'livrare': 'drive',   # fără `acord`: nu se postează
                                           'drive_folder': 'Biți - rețete'}]})
 f42 = os.path.join(comun.LIVE, '2026-12-11_19-05_valbiti'); os.makedirs(os.path.join(f42, 'clipuri'))
 s42 = {'etapa': 'live', 'cont': 'valbiti', 'creat': time.time()}
