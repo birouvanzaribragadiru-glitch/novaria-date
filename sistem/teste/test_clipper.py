@@ -1431,4 +1431,36 @@ if _shu.which('ffmpeg'):
              and abs(r44['durata'] - 6) < 0.6 and not glob.glob(os.path.join(f42, 'clipuri', '*_sursa.flv')),
              'în timpul live-ului, tăierea dintr-o bucată FLV ia felia reparată din jurul clipului și o șterge după')
 
+    # 45. (11 dec.) la TikTok antetele au timpul 0, dar cadrele încep la 157,6 s; ffmpeg numără de la primul cadru
+    def _flv(taguri, cale):
+        out = bytearray(_h)
+        for t in taguri:
+            out += t + len(t).to_bytes(4, 'big')
+        open(cale, 'wb').write(out)
+
+    def _muta(t, d):
+        t = bytearray(t); v = (int.from_bytes(t[4:7], 'big') | (t[7] << 24)) + d
+        t[4:7] = (v & 0xFFFFFF).to_bytes(3, 'big'); t[7] = v >> 24; return t
+    _seq = lambda t: t[0] in (8, 9) and len(t) > 12 and t[12] == 0
+    _, ta2 = _taguri(os.path.join(d44, 'a.flv'))
+    tarziu = os.path.join(d44, 'tarziu_flv.mp4')
+    _flv([t if t[0] == 18 or _seq(t) else _muta(t, 157582) for t in ta2], tarziu)
+    fel45 = os.path.join(d44, 'felie45.flv')
+    k45 = comun.flv_cu_parametri(tarziu, fel45, de_la=10.0, pana_la=14.0)
+    d45 = float(_sp.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', fel45],
+                        capture_output=True, text=True).stdout.strip() or 0)
+    verifica(k45 is not None and 8.0 <= k45 <= 10.0 and d45 >= 14.0 - k45,
+             'felia se numără ca la ffmpeg, de la primul cadru (nu de la antete): la secunda 10 ia secunda 10, nu cu 157 s înainte')
+    # ceasul sare înapoi în fișier (TikTok repornește timpul): felia nu se poate face sigur, se taie din fișierul întreg
+    resetat = os.path.join(d44, 'resetat_flv.mp4')
+    _flv([t for t in ta2] + [_muta(t, 5000) for t in ta2 if not (t[0] == 18 or _seq(t))], resetat)   # la 20 s, înapoi la 5 s
+    verifica(comun.flv_cu_parametri(resetat, os.path.join(d44, 'felie_r.flv'), de_la=12.0, pana_la=30.0) is None
+             and taie.sursa_curata(resetat, 0.0, 12.0, 30.0, d44, 'r') == (resetat, 0.0)
+             and not os.path.exists(os.path.join(d44, 'r_sursa.flv')),
+             'dacă ceasul sare în fișier, felia nu se folosește (nu se mai blochează tăierea): se taie ca înainte, din tot fișierul')
+    t45 = time.time()
+    r45, _ = taie.ruleaza_montaj(['sleep', '20'], (), 'test', limita=1)
+    verifica(r45.returncode != 0 and 'limita' in r45.stderr and time.time() - t45 < 10,
+             'o tăiere care ține mult peste normal se oprește singură și nu mai ține pe loc coada')
+
 print(f'\n{reusite} verificări trecute')

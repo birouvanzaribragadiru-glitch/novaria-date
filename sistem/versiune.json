@@ -1,10 +1,10 @@
 {
- "versiune": "1.81",
- "noutati": "gata cu cadrele corupte: FLV-ul de la TikTok se repară înainte de tăiere și înainte de MP4",
+ "versiune": "1.82",
+ "noutati": "felia pentru tăiere numără timpul ca ffmpeg; un montaj blocat se oprește singur",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "63653f19eb0fa4b7e3fe0c2b88d64c33164fe7816f25b854e5e1752be4e04da6"
+   "sha256": "b67d8e1a3ade4a591484926ab3c966361e8e98d4fd35d85ed7767cd2e1ed2a01"
   },
   {
    "nume": "clipper.py",
@@ -12,7 +12,7 @@
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "9ceaa448e1193e482b566d92e219ccb06706f86be773b9e7fca8adb16d3388a0"
+   "sha256": "bc62baa8a9c41a70f4d2cdcc0c1e493ad60756d0e633a5a7777182d253f6028e"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -32,7 +32,7 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "24d4c795dd6fb7fb9ef6196d59a673861a005453afd60a1ff7f886120c009347"
+   "sha256": "49a950a0a9c118a70914036a987989997ccf45e47aedfe72d2ac4562aa95bab7"
   },
   {
    "nume": "clipper_banda.py",

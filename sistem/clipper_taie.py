@@ -183,11 +183,16 @@ def fara_hwaccel(cmd):
     return rez
 
 
-def ruleaza_montaj(cmd, iesiri, nume):
+def ruleaza_montaj(cmd, iesiri, nume, limita=1800):
     """Montajul, verificat prin decodare. Dacă pică din cauza decodării hardware sau fișierul iese stricat,
-    a doua (și ultima) încercare decodează pe procesor. Întoarce (rezultatul ffmpeg, motivul pentru care e stricat)."""
+    a doua (și ultima) încercare decodează pe procesor. Întoarce (rezultatul ffmpeg, motivul pentru care e stricat).
+    Un montaj care trece de `limita` secunde se oprește (11 dec.: unul blocat a ținut pe loc coada aproape o oră)."""
     for incercare in (1, 2):
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=limita)
+        except subprocess.TimeoutExpired:
+            jurnal(f'{nume}: montajul a trecut de limita de {limita} s; îl opresc')
+            return subprocess.CompletedProcess(cmd, -9, '', f'oprit: a trecut de limita de {limita} s'), None
         if r.returncode != 0:
             err = r.stderr or ''
             if incercare == 1 and ('hardware accelerator failed' in err or 'Invalid argument' in err):
@@ -440,7 +445,15 @@ def sursa_curata(brut, ds, a, b, out_dir, nume):
     if not este_flv(brut):
         return brut, ds
     felie = os.path.join(out_dir, nume + '_sursa.flv')
-    k = flv_cu_parametri(brut, felie, de_la=max(0.0, a - ds), pana_la=b - ds)
+    try:
+        k = flv_cu_parametri(brut, felie, de_la=max(0.0, a - ds), pana_la=b - ds)
+    except Exception as e:
+        jurnal(f'{nume}: felia reparată a dat eroare ({e}); tai din fișierul întreg')
+        k = None
+    if k is None:                                         # ceasul sare în fișier: ca înainte, din fișierul întreg
+        if os.path.exists(felie):
+            os.remove(felie)
+        return brut, ds
     return felie, ds + k
 
 
@@ -668,7 +681,7 @@ def _randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=N
            '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', final,
            '-map', '[vpre]', '-map', '[apre]', '-t', f'{total:.3f}', '-c:v', 'h264_videotoolbox', '-b:v', f'{min(kbps, 2500)}k',
            '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', previzualizare]
-    r, stricat = ruleaza_montaj(cmd, (final, previzualizare), nume)
+    r, stricat = ruleaza_montaj(cmd, (final, previzualizare), nume, limita=int(300 + 3 * total))
     if r.returncode != 0 and (zoom or final_png or sfx):
         jurnal(f'{nume}: montajul cu zoom/card/efecte a dat eroare: {pastreaza_eroarea(nume, cmd, graf_cale, r.stderr)}; '
                'îl refac fără ele')
