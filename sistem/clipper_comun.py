@@ -425,6 +425,19 @@ def scoate_din_fundal(pid):
         return False
 
 
+def permite_fisiere_din_cloud():
+    """macOS: folderele Google Drive care stau doar în cloud („dataless”, ex. „Biți - rețete”, făcut din Drive) se aduc
+    local la cerere, dar clipperul (pornit de launchd) primea EDEADLK, „Resource deadlock avoided” (11 dec.), până nu
+    cere asta: setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES=3, IOPOL_SCOPE_PROCESS=0, ON=2)."""
+    if sys.platform != 'darwin':
+        return False
+    try:
+        import ctypes
+        return ctypes.CDLL(None, use_errno=True).setiopolicy_np(3, 0, 2) == 0
+    except Exception:
+        return False
+
+
 def stare_prioritate():
     """Pentru jurnal: nice-ul supraveghetorului și dacă rulează ca proces de fundal (frâna macOS)."""
     try:

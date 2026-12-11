@@ -12,10 +12,10 @@
 #   • transcrierea și tăierea rulează pe rând (una singură odată), cu prioritate mică
 #   • coada de postare: de_publicat/<id>/ (clip.mp4 + info.json); sarcina Claude postează prin vidIQ și scrie rezultatul
 # Fără bază de date cu oamenii: registrul ține doar folderul și clipul, iar transcrierile pleacă odată cu înregistrarea.
-import glob, json, os, re, shutil, subprocess, threading, time
+import datetime, glob, json, os, re, shutil, subprocess, threading, time
 
 from clipper_analiza import cronologie_live, plan, plan_live, pregateste, pregateste_live
-from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, cfg, citeste_json, creator_al, creatori, durata, eveniment, retrage_mesaj, verifica_fisier,
+from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, cfg, citeste_json, creator_al, creatori, durata, eveniment, permite_fisiere_din_cloud, retrage_mesaj, verifica_fisier,
                            jos_prioritate, jurnal, ore_minute, scoate_din_fundal, scrie_json, trimite, trimite_video)
 
 AICI = os.path.dirname(os.path.abspath(__file__))
@@ -218,6 +218,7 @@ class Banda:
             self.verificari_imagine()
             if glob.glob(os.path.join(DRIVE_LOCAL, '**', '*.mp4'), recursive=True):
                 self.muta_pe_drive()                      # Google Drive a apărut între timp pe Mac
+            self.curata_drive()
             self.postari_zernio()
             self.lucru_api()
             self.decizii()
@@ -525,8 +526,11 @@ class Banda:
         numele începe cu minutul din live, ca etapele să stea în ordine. Lui Lucian îi scrie pe scurt, fără sunet."""
         f = os.path.basename(folder)
         titlu = re.sub(r'[\\/:*?"<>|]', '', clip.get('titlu') or 'etapa').strip()[:80] or 'etapa'
-        sub = os.path.join(cr.get('drive_folder') or cr.get('nume') or cr['id'], f[:16].replace('_', ' '))
+        sub = os.path.join(cr.get('drive_folder') or cr.get('nume') or cr['id'], f[:10])   # un folder pe zi, cu data (11 dec.)
         nume = f'{titlu}.mp4' if clip.get('segmente') else f"{int(float(clip.get('start') or 0) // 60):03d} min - {titlu}.mp4"
+        rad = radacina_drive()
+        if any(os.path.exists(os.path.join(x, sub, nume)) for x in (DRIVE_LOCAL, rad) if x):
+            nume = f'{nume[:-4]} ({f[11:16]}).mp4'          # al doilea live din aceeași zi: ora live-ului în nume
         os.makedirs(os.path.join(DRIVE_LOCAL, sub), exist_ok=True)
         shutil.copy2(r['fisier'], os.path.join(DRIVE_LOCAL, sub, nume))
         reg = citeste_json(REGISTRU)
@@ -545,6 +549,7 @@ class Banda:
         rad = radacina_drive()
         if not rad:
             return False
+        permite_fisiere_din_cloud()
         try:
             for cale in glob.glob(os.path.join(DRIVE_LOCAL, '**', '*.mp4'), recursive=True):
                 dest = os.path.join(rad, os.path.relpath(cale, DRIVE_LOCAL))
@@ -556,6 +561,29 @@ class Banda:
                 jurnal(f'mutarea pe Google Drive a dat eroare (clipurile rămân în {DRIVE_LOCAL}): {e}')
             return False
         return True
+
+    def curata_drive(self, acum=None):
+        """Lucian, 11 dec.: episoadele de pe Drive se șterg singure după `drive_zile` zile. Se șterg doar folderele zilelor
+        (AAAA-LL-ZZ) din folderul creatorului (`drive_folder`); nimic altceva din Drive. Merge cel mult o dată pe oră."""
+        acum = acum or time.time()
+        if acum - getattr(self, 'curatat_drive', 0) < 3600 or not radacina_drive():
+            return
+        self.curatat_drive = acum
+        permite_fisiere_din_cloud()
+        azi = datetime.date.fromtimestamp(acum)
+        for cr in creatori():
+            zile, nume = cr.get('drive_zile'), cr.get('drive_folder')
+            if cr.get('livrare') != 'drive' or not zile or not nume:
+                continue
+            baza = os.path.join(radacina_drive(), nume)
+            try:
+                zilele = os.listdir(baza) if os.path.isdir(baza) else []
+                for z in zilele:
+                    if re.fullmatch(r'\d{4}-\d{2}-\d{2}', z) and (azi - datetime.date.fromisoformat(z)).days >= int(zile):
+                        shutil.rmtree(os.path.join(baza, z))
+                        jurnal(f'Drive: am șters „{nume}/{z}” (mai vechi de {zile} zile)')
+            except (OSError, ValueError) as e:
+                jurnal(f'curățenia de pe Drive a dat eroare: {e}')
 
     def trimite_clipurile(self, folder, s, cod):
         f = os.path.basename(folder)

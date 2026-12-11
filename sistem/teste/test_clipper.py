@@ -1312,19 +1312,19 @@ p42 = ba.livreaza(f42, s42, r42['clip'], 'moment01', r42, [], [])
 cale42e = os.path.join(f42, 'clipuri', 'moment02.mp4'); open(cale42e, 'wb').write(b'ep')
 r42e = {'fisier': cale42e, 'telegram': cale42e, 'durata': 175.0, 'clip': dict(cl42[0], nr=2)}
 ba.livreaza(f42, s42, r42e['clip'], 'moment02', r42e, [], [])
-verifica(os.path.exists(os.path.join(banda.DRIVE_LOCAL, 'Biți - rețete', '2026-12-11 19-05', 'Episodul 1 – Tocăniță.mp4')),
-         'episodul ajunge pe Drive cu titlul lui („Episodul 1 – ...”), în folderul zilei live-ului')
+verifica(os.path.exists(os.path.join(banda.DRIVE_LOCAL, 'Biți - rețete', '2026-12-11', 'Episodul 1 – Tocăniță.mp4')),
+         'episodul ajunge pe Drive cu titlul lui („Episodul 1 – ...”), într-un folder cu data zilei (11 dec.)')
 id42 = banda.id_clip(f42, 'moment01')
-asteapta42 = os.path.join(banda.DRIVE_LOCAL, 'Biți - rețete', '2026-12-11 19-05', '003 min - Călește ceapa cu ulei.mp4')
+asteapta42 = os.path.join(banda.DRIVE_LOCAL, 'Biți - rețete', '2026-12-11', '003 min - Călește ceapa cu ulei.mp4')
 verifica(p42 is True and os.path.exists(asteapta42) and not video and comun.citeste_json(banda.REGISTRU)[id42]['stare'] == 'pe_drive'
          and not os.path.exists(os.path.join(banda.VIZUAL, id42 + '.json')) and 'nu e încă instalat' in mesaje[-1],
          'fără Google Drive pe Mac, etapa așteaptă pe Mac mini; nu trece pe la verificarea pe imagine, nu se postează')
 os.makedirs(os.path.join(_drv, 'GoogleDrive-x', 'My Drive'))
 banda.radacina_drive = lambda: os.path.join(_drv, 'GoogleDrive-x', 'My Drive')
 ba.banda()
-verifica(os.path.exists(os.path.join(_drv, 'GoogleDrive-x', 'My Drive', 'Biți - rețete', '2026-12-11 19-05',
+verifica(os.path.exists(os.path.join(_drv, 'GoogleDrive-x', 'My Drive', 'Biți - rețete', '2026-12-11',
                                      '003 min - Călește ceapa cu ulei.mp4')) and not os.path.exists(asteapta42),
-         'când apare Google Drive, ce aștepta se mută singur în „Biți - rețete/<ziua live-ului>”, în ordinea minutelor')
+         'când apare Google Drive, ce aștepta se mută singur în „Biți - rețete/<data zilei>”, în ordinea minutelor')
 os.makedirs(os.path.dirname(asteapta42), exist_ok=True); open(asteapta42, 'wb').write(b'etapa')
 _mv = banda.shutil.move
 def _refuz(*a, **k):
@@ -1338,6 +1338,30 @@ except Exception:
 banda.shutil.move, ba.postari_zernio = _mv, _pz
 verifica(ok42 and zernio42 and os.path.exists(asteapta42),
          'dacă macOS refuză accesul la Google Drive, clipul rămâne pe Mac și postarea prin Zernio merge mai departe')
+# 42b. (11 dec.) al doilea live în aceeași zi, cu același titlu: nu-l suprascrie pe primul
+f42b = os.path.join(comun.LIVE, '2026-12-11_21-30_valbiti'); os.makedirs(os.path.join(f42b, 'clipuri'))
+comun.scrie_json(os.path.join(f42b, 'sesiune.json'), s42)
+c42b = os.path.join(f42b, 'clipuri', 'moment02.mp4'); open(c42b, 'wb').write(b'alt episod')
+rad42 = os.path.join(_drv, 'GoogleDrive-x', 'My Drive')                   # primul episod e deja pe Drive
+banda.radacina_drive = lambda: rad42
+ba.livreaza(f42b, s42, dict(r42e['clip']), 'moment02', dict(r42e, fisier=c42b), [], [])
+zi42 = os.path.join(rad42, 'Biți - rețete', '2026-12-11')
+verifica({'Episodul 1 – Tocăniță (21-30).mp4', 'Episodul 1 – Tocăniță.mp4'} <= set(os.listdir(zi42))
+         and open(os.path.join(zi42, 'Episodul 1 – Tocăniță.mp4'), 'rb').read() == b'ep'
+         and open(os.path.join(zi42, 'Episodul 1 – Tocăniță (21-30).mp4'), 'rb').read() == b'alt episod',
+         'al doilea live din aceeași zi intră în același folder, cu ora în nume, fără să-l suprascrie pe primul')
+# 42c. (11 dec.) Lucian: „să se șteargă la 3 zile singure”: doar folderele cu dată mai vechi de 3 zile, nimic altceva
+for z in ('2026-12-07', '2026-12-08', '2026-12-09', '2026-12-11', 'altceva'):
+    os.makedirs(os.path.join(rad42, 'Biți - rețete', z), exist_ok=True)
+    open(os.path.join(rad42, 'Biți - rețete', z, 'x.mp4'), 'wb').write(b'x')
+os.makedirs(os.path.join(rad42, '2026-12-01'), exist_ok=True)              # alt folder din Drive, cu dată: nu se atinge
+banda.radacina_drive = lambda: rad42
+comun.scrie_json(cale_cfg, dict(comun.citeste_json(cale_cfg), creatori=[dict(comun.citeste_json(cale_cfg)['creatori'][0], drive_zile=3)]))
+ba.curatat_drive = 0                                       # banda a mai trecut pe aici în test
+ba.curata_drive(acum=time.mktime((2026, 12, 11, 22, 0, 0, 0, 0, -1)))
+verifica(sorted(os.listdir(os.path.join(rad42, 'Biți - rețete'))) == ['2026-12-09', '2026-12-11', 'altceva']
+         and os.path.isdir(os.path.join(rad42, '2026-12-01')),
+         'pe Drive se șterg singure folderele zilelor de acum 3 zile sau mai vechi (7 și 8 dec. pe 11 dec.); restul rămâne')
 banda.radacina_drive = _rad
 
 # 43. eficiență (Lucian, 10 dec.): episodul lui Biți se montează citind doar bucățile, nu tot live-ul; fără titlu sau efecte

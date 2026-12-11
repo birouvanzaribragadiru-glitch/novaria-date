@@ -1,10 +1,10 @@
 {
- "versiune": "1.82",
- "noutati": "felia pentru tăiere numără timpul ca ffmpeg; un montaj blocat se oprește singur",
+ "versiune": "1.83",
+ "noutati": "Drive-ul lui Biți: un folder pe zi, șterse după 3 zile, iar urcarea în Google Drive nu mai pică",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "b67d8e1a3ade4a591484926ab3c966361e8e98d4fd35d85ed7767cd2e1ed2a01"
+   "sha256": "d87101217515fb4e4aaa4ba96b1ff6a588d2b3f3140cab7f0ba59cc68c11e7a7"
   },
   {
    "nume": "clipper.py",
@@ -12,7 +12,7 @@
   },
   {
    "nume": "clipper_comun.py",
-   "sha256": "bc62baa8a9c41a70f4d2cdcc0c1e493ad60756d0e633a5a7777182d253f6028e"
+   "sha256": "cd482492794707f67de22298346f03e79a2a7c181036dc031fab8776d8e702dc"
   },
   {
    "nume": "clipper_inregistreaza.py",
@@ -36,7 +36,7 @@
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "a43f6b2ec635b964a42e7f7f92bdc20e13ebdc60cd683866b76aa4b545f73c18"
+   "sha256": "d24c6654fae8298e577f96dc359402f59fbd34a544a7cf788bfa1c930e99648a"
   },
   {
    "nume": "clipper_panou.py",
