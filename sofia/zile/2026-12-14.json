@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-14",
+  "numere": {
+    "zi": 9,
+    "luna": 4,
+    "an": 1,
+    "maine": 1
+  },
+  "text": {
+    "carlig": "Tomorrow is a nine day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the ninth, eighteenth or twenty-seventh? Then this one is about you.",
+    "intro": "Five moves. Number three is the one people skip.",
+    "miscari": [
+      "One. Call someone who's had a hard month.",
+      "Two. Unfollow three accounts that drain you.",
+      "Three. Thank someone you never thanked.",
+      "Four. Walk ten minutes, phone left at home.",
+      "Five. Say goodbye to one old habit out loud."
+    ],
+    "greseala": "But the mistake almost everyone makes on a nine?",
+    "exemple": [
+      "keeping score to prove you were right,",
+      "going cold instead of saying goodbye,",
+      "calling a slow fade closure."
+    ],
+    "umbra": "That's pride, dressed up as closure.",
+    "soapta": "You can end it kindly.",
+    "aplicat": "At work, hand off one task. In love, say the kind thing. Single? Drop the old story.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December fifteenth is a one. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "talk",
+        "titlu": [
+          "CALL",
+          "SOMEONE"
+        ],
+        "recap": "CALL SOMEONE"
+      },
+      {
+        "icon": "phone_off",
+        "titlu": [
+          "UNFOLLOW",
+          "3 ACCOUNTS"
+        ],
+        "recap": "UNFOLLOW THREE"
+      },
+      {
+        "icon": "heart",
+        "titlu": [
+          "THANK",
+          "SOMEONE"
+        ],
+        "recap": "SAY THANK YOU"
+      },
+      {
+        "icon": "sun",
+        "titlu": [
+          "WALK,",
+          "NO PHONE"
+        ],
+        "recap": "WALK, NO PHONE"
+      },
+      {
+        "icon": "door",
+        "titlu": [
+          "SAY GOODBYE",
+          "TO A HABIT"
+        ],
+        "recap": "SAY GOODBYE"
+      }
+    ],
+    "sare": 3,
+    "exemple": [
+      {
+        "icon": "magnifier",
+        "titlu": [
+          "KEEPING",
+          "SCORE"
+        ],
+        "x": "score"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "GOING",
+          "COLD"
+        ],
+        "x": "cold"
+      },
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "SLOW",
+          "FADE"
+        ],
+        "x": "fade"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "PRIDE",
+        "DRESSED UP AS",
+        "CLOSURE"
+      ],
+      "ancore": [
+        "pride",
+        "dressed",
+        "closure"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: HAND IT OFF",
+        "LOVE: BE KIND",
+        "SINGLE: DROP IT"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "A CLEAN",
+        "FIRST STEP"
+      ]
+    }
+  }
+}
