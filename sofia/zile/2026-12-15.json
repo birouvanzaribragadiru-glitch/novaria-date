@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-15",
+  "numere": {
+    "zi": 1,
+    "luna": 4,
+    "an": 1,
+    "maine": 2
+  },
+  "text": {
+    "carlig": "Tomorrow is a one day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the first, tenth, nineteenth or twenty-eighth? Then this one is about you.",
+    "intro": "Five moves. Number four is the one people skip.",
+    "miscari": [
+      "One. Start the thing you've been postponing for weeks.",
+      "Two. Ask for exactly what you want today.",
+      "Three. Say no to one thing you don't want.",
+      "Four. Walk alone for ten minutes, phone off.",
+      "Five. Wear something bold, something that feels like you."
+    ],
+    "greseala": "But the mistake almost everyone makes on a one?",
+    "exemple": [
+      "interrupting before the other person finishes,",
+      "taking over because it's faster,",
+      "acting like nobody else gets a say."
+    ],
+    "umbra": "That's impatience, dressed up as leadership.",
+    "soapta": "Begin small. Begin today.",
+    "aplicat": "At work, volunteer to go first. In love, suggest the plan. Single? Start the conversation.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December sixteenth is a two. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "CAN WASTE IT"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "key",
+        "titlu": [
+          "START THE",
+          "THING"
+        ],
+        "recap": "START IT TODAY"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "ASK FOR",
+          "WHAT YOU WANT"
+        ],
+        "recap": "ASK FOR IT"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "SAY NO",
+          "TO ONE THING"
+        ],
+        "recap": "SAY NO ONCE"
+      },
+      {
+        "icon": "phone_off",
+        "titlu": [
+          "WALK ALONE",
+          "NO PHONE"
+        ],
+        "recap": "WALK ALONE"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "WEAR SOMETHING",
+          "BOLD"
+        ],
+        "recap": "WEAR SOMETHING BOLD"
+      }
+    ],
+    "sare": 4,
+    "exemple": [
+      {
+        "icon": "talk",
+        "titlu": [
+          "TALKING",
+          "OVER OTHERS"
+        ],
+        "x": "interrupting"
+      },
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "TAKING OVER",
+          "FOR SPEED"
+        ],
+        "x": "faster"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "NO ONE ELSE",
+          "GETS A SAY"
+        ],
+        "x": "say"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "IMPATIENCE",
+        "DRESSED UP AS",
+        "LEADERSHIP"
+      ],
+      "ancore": [
+        "impatience",
+        "dressed",
+        "leadership"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: GO FIRST",
+        "LOVE: SUGGEST IT",
+        "SINGLE: SAY HI"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "PARTNERS",
+        "& PATIENCE"
+      ]
+    }
+  }
+}
