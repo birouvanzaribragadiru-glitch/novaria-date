@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-16",
+  "numere": {
+    "zi": 2,
+    "luna": 4,
+    "an": 1,
+    "maine": 3
+  },
+  "text": {
+    "carlig": "Tomorrow is a two day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the second, eleventh or twentieth? Then this one is about you.",
+    "intro": "Five moves. Number three is the one people skip.",
+    "miscari": [
+      "One. Walk with a friend, no agenda.",
+      "Two. Return the message you've left waiting.",
+      "Three. Apologize first, even if you're half right.",
+      "Four. Share a meal, no screens.",
+      "Five. Write a note to someone."
+    ],
+    "greseala": "But the mistake almost everyone makes on a two?",
+    "exemple": [
+      "keeping score of who did more,",
+      "going silent instead of saying what bothers you,",
+      "waiting forever for them to notice."
+    ],
+    "umbra": "That's resentment, dressed up as patience.",
+    "soapta": "Say it gently, before it grows.",
+    "aplicat": "At work, ask before assuming. In love, say what you need. Single? Reply to that invitation.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December seventeenth is a three. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "people",
+        "titlu": [
+          "WALK WITH",
+          "A FRIEND"
+        ],
+        "recap": "WALK WITH A FRIEND"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "REPLY TO",
+          "THAT MESSAGE"
+        ],
+        "recap": "RETURN THE MESSAGE"
+      },
+      {
+        "icon": "heart",
+        "titlu": [
+          "APOLOGIZE",
+          "FIRST"
+        ],
+        "recap": "SAY SORRY FIRST"
+      },
+      {
+        "icon": "bowl",
+        "titlu": [
+          "SHARE",
+          "A MEAL"
+        ],
+        "recap": "SHARE A MEAL"
+      },
+      {
+        "icon": "pen",
+        "titlu": [
+          "WRITE",
+          "A NOTE"
+        ],
+        "recap": "WRITE A NOTE"
+      }
+    ],
+    "sare": 3,
+    "exemple": [
+      {
+        "icon": "magnifier",
+        "titlu": [
+          "KEEPING",
+          "SCORE"
+        ],
+        "x": "score"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "GOING",
+          "SILENT"
+        ],
+        "x": "silent"
+      },
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "WAITING TO",
+          "BE NOTICED"
+        ],
+        "x": "notice"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "RESENTMENT",
+        "DRESSED UP AS",
+        "PATIENCE"
+      ],
+      "ancore": [
+        "resentment",
+        "dressed",
+        "patience"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: ASK FIRST",
+        "LOVE: SAY IT",
+        "SINGLE: REPLY"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "SAY IT",
+        "OUT LOUD"
+      ]
+    }
+  }
+}
