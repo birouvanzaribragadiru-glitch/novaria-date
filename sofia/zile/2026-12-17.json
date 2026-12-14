@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-17",
+  "numere": {
+    "zi": 3,
+    "luna": 4,
+    "an": 1,
+    "maine": 22
+  },
+  "text": {
+    "carlig": "Tomorrow is a three day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the third, twelfth, twenty-first or thirtieth? Then this one is about you.",
+    "intro": "Five moves. Number two is the one people skip.",
+    "miscari": [
+      "One. Send a voice note, not a text.",
+      "Two. Dance to one full song.",
+      "Three. Wear something colorful today.",
+      "Four. Tell someone one funny story.",
+      "Five. Plan something fun with a friend."
+    ],
+    "greseala": "But the mistake almost everyone makes on a three?",
+    "exemple": [
+      "exaggerating the story to win the room,",
+      "talking over people to be heard,",
+      "filling every silence with small talk."
+    ],
+    "umbra": "That's noise, dressed up as expression.",
+    "soapta": "Say less. Mean more.",
+    "aplicat": "At work, write the short, clear email. In love, play more. Single? Flirt a little.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December eighteenth is a twenty-two. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "CAN WASTE IT"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "talk",
+        "titlu": [
+          "SEND A",
+          "VOICE NOTE"
+        ],
+        "recap": "SEND A VOICE NOTE"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "DANCE TO",
+          "ONE SONG"
+        ],
+        "recap": "DANCE TO ONE SONG"
+      },
+      {
+        "icon": "sun",
+        "titlu": [
+          "WEAR",
+          "COLOR"
+        ],
+        "recap": "WEAR COLOR TODAY"
+      },
+      {
+        "icon": "book",
+        "titlu": [
+          "TELL A",
+          "FUNNY STORY"
+        ],
+        "recap": "TELL A STORY"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "PLAN SOMETHING",
+          "FUN"
+        ],
+        "recap": "PLAN SOMETHING FUN"
+      }
+    ],
+    "sare": 2,
+    "exemple": [
+      {
+        "icon": "star",
+        "titlu": [
+          "EXAGGERATING",
+          "THE STORY"
+        ],
+        "x": "room"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "TALKING",
+          "OVER OTHERS"
+        ],
+        "x": "heard"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "FILLING",
+          "SILENCE"
+        ],
+        "x": "silence"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "NOISE",
+        "DRESSED UP AS",
+        "EXPRESSION"
+      ],
+      "ancore": [
+        "noise",
+        "dressed",
+        "expression"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: BE CLEAR",
+        "LOVE: BE PLAYFUL",
+        "SINGLE: SAY HI"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "MASTER",
+        "BUILDER DAY"
+      ]
+    }
+  }
+}
