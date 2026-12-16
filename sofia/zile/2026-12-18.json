@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-18",
+  "numere": {
+    "zi": 22,
+    "luna": 4,
+    "an": 1,
+    "maine": 5
+  },
+  "text": {
+    "carlig": "Tomorrow is a twenty-two day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the fourth, thirteenth, twenty-second or thirty-first? Then this one is about you.",
+    "intro": "Five moves. Number five is the one people skip.",
+    "miscari": [
+      "One. Pick one project big enough to scare you.",
+      "Two. List the tools and people you need.",
+      "Three. Finish the boring part first.",
+      "Four. Schedule a weekly review, ten minutes.",
+      "Five. Stop early tonight, and truly rest."
+    ],
+    "greseala": "But the mistake almost everyone makes on a twenty-two?",
+    "exemple": [
+      "waiting until the plan feels perfect,",
+      "working nonstop to prove you deserve it,",
+      "judging the first brick by the finished house."
+    ],
+    "umbra": "That's pressure, dressed up as ambition.",
+    "soapta": "Even builders rest. Especially builders.",
+    "aplicat": "At work, finish one piece properly. In love, show up consistently. Single? Build your own routine.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December nineteenth is a five. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "CAN WASTE IT"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "star",
+        "titlu": [
+          "PICK ONE",
+          "BIG PROJECT"
+        ],
+        "recap": "PICK ONE PROJECT"
+      },
+      {
+        "icon": "wrench",
+        "titlu": [
+          "LIST THE",
+          "TOOLS"
+        ],
+        "recap": "LIST WHAT YOU NEED"
+      },
+      {
+        "icon": "bricks",
+        "titlu": [
+          "FINISH THE",
+          "BORING PART"
+        ],
+        "recap": "BORING PART FIRST"
+      },
+      {
+        "icon": "calendar",
+        "titlu": [
+          "WEEKLY",
+          "REVIEW"
+        ],
+        "recap": "REVIEW EVERY WEEK"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "REST",
+          "ON PURPOSE"
+        ],
+        "recap": "REST TONIGHT"
+      }
+    ],
+    "sare": 5,
+    "exemple": [
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "WAITING FOR",
+          "PERFECT"
+        ],
+        "x": "perfect"
+      },
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "WORKING",
+          "TO PROVE"
+        ],
+        "x": "prove"
+      },
+      {
+        "icon": "house_fix",
+        "titlu": [
+          "JUDGING THE",
+          "FIRST BRICK"
+        ],
+        "x": "brick"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "PRESSURE",
+        "DRESSED UP AS",
+        "AMBITION"
+      ],
+      "ancore": [
+        "pressure",
+        "dressed",
+        "ambition"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: FINISH ONE",
+        "LOVE: SHOW UP",
+        "SINGLE: ROUTINE"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "CHANGE",
+        "& FREEDOM"
+      ]
+    }
+  }
+}
