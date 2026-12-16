@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-19",
+  "numere": {
+    "zi": 5,
+    "luna": 4,
+    "an": 1,
+    "maine": 6
+  },
+  "text": {
+    "carlig": "Tomorrow is a five day in numerology, and one mistake can cost you the whole day.",
+    "interactiv": "Born on the fifth, fourteenth or twenty-third? Then this one is about you.",
+    "intro": "Five moves. Number three is the one people skip.",
+    "miscari": [
+      "One. Walk into a shop you've never entered.",
+      "Two. Learn a word in another language.",
+      "Three. Rearrange one room.",
+      "Four. Wear something you usually avoid.",
+      "Five. Call someone who lives far away."
+    ],
+    "greseala": "But the mistake almost everyone makes on a five?",
+    "exemple": [
+      "dropping a plan the moment it feels slow,",
+      "changing your mind five times before lunch,",
+      "picking a fight just to feel something new."
+    ],
+    "umbra": "That's impatience, dressed up as adventure.",
+    "soapta": "Stay with one change until tonight.",
+    "aplicat": "At work, try the new method. In love, plan a surprise. Single? Accept the invitation.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twentieth is a six. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "COSTS THE DAY"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "door",
+        "titlu": [
+          "NEW SHOP",
+          "TODAY"
+        ],
+        "recap": "ENTER A NEW SHOP"
+      },
+      {
+        "icon": "book",
+        "titlu": [
+          "NEW WORD",
+          "NEW LANGUAGE"
+        ],
+        "recap": "LEARN A NEW WORD"
+      },
+      {
+        "icon": "house_fix",
+        "titlu": [
+          "REARRANGE",
+          "ONE ROOM"
+        ],
+        "recap": "REARRANGE A ROOM"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "WEAR WHAT",
+          "YOU AVOID"
+        ],
+        "recap": "WEAR SOMETHING BOLD"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "CALL SOMEONE",
+          "FAR AWAY"
+        ],
+        "recap": "CALL SOMEONE FAR"
+      }
+    ],
+    "sare": 3,
+    "exemple": [
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "DROPPING",
+          "WHEN SLOW"
+        ],
+        "x": "slow"
+      },
+      {
+        "icon": "eye",
+        "titlu": [
+          "CHANGING",
+          "YOUR MIND"
+        ],
+        "x": "mind"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "PICKING",
+          "FIGHTS"
+        ],
+        "x": "fight"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "IMPATIENCE",
+        "DRESSED UP AS",
+        "ADVENTURE"
+      ],
+      "ancore": [
+        "impatience",
+        "dressed",
+        "adventure"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: NEW METHOD",
+        "LOVE: A SURPRISE",
+        "SINGLE: ACCEPT IT"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "CARE FOR",
+        "YOUR PEOPLE"
+      ]
+    }
+  }
+}
