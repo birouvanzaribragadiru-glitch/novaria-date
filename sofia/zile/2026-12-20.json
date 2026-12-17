@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-20",
+  "numere": {
+    "zi": 6,
+    "luna": 4,
+    "an": 1,
+    "maine": 7
+  },
+  "text": {
+    "carlig": "Tomorrow is a six day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the sixth, fifteenth or twenty-fourth? Then this one is about you.",
+    "intro": "Five moves. Number three is the one people skip.",
+    "miscari": [
+      "One. Thank someone who never gets thanked.",
+      "Two. Tidy one corner you've been ignoring.",
+      "Three. Accept one compliment without deflecting it.",
+      "Four. Set one boundary, kindly and clearly.",
+      "Five. Light a candle where you relax."
+    ],
+    "greseala": "But the mistake almost everyone makes on a six?",
+    "exemple": [
+      "giving until there's nothing left,",
+      "keeping score of everything you've done,",
+      "feeling guilty every time you rest."
+    ],
+    "umbra": "That's guilt, dressed up as duty.",
+    "soapta": "Rest is part of caring.",
+    "aplicat": "At work, say no once. In love, say thanks. Single? Make your home cozy.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twenty-first is a seven. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "heart",
+        "titlu": [
+          "THANK",
+          "SOMEONE"
+        ],
+        "recap": "THANK SOMEONE"
+      },
+      {
+        "icon": "house_fix",
+        "titlu": [
+          "TIDY ONE",
+          "CORNER"
+        ],
+        "recap": "TIDY A CORNER"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "ACCEPT A",
+          "COMPLIMENT"
+        ],
+        "recap": "ACCEPT A COMPLIMENT"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "SET ONE",
+          "BOUNDARY"
+        ],
+        "recap": "SET A BOUNDARY"
+      },
+      {
+        "icon": "candle",
+        "titlu": [
+          "LIGHT A",
+          "CANDLE"
+        ],
+        "recap": "LIGHT A CANDLE"
+      }
+    ],
+    "sare": 3,
+    "exemple": [
+      {
+        "icon": "bowl",
+        "titlu": [
+          "GIVING",
+          "UNTIL EMPTY"
+        ],
+        "x": "nothing"
+      },
+      {
+        "icon": "book",
+        "titlu": [
+          "KEEPING",
+          "SCORE"
+        ],
+        "x": "score"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "GUILTY",
+          "WHEN RESTING"
+        ],
+        "x": "guilty"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "GUILT",
+        "DRESSED UP AS",
+        "DUTY"
+      ],
+      "ancore": [
+        "guilt",
+        "dressed",
+        "duty"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: SAY NO",
+        "LOVE: SAY THANKS",
+        "SINGLE: COZY HOME"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "QUIET",
+        "& THE TRUTH"
+      ]
+    }
+  }
+}
