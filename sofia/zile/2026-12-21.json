@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-21",
+  "numere": {
+    "zi": 7,
+    "luna": 4,
+    "an": 1,
+    "maine": 8
+  },
+  "text": {
+    "carlig": "Tomorrow is a seven day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the seventh, sixteenth or twenty-fifth? Then this one is about you.",
+    "intro": "Five moves. Number two is the one people skip.",
+    "miscari": [
+      "One. Eat one meal with no screen.",
+      "Two. Call someone close. Say something real.",
+      "Three. Look up one thing you've wondered about.",
+      "Four. Say less in your next conversation.",
+      "Five. Look at the sky tonight."
+    ],
+    "greseala": "But the mistake almost everyone makes on a seven?",
+    "exemple": [
+      "saying you're fine when you're really not,",
+      "keeping people guessing about what you feel,",
+      "turning every feeling into a theory."
+    ],
+    "umbra": "That's distance, dressed up as mystery.",
+    "soapta": "Let one person see you.",
+    "aplicat": "At work, ask the question nobody asks. In love, share one real thought. Single? Go out alone.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twenty-second is an eight. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "CAN WASTE IT"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "bowl",
+        "titlu": [
+          "ONE MEAL",
+          "NO SCREEN"
+        ],
+        "recap": "EAT SCREEN-FREE"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "CALL SOMEONE",
+          "CLOSE"
+        ],
+        "recap": "CALL SOMEONE CLOSE"
+      },
+      {
+        "icon": "magnifier",
+        "titlu": [
+          "LOOK UP",
+          "ONE THING"
+        ],
+        "recap": "LOOK IT UP"
+      },
+      {
+        "icon": "eye",
+        "titlu": [
+          "SAY LESS,",
+          "LISTEN MORE"
+        ],
+        "recap": "SAY LESS"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "LOOK AT",
+          "THE SKY"
+        ],
+        "recap": "LOOK AT THE SKY"
+      }
+    ],
+    "sare": 2,
+    "exemple": [
+      {
+        "icon": "shield",
+        "titlu": [
+          "SAYING",
+          "I'M FINE"
+        ],
+        "x": "fine"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "PEOPLE",
+          "GUESSING"
+        ],
+        "x": "guessing"
+      },
+      {
+        "icon": "book",
+        "titlu": [
+          "EVERYTHING",
+          "A THEORY"
+        ],
+        "x": "theory"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "DISTANCE",
+        "DRESSED UP AS",
+        "MYSTERY"
+      ],
+      "ancore": [
+        "distance",
+        "dressed",
+        "mystery"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: ASK FIRST",
+        "LOVE: BE REAL",
+        "SINGLE: GO ALONE"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "POWER",
+        "& MONEY"
+      ]
+    }
+  }
+}
