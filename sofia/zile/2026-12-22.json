@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-22",
+  "numere": {
+    "zi": 8,
+    "luna": 4,
+    "an": 1,
+    "maine": 9
+  },
+  "text": {
+    "carlig": "Tomorrow is an eight day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the eighth, seventeenth or twenty-sixth? Then this one is about you.",
+    "intro": "Five moves. Number three is the one people skip.",
+    "miscari": [
+      "One. Block two hours for your biggest priority.",
+      "Two. Clear your desk and your inbox.",
+      "Three. Ask for feedback from someone you trust.",
+      "Four. Raise your standard on one small thing.",
+      "Five. Finish what you started last month."
+    ],
+    "greseala": "But the mistake almost everyone makes on an eight?",
+    "exemple": [
+      "taking on every job to prove you're needed,",
+      "chasing the title more than the work,",
+      "keeping score of who owes you."
+    ],
+    "umbra": "That's pride, dressed up as ambition.",
+    "soapta": "Quiet authority beats loud control.",
+    "aplicat": "At work, ask for the harder project. In love, say what you need. Single? Aim higher.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twenty-third is a nine. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "BLOCK",
+          "TWO HOURS"
+        ],
+        "recap": "BLOCK TWO HOURS"
+      },
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "CLEAR",
+          "YOUR DESK"
+        ],
+        "recap": "CLEAR YOUR DESK"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "ASK FOR",
+          "FEEDBACK"
+        ],
+        "recap": "ASK FOR FEEDBACK"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "RAISE YOUR",
+          "STANDARD"
+        ],
+        "recap": "RAISE THE STANDARD"
+      },
+      {
+        "icon": "key",
+        "titlu": [
+          "FINISH",
+          "WHAT'S OPEN"
+        ],
+        "recap": "FINISH WHAT'S OPEN"
+      }
+    ],
+    "sare": 3,
+    "exemple": [
+      {
+        "icon": "people",
+        "titlu": [
+          "OVERLOADING",
+          "TO PROVE IT"
+        ],
+        "x": "prove"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "CHASING",
+          "THE TITLE"
+        ],
+        "x": "title"
+      },
+      {
+        "icon": "coins",
+        "titlu": [
+          "KEEPING",
+          "SCORE"
+        ],
+        "x": "score"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "PRIDE",
+        "DRESSED UP AS",
+        "AMBITION"
+      ],
+      "ancore": [
+        "pride",
+        "dressed",
+        "ambition"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: HARD PROJECT",
+        "LOVE: SAY IT",
+        "SINGLE: AIM HIGHER"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "ENDINGS",
+        "& LETTING GO"
+      ]
+    }
+  }
+}
