@@ -216,7 +216,6 @@ class Banda:
         if not self.doar_folder:
             self.clipuri_pierdute()
             self.verificari_imagine()
-            self.lives_pe_drive()
             if glob.glob(os.path.join(DRIVE_LOCAL, '**', '*.mp4'), recursive=True):
                 self.muta_pe_drive()                      # Google Drive a apărut între timp pe Mac
             self.curata_drive()
@@ -563,38 +562,22 @@ class Banda:
             return False
         return True
 
-    def lives_pe_drive(self, acum=None):
-        """Lucian, 19 dec.: live-urile întregi ale creatorilor cu `drive_live` (Mioara) merg pe Drive, în `drive_folder`/<ziua
-        live-ului>, ca episoadele lui Biți, și se șterg la fel după `drive_zile` zile. Clipurile lor se postează ca până acum."""
-        cu_live = {cr['id']: cr for cr in creatori() if cr.get('drive_live') and cr.get('drive_folder')}
-        if not cu_live:
+    def postat_pe_drive(self, dosar, info, cr):
+        """Lucian, 20 dec.: clipurile postate ale Mioarei (`drive_postate`) ajung și pe Drive, pentru ea, în `drive_folder`/<ziua
+        postării>, cu ora postării și titlul în nume; se șterg după `drive_zile` zile, ca episoadele lui Biți."""
+        t = time.localtime(info.get('postat_la') or time.time())
+        titlu = re.sub(r'[\\/:*?"<>|]', '', info.get('titlu') or 'clip').strip()[:80] or 'clip'
+        ep = f"Ep. {info['episod']} - " if info.get('episod') else ''
+        parte = f" (partea {info['parte'][0]} din {info['parte'][1]})" if info.get('parte') else ''
+        sub = os.path.join(cr['drive_folder'], time.strftime('%Y-%m-%d', t))
+        tinta = os.path.join(DRIVE_LOCAL, sub, f"{time.strftime('%H-%M', t)} - {ep}{titlu}{parte}.mp4")
+        try:
+            os.makedirs(os.path.dirname(tinta), exist_ok=True)
+            shutil.copy2(os.path.join(dosar, 'clip.mp4'), tinta)
+        except OSError as e:
+            jurnal(f'copia pentru Drive a clipului postat a dat eroare: {e}')
             return
-        azi = datetime.date.fromtimestamp(acum or time.time())
-        for f, folder, s in self.sesiuni():
-            cr = cu_live.get(s.get('creator'))
-            brut, semn = os.path.join(folder, 'brut.mp4'), os.path.join(folder, 'live_pe_drive.txt')
-            if not cr or s.get('etapa') in ('inregistrare', 'pauza') or not os.path.exists(brut) or os.path.exists(semn):
-                continue
-            try:
-                if (azi - datetime.date.fromisoformat(f[:10])).days >= int(cr.get('drive_zile') or 3):
-                    continue                              # s-ar șterge oricum de pe Drive
-            except ValueError:
-                continue
-            m = int((s.get('durata') or durata(brut) or 0) // 60)
-            sub = os.path.join(cr['drive_folder'], f[:10])
-            nume = f"Live {f[11:16]} ({f'{m // 60} h {m % 60:02d} min' if m >= 60 else f'{m} min'}).mp4"
-            tinta = os.path.join(DRIVE_LOCAL, sub, nume)
-            try:
-                os.makedirs(os.path.dirname(tinta), exist_ok=True)
-                shutil.copy2(brut, tinta + '.partial')    # cât se copiază, mutarea pe Drive nu-l vede (nu e .mp4)
-                os.replace(tinta + '.partial', tinta)
-            except OSError as e:
-                jurnal(f'{f}: copia live-ului pentru Drive a dat eroare: {e}')
-                continue
-            open(semn, 'w').write(os.path.join(sub, nume))
-            pe_drive = self.muta_pe_drive()
-            trimite(f"🎥 Live-ul {cr.get('nume')} de la {f[11:16].replace('-', ':')} ({nume[len('Live 00-00 ('):-5]}) → "
-                    + (f'pus pe Drive, în „{sub}”' if pe_drive else 'așteaptă pe Mac mini să apară Google Drive'), sunet=False)
+        self.muta_pe_drive()
 
     def curata_drive(self, acum=None):
         """Lucian, 11 dec.: episoadele de pe Drive se șterg singure după `drive_zile` zile. Se șterg doar folderele zilelor
@@ -607,7 +590,7 @@ class Banda:
         azi = datetime.date.fromtimestamp(acum)
         for cr in creatori():
             zile, nume = cr.get('drive_zile'), cr.get('drive_folder')
-            if not (cr.get('livrare') == 'drive' or cr.get('drive_live')) or not zile or not nume:
+            if not (cr.get('livrare') == 'drive' or cr.get('drive_postate')) or not zile or not nume:
                 continue
             baza = os.path.join(radacina_drive(), nume)
             try:
@@ -942,6 +925,10 @@ class Banda:
                     reg[ident]['stare'] = 'postat'
                 trimite(f"✅ Postat pe TikTok @{info.get('cont')}: {nume}" + (f"\n{info['link']}" if info.get('link') else ''))
                 eveniment(f'✅ postat {nume}')
+                cr = creator_al(ident=info.get('creator'))
+                if (cr.get('id') == info.get('creator') and cr.get('drive_postate') and cr.get('drive_folder')
+                        and os.path.exists(os.path.join(dosar, 'clip.mp4'))):
+                    self.postat_pe_drive(dosar, info, cr)
                 if os.path.exists(os.path.join(dosar, 'clip.mp4')):   # e pe TikTok: fișierul nu mai trebuie
                     os.remove(os.path.join(dosar, 'clip.mp4'))
                 try:                                          # pentru învățarea săptămânală: ce s-a postat, ce fel, cât de lung

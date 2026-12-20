@@ -1487,33 +1487,36 @@ if _shu.which('ffmpeg'):
     verifica(r45.returncode != 0 and 'limita' in r45.stderr and time.time() - t45 < 10,
              'o tăiere care ține mult peste normal se oprește singură și nu mai ține pe loc coada')
 
-# 46. (19 dec.) Lucian: live-urile Mioarei, întregi, pe Drive într-un folder al ei, cu data zilei; se șterg la 3 zile ca la Biți
+# 46. (20 dec.) Lucian: pe Drive, în folderul Mioarei, ce am postat eu din live-urile ei (nu live-urile întregi), pe zile, 3 zile
 comun.scrie_json(cale_cfg, {'creatori': [{'id': 'mioara46', 'nume': 'Mioara', 'conturi': ['mimishow22'], 'acord': True,
-                                          'drive_live': True, 'drive_folder': 'Mioara Show', 'drive_zile': 3}]})
+                                          'drive_postate': True, 'drive_folder': 'Mioara Show', 'drive_zile': 3},
+                                         {'id': 'sonia46', 'nume': 'Sonia', 'conturi': ['soniaoficial22'], 'acord': True}]})
 _drv46 = tempfile.mkdtemp(); rad46 = os.path.join(_drv46, 'My Drive'); os.makedirs(rad46)
 banda.DRIVE_LOCAL = os.path.join(_drv46, 'asteapta'); _rad46 = banda.radacina_drive; banda.radacina_drive = lambda: rad46
-acum46 = time.mktime((2026, 12, 19, 23, 0, 0, 0, 0, -1))
-f46 = {}
-for n46, e46 in (('2026-12-19_20-02_mimishow22', 'transcriere'), ('2026-12-19_22-40_mimishow22', 'pauza'),
-                 ('2026-12-15_18-00_mimishow22', 'transcriere')):
-    f46[n46] = os.path.join(comun.LIVE, n46); os.makedirs(f46[n46])
-    comun.scrie_json(os.path.join(f46[n46], 'sesiune.json'), {'etapa': e46, 'creator': 'mioara46', 'durata': 9930.0})
-    open(os.path.join(f46[n46], 'brut.mp4'), 'wb').write(b'live intreg')
-mesaje.clear()
-ba.lives_pe_drive(acum=acum46); ba.lives_pe_drive(acum=acum46)
-zi46 = os.path.join(rad46, 'Mioara Show', '2026-12-19')
-verifica(os.path.isdir(zi46) and os.listdir(zi46) == ['Live 20-02 (2 h 45 min).mp4']
-         and open(os.path.join(zi46, 'Live 20-02 (2 h 45 min).mp4'), 'rb').read() == b'live intreg'
-         and os.path.exists(os.path.join(f46['2026-12-19_20-02_mimishow22'], 'brut.mp4'))
-         and not os.path.exists(os.path.join(rad46, 'Mioara Show', '2026-12-15'))
-         and len(mesaje) == 1 and 'Mioara Show/2026-12-19' in mesaje[0],
-         'live-ul Mioarei ajunge întreg pe Drive, în „Mioara Show/<data>”, o singură dată; cel care încă merge așteaptă, cel vechi nu')
-for z in ('2026-12-16', 'Păstrate - nu se șterg'):
+postat46 = time.mktime((2026, 12, 20, 21, 15, 0, 0, 0, -1))
+for id46, cr46 in (('x46m', 'mioara46'), ('x46s', 'sonia46'), ('x46n', 'necunoscut46')):
+    os.makedirs(os.path.join(banda.PUBLICARE, id46))
+    open(os.path.join(banda.PUBLICARE, id46, 'clip.mp4'), 'wb').write(b'clip postat ' + id46.encode())
+    comun.scrie_json(os.path.join(banda.PUBLICARE, id46, 'info.json'),
+                     {'stare': 'postat', 'creator': cr46, 'cont': 'borduratv', 'titlu': 'Gheorghe vede buretele: din sutien',
+                      'episod': 93, 'postat_la': postat46})
+os.makedirs(os.path.join(banda.PUBLICARE, 'x46p')); open(os.path.join(banda.PUBLICARE, 'x46p', 'clip.mp4'), 'wb').write(b'p')
+comun.scrie_json(os.path.join(banda.PUBLICARE, 'x46p', 'info.json'),
+                 {'stare': 'programat', 'creator': 'mioara46', 'cont': 'borduratv', 'titlu': 'încă neplecat', 'programat_pentru': postat46})
+ba.publicari()
+zi46 = os.path.join(rad46, 'Mioara Show', '2026-12-20')
+verifica(os.path.isdir(zi46) and os.listdir(zi46) == ['21-15 - Ep. 93 - Gheorghe vede buretele din sutien.mp4']
+         and open(os.path.join(zi46, os.listdir(zi46)[0]), 'rb').read() == b'clip postat x46m'
+         and not os.path.exists(os.path.join(banda.PUBLICARE, 'x46m', 'clip.mp4'))
+         and sorted(os.listdir(rad46)) == ['Mioara Show'],
+         'clipul Mioarei, odată postat, ajunge pe Drive în „Mioara Show/<ziua postării>” cu ora și titlul în nume; '
+         'clipurile altor creatori și cele încă neplecate nu')
+for z in ('2026-12-17', 'Păstrate - nu se șterg'):
     os.makedirs(os.path.join(rad46, 'Mioara Show', z)); open(os.path.join(rad46, 'Mioara Show', z, 'x.mp4'), 'wb').write(b'x')
 ba.curatat_drive = 0
-ba.curata_drive(acum=acum46)
-verifica(sorted(os.listdir(os.path.join(rad46, 'Mioara Show'))) == ['2026-12-19', 'Păstrate - nu se șterg'],
-         'live-urile Mioarei se șterg de pe Drive după 3 zile; folderul „Păstrate - nu se șterg” rămâne mereu')
+ba.curata_drive(acum=postat46)
+verifica(sorted(os.listdir(os.path.join(rad46, 'Mioara Show'))) == ['2026-12-20', 'Păstrate - nu se șterg'],
+         'clipurile Mioarei se șterg de pe Drive după 3 zile; folderul „Păstrate - nu se șterg” rămâne mereu')
 banda.radacina_drive = _rad46
 
 print(f'\n{reusite} verificări trecute')
