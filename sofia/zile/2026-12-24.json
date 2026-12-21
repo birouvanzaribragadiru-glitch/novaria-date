@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-24",
+  "numere": {
+    "zi": 1,
+    "luna": 4,
+    "an": 1,
+    "maine": 2
+  },
+  "text": {
+    "carlig": "Tomorrow is a one day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the first, tenth, nineteenth or twenty-eighth? Then this one is about you.",
+    "intro": "Five moves. Number two is the one people skip.",
+    "miscari": [
+      "One. Do the hardest task before anything else.",
+      "Two. Introduce yourself first, to someone new.",
+      "Three. Trust your gut on one small choice.",
+      "Four. Block thirty minutes for your own project.",
+      "Five. Tonight, write down what you started today."
+    ],
+    "greseala": "But the mistake almost everyone makes on a one?",
+    "exemple": [
+      "refusing to change a plan that isn't working,",
+      "never saying sorry first,",
+      "hiding a mistake instead of owning it."
+    ],
+    "umbra": "That's pride, dressed up as strength.",
+    "soapta": "Lead yourself first. The rest follows.",
+    "aplicat": "At work, own the project. In love, plan the evening. Single? Try something solo you've avoided.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twenty-fifth is a two. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "wrench",
+        "titlu": [
+          "HARDEST",
+          "TASK FIRST"
+        ],
+        "recap": "HARDEST TASK FIRST"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "INTRODUCE",
+          "YOURSELF"
+        ],
+        "recap": "SAY HI FIRST"
+      },
+      {
+        "icon": "eye",
+        "titlu": [
+          "TRUST",
+          "YOUR GUT"
+        ],
+        "recap": "TRUST YOUR GUT"
+      },
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "30 MINUTES",
+          "YOUR PROJECT"
+        ],
+        "recap": "30 MIN, YOUR PROJECT"
+      },
+      {
+        "icon": "pen",
+        "titlu": [
+          "TONIGHT:",
+          "WRITE IT DOWN"
+        ],
+        "recap": "LOG WHAT YOU STARTED"
+      }
+    ],
+    "sare": 2,
+    "exemple": [
+      {
+        "icon": "door",
+        "titlu": [
+          "WON'T",
+          "CHANGE PLANS"
+        ],
+        "x": "change"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "NEVER SAYING",
+          "SORRY"
+        ],
+        "x": "sorry"
+      },
+      {
+        "icon": "eye",
+        "titlu": [
+          "HIDING",
+          "MISTAKES"
+        ],
+        "x": "owning"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "PRIDE",
+        "DRESSED UP AS",
+        "STRENGTH"
+      ],
+      "ancore": [
+        "pride",
+        "dressed",
+        "strength"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: OWN IT",
+        "LOVE: PLAN IT",
+        "SINGLE: GO SOLO"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "PARTNERS",
+        "& PATIENCE"
+      ]
+    }
+  }
+}
