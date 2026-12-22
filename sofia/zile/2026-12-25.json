@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-25",
+  "numere": {
+    "zi": 2,
+    "luna": 4,
+    "an": 1,
+    "maine": 3
+  },
+  "text": {
+    "carlig": "Tomorrow is a two day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the second, eleventh, twentieth or twenty-ninth? Then this one is about you.",
+    "intro": "Five moves. Number four is the one people skip.",
+    "miscari": [
+      "One. Compliment someone, specifically and out loud.",
+      "Two. Ask someone's opinion before you decide.",
+      "Three. Do one chore alongside someone.",
+      "Four. Let someone else choose the plan.",
+      "Five. Check on someone who's been quiet."
+    ],
+    "greseala": "But the mistake almost everyone makes on a two?",
+    "exemple": [
+      "staying where you're never really valued,",
+      "letting them decide everything for you,",
+      "shrinking so nobody feels uncomfortable."
+    ],
+    "umbra": "That's fear, dressed up as loyalty.",
+    "soapta": "Stay close, but stay yourself.",
+    "aplicat": "At work, share the credit. In love, listen before fixing. Single? Say yes to coffee.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twenty-sixth is a three. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "heart",
+        "titlu": [
+          "PRAISE",
+          "SOMEONE"
+        ],
+        "recap": "GIVE A COMPLIMENT"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "ASK THEIR",
+          "OPINION"
+        ],
+        "recap": "ASK AN OPINION"
+      },
+      {
+        "icon": "wrench",
+        "titlu": [
+          "ONE CHORE",
+          "TOGETHER"
+        ],
+        "recap": "SHARE A CHORE"
+      },
+      {
+        "icon": "yes",
+        "titlu": [
+          "THEIR TURN",
+          "TO CHOOSE"
+        ],
+        "recap": "LET THEM CHOOSE"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "CHECK ON",
+          "THE QUIET ONE"
+        ],
+        "recap": "CHECK ON SOMEONE"
+      }
+    ],
+    "sare": 4,
+    "exemple": [
+      {
+        "icon": "door",
+        "titlu": [
+          "STAYING",
+          "UNVALUED"
+        ],
+        "x": "valued"
+      },
+      {
+        "icon": "key",
+        "titlu": [
+          "LETTING THEM",
+          "DECIDE"
+        ],
+        "x": "decide"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "SHRINKING",
+          "TO FIT"
+        ],
+        "x": "shrinking"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "FEAR",
+        "DRESSED UP AS",
+        "LOYALTY"
+      ],
+      "ancore": [
+        "fear",
+        "dressed",
+        "loyalty"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: SHARE CREDIT",
+        "LOVE: LISTEN FIRST",
+        "SINGLE: SAY YES"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "YOUR VOICE",
+        "& YOUR JOY"
+      ]
+    }
+  }
+}
