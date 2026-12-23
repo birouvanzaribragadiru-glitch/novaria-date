@@ -126,7 +126,8 @@ class Clipper(Banda):
         de_verificat = [c for c in self.c['conturi'] if c not in self.inreg and time.time() - self.esuat.get(c, 0) >= 1800]
         with ThreadPoolExecutor(max_workers=VERIFICARI_PARALELE) as ex:
             rezultate = {c: (live, err) for c, live, err in ex.map(self.verifica_unul, de_verificat)}
-        if any('WAF' in (err or '') for _live, err in rezultate.values()):
+        waf = [c for c, (_live, err) in rezultate.items() if 'WAF' in (err or '')]
+        if waf and not any(err is None for _live, err in rezultate.values()):
             self.pauza_waf = min(self.pauza_waf * 2, 7200) if self.pauza_waf else 900
             self.pauza_pana = time.time() + self.pauza_waf
             jurnal(f'TikTok a blocat IP-ul (WAF): opresc verificările {self.pauza_waf // 60} min; înregistrările în curs merg mai departe')
@@ -135,6 +136,8 @@ class Clipper(Banda):
                         f'Opresc verificările {self.pauza_waf // 60} min (insistența lungește blocarea), apoi încerc din nou. '
                         'Înregistrările deja pornite merg mai departe.', sunet=True)
             return
+        for c in waf:                                     # 24 dec.: doar contul ăsta e blocat (Val Biți, Lorenzo), restul
+            self.esuat[c] = time.time()                   # s-au verificat: nu mai oprim totul, îl sărim 30 de minute
         if any(err is None for _live, err in rezultate.values()):
             self.pauza_waf = 0
         for cont in de_verificat:

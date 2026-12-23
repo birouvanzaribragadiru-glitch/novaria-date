@@ -1,14 +1,14 @@
 {
- "versiune": "1.85",
- "noutati": "v1.85: pe Drive-ul Mioarei, clipurile postate (nu live-urile întregi), pe zile, 3 zile",
+ "versiune": "1.86",
+ "noutati": "v1.86: un cont blocat de TikTok (WAF) nu mai oprește verificarea live-urilor tuturor",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "7da02d67d33f23264dc57e90f8d797a3032c4973d50d9f334f3ae23ae1b5b978"
+   "sha256": "120fc9ad81b54ea0e77832064722b3f3a185e10fa758b8402a280b37834c1ec8"
   },
   {
    "nume": "clipper.py",
-   "sha256": "48760ac050b62adc44fe3952f975c5113650d06d0a8825a3dea821fd9e5ee8bb"
+   "sha256": "e865db0866c9bcb7b7f589604106658df76d8029df81dbecb2a9894c2b6d87c0"
   },
   {
    "nume": "clipper_comun.py",

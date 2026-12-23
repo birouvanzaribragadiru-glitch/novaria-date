@@ -559,6 +559,16 @@ cw.pauza_pana = 0
 cw.verifica_unul = lambda cont: (cont, False, None)
 cw.verifica_conturile()
 verifica(cw.pauza_waf == 0, 'când TikTok răspunde din nou, verificările revin la ritmul normal')
+# 18c. (24 dec.) după pana de curent, un singur cont (Val Biți) dădea WAF la fiecare tur și oprea verificarea tuturor 2 ore
+intrebate.clear(); cw.pauza_pana = 0; cw.conturi = {}
+def mixt(cont):
+    intrebate.append(cont)
+    return (cont, False, 'UserLiveError: Your IP is blocked by TikTok WAF.') if cont == 'a' else (cont, False, None)
+cw.verifica_unul = mixt
+cw.verifica_conturile(); cw.verifica_conturile()
+verifica(cw.pauza_pana <= time.time() and cw.pauza_waf == 0 and intrebate.count('a') == 1 and intrebate.count('b') == 2
+         and cw.conturi['c']['eroare'] is None,
+         'un cont blocat nu mai oprește verificarea celorlalte: e sărit 30 de minute, restul se verifică în continuare')
 
 # 19. două benzi: transcrierea (audio) și editarea (video) pornesc în paralel; live-urile își iau rândul la transcriere
 class BB(banda.Banda):
