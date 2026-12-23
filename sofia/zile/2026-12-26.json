@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-26",
+  "numere": {
+    "zi": 3,
+    "luna": 4,
+    "an": 1,
+    "maine": 22
+  },
+  "text": {
+    "carlig": "Tomorrow is a three day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the third, twelfth, twenty-first or thirtieth? Then this one is about you.",
+    "intro": "Five moves. Number five is the one people skip.",
+    "miscari": [
+      "One. Write a thank-you note by hand.",
+      "Two. Rearrange one corner of your space.",
+      "Three. Invite someone to coffee today.",
+      "Four. Take a photo of something beautiful.",
+      "Five. Sing out loud, even badly."
+    ],
+    "greseala": "But the mistake almost everyone makes on a three?",
+    "exemple": [
+      "starting five projects and finishing none,",
+      "saying yes to be liked,",
+      "keeping everything light to avoid the real talk."
+    ],
+    "umbra": "That's scattering, dressed up as creativity.",
+    "soapta": "Finish one small thing today.",
+    "aplicat": "At work, finish one draft. In love, say thank you. Single? Invite someone out.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twenty-seventh is a twenty-two. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "pen",
+        "titlu": [
+          "THANK-YOU",
+          "NOTE"
+        ],
+        "recap": "WRITE A THANK-YOU"
+      },
+      {
+        "icon": "house_fix",
+        "titlu": [
+          "REARRANGE",
+          "ONE CORNER"
+        ],
+        "recap": "REARRANGE A CORNER"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "INVITE",
+          "FOR COFFEE"
+        ],
+        "recap": "INVITE SOMEONE"
+      },
+      {
+        "icon": "eye",
+        "titlu": [
+          "PHOTOGRAPH",
+          "BEAUTY"
+        ],
+        "recap": "PHOTO OF BEAUTY"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "SING",
+          "OUT LOUD"
+        ],
+        "recap": "SING OUT LOUD"
+      }
+    ],
+    "sare": 5,
+    "exemple": [
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "STARTING",
+          "NEVER FINISH"
+        ],
+        "x": "finishing"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "YES TO",
+          "BE LIKED"
+        ],
+        "x": "liked"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "KEEPING IT",
+          "LIGHT"
+        ],
+        "x": "avoid"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "SCATTERING",
+        "DRESSED UP AS",
+        "CREATIVITY"
+      ],
+      "ancore": [
+        "scattering",
+        "dressed",
+        "creativity"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: FINISH ONE",
+        "LOVE: SAY THANKS",
+        "SINGLE: INVITE"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "THE MASTER",
+        "BUILDER DAY"
+      ]
+    }
+  }
+}
