@@ -14,7 +14,7 @@ import json, math, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_analiza import cronologie_live, cuvinte, norm  # noqa: E402
 from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, creator_al, durata, este_flv, flv_cu_parametri,  # noqa: E402
-                           jurnal, progres, scrie_json, verifica_fisier)
+                           gb_liberi, jurnal, progres, scrie_json, verifica_fisier)
 
 L, H = 1080, 1920
 PAUZA_MAX = 1.4          # pauzele mai lungi de atât se scurtează la PAUZA_RAMASA
@@ -450,11 +450,21 @@ def sursa_curata(brut, ds, a, b, out_dir, nume):
     except Exception as e:
         jurnal(f'{nume}: felia reparată a dat eroare ({e}); tai din fișierul întreg')
         k = None
-    if k is None:                                         # ceasul sare în fișier: ca înainte, din fișierul întreg
-        if os.path.exists(felie):
-            os.remove(felie)
-        return brut, ds
-    return felie, ds + k
+    if k is not None:
+        return felie, ds + k
+    # ceasul sare în fișier: tăiem din tot live-ul, dar tot cu parametrii reparați (24 dec.: 3 clipuri din live-ul de 11 ore al
+    # lui Claudiu Kis au ieșit gri, tăiate din fișierul nereparat)
+    gb = os.path.getsize(brut) / 1e9
+    jurnal(f'{nume}: ceasul live-ului sare, felia nu se poate face; tai din tot fișierul ({gb:.1f} GB), reparat')
+    try:
+        if gb_liberi() > gb + 20:
+            flv_cu_parametri(brut, felie)
+            return felie, ds
+    except Exception as e:
+        jurnal(f'{nume}: nici fișierul întreg nu s-a putut repara ({e}); tai din el așa cum e')
+    if os.path.exists(felie):
+        os.remove(felie)
+    return brut, ds
 
 
 def capetele(clip):

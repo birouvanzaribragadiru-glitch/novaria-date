@@ -537,38 +537,51 @@ cl = clipper.Clipper.__new__(clipper.Clipper)
 cl.inreg, cl.benzi = {'x': {}}, {}
 verifica(cl.liber_de_treaba(), 'cu înregistrări în curs, dar nimic greu în lucru, se poate reporni pentru cod nou')
 
-# 18b. TikTok blochează IP-ul (WAF): verificările se opresc o vreme, nu insistăm la 90 s (insistența lungește blocarea)
-cw = clipper.Clipper.__new__(clipper.Clipper)
-cw.c = {'conturi': ['a', 'b', 'c'], 'max_inregistrari': 20}
-cw.inreg, cw.esuat, cw.conturi, cw.stare, cw.erori_din, cw.camere = {}, {}, {}, {}, None, {}
-intrebate = []
-def raspuns_waf(cont):
-    intrebate.append(cont)
-    return cont, False, 'UserLiveError: Your IP is blocked by TikTok WAF. Please change your IP address.'
-cw.verifica_unul = raspuns_waf
-cw.verifica_conturile()
-n1 = len(intrebate)
-cw.verifica_conturile()
-verifica(n1 == 3 and len(intrebate) == 3 and cw.pauza_pana - time.time() >= 600,
-         'după blocarea IP-ului de către TikTok, verificările stau cel puțin 10 minute')
-pauza1 = cw.pauza_waf
-cw.pauza_pana = 0
-cw.verifica_conturile()
-verifica(cw.pauza_waf == 2 * pauza1, 'dacă blocarea continuă, pauza se dublează')
-cw.pauza_pana = 0
-cw.verifica_unul = lambda cont: (cont, False, None)
-cw.verifica_conturile()
-verifica(cw.pauza_waf == 0, 'când TikTok răspunde din nou, verificările revin la ritmul normal')
-# 18c. (24 dec.) după pana de curent, un singur cont (Val Biți) dădea WAF la fiecare tur și oprea verificarea tuturor 2 ore
-intrebate.clear(); cw.pauza_pana = 0; cw.conturi = {}
-def mixt(cont):
-    intrebate.append(cont)
-    return (cont, False, 'UserLiveError: Your IP is blocked by TikTok WAF.') if cont == 'a' else (cont, False, None)
-cw.verifica_unul = mixt
-cw.verifica_conturile(); cw.verifica_conturile()
-verifica(cw.pauza_pana <= time.time() and cw.pauza_waf == 0 and intrebate.count('a') == 1 and intrebate.count('b') == 2
-         and cw.conturi['c']['eroare'] is None,
-         'un cont blocat nu mai oprește verificarea celorlalte: e sărit 30 de minute, restul se verifică în continuare')
+# 18b. (24 dec.) verificarea live-urilor: câte un cont pe rând, la distanțe egale. Întrebate toate deodată, TikTok răspundea
+# primelor ~7, iar cele de la coada listei picau la aproape fiecare tur, zile întregi, și live-urile lor se pierdeau.
+def _cw(conturi):
+    w = clipper.Clipper.__new__(clipper.Clipper)
+    w.c = {'conturi': conturi, 'max_inregistrari': 20, 'interval_secunde': 300}
+    w.inreg, w.esuat, w.conturi, w.stare, w.erori_din, w.camere = {}, {}, {}, {}, None, {}
+    w.intrebate, w.pornite = [], []
+    w.porneste_inregistrarea = w.pornite.append
+    return w
+_ceas, _timp = [1_800_000_000.0], clipper.time.time
+def _ruleaza(w, secunde):
+    """Trecerile benzii, una la 10 s, pe ceasul de test."""
+    for _ in range(int(secunde // 10)):
+        w.verifica_conturile(); _ceas[0] += 10
+clipper.time.time = lambda: _ceas[0]
+try:
+    cw = _cw([f'c{i:02d}' for i in range(15)])
+    cw.verifica_unul = lambda cont: (cw.intrebate.append((cont, _ceas[0])) or cont, cont == 'c14', None)
+    _ruleaza(cw, 600)
+    ore18 = [t for _, t in cw.intrebate]
+    verifica(all(y - x >= 20 for x, y in zip(ore18, ore18[1:])) and [c for c, _ in cw.intrebate[:15]] == cw.c['conturi']
+             and all(sum(1 for c, _ in cw.intrebate if c == x) == 2 for x in cw.c['conturi']),
+             'conturile se verifică unul câte unul, la 20 s, în ordinea din config; în 5 minute trece pe la toate 15')
+    verifica(cw.pornite == ['c14', 'c14'], 'live-ul ultimului cont din listă pornește înregistrarea ca al oricui')
+    # un singur cont blocat (Val Biți) nu oprește și nu amână nimic la celelalte
+    cw = _cw(['a', 'b', 'c', 'd', 'e', 'f'])
+    WAF = 'UserLiveError: Your IP is blocked by TikTok WAF. Please change your IP address.'
+    cw.verifica_unul = lambda cont: (cw.intrebate.append(cont) or cont, False, WAF if cont == 'a' else None)
+    _ruleaza(cw, 1500)
+    verifica(cw.pauza_waf == 0 and cw.pauza_pana == 0 and cw.intrebate.count('b') == 5 and cw.intrebate.count('a') == 5
+             and cw.conturi['c']['eroare'] is None, 'un cont blocat nu oprește verificarea celorlalte și e reîncercat la turul lui')
+    # tot IP-ul blocat: după 5 conturi la rând verificările stau, iar pauza se dublează cât ține blocarea
+    cw = _cw([f'c{i}' for i in range(10)])
+    cw.verifica_unul = lambda cont: (cw.intrebate.append(cont) or cont, False, WAF)
+    _ruleaza(cw, 600)
+    verifica(len(cw.intrebate) == 5 and cw.pauza_waf == 900 and cw.pauza_pana > _ceas[0],
+             'dacă 5 conturi la rând sunt blocate, e blocat tot IP-ul: verificările stau 15 minute')
+    _ceas[0] = cw.pauza_pana + 1; cw.verifica_conturile()
+    verifica(len(cw.intrebate) == 6 and cw.pauza_waf == 1800, 'dacă blocarea continuă, pauza se dublează după o singură încercare')
+    _ceas[0] = cw.pauza_pana + 1
+    cw.verifica_unul = lambda cont: (cont, False, None)
+    cw.verifica_conturile()
+    verifica(cw.pauza_waf == 0, 'când TikTok răspunde din nou, verificările revin la ritmul normal')
+finally:
+    clipper.time.time = _timp
 
 # 19. două benzi: transcrierea (audio) și editarea (video) pornesc în paralel; live-urile își iau rândul la transcriere
 class BB(banda.Banda):
@@ -1488,10 +1501,23 @@ if _shu.which('ffmpeg'):
     # ceasul sare înapoi în fișier (TikTok repornește timpul): felia nu se poate face sigur, se taie din fișierul întreg
     resetat = os.path.join(d44, 'resetat_flv.mp4')
     _flv([t for t in ta2] + [_muta(t, 5000) for t in ta2 if not (t[0] == 18 or _seq(t))], resetat)   # la 20 s, înapoi la 5 s
-    verifica(comun.flv_cu_parametri(resetat, os.path.join(d44, 'felie_r.flv'), de_la=12.0, pana_la=30.0) is None
-             and taie.sursa_curata(resetat, 0.0, 12.0, 30.0, d44, 'r') == (resetat, 0.0)
-             and not os.path.exists(os.path.join(d44, 'r_sursa.flv')),
-             'dacă ceasul sare în fișier, felia nu se folosește (nu se mai blochează tăierea): se taie ca înainte, din tot fișierul')
+    verifica(comun.flv_cu_parametri(resetat, os.path.join(d44, 'felie_r.flv'), de_la=12.0, pana_la=30.0) is None,
+             'dacă ceasul sare în fișier, felia nu se folosește (nu se mai blochează tăierea)')
+    # 24 dec.: rezoluția se schimbă la 20 s, iar la 40 s ceasul sare înapoi la 35: felia nu se poate face, iar din fișierul
+    # nereparat ies cadre gri (3 clipuri pierdute din live-ul de 11 ore al lui Claudiu Kis)
+    _, tb2 = _taguri(os.path.join(d44, 'b.flv'))
+    tb2 = [t for t in tb2 if t[0] != 18]
+    gri = os.path.join(d44, 'gri_flv.mp4')
+    _flv([t for t in ta2] + [_muta(t, 20000) for t in tb2] + [_muta(t, 35000) for t in tb2 if not _seq(t)], gri)
+    verifica(comun.flv_cu_parametri(gri, os.path.join(d44, 'felie_g.flv'), de_la=36.0, pana_la=44.0) is None and erori(gri, 36.0) > 20,
+             'testul reproduce cadrele gri: felia nu se poate face, iar fișierul nereparat se decodează greșit')
+    bg, dg = taie.sursa_curata(gri, 0.0, 36.0, 44.0, d44, 'g')
+    verifica(bg != gri and dg == 0.0 and erori(bg, 36.0) == 0,
+             'când felia nu se poate face, tăierea merge din tot live-ul, dar cu parametrii reparați: fără cadre gri')
+    _gb, taie.gb_liberi = taie.gb_liberi, lambda *a: 1.0
+    verifica(taie.sursa_curata(resetat, 0.0, 12.0, 30.0, d44, 'r') == (resetat, 0.0)
+             and not os.path.exists(os.path.join(d44, 'r_sursa.flv')), 'fără loc pe disc pentru copie, taie din fișierul întreg, ca înainte')
+    taie.gb_liberi = _gb
     t45 = time.time()
     r45, _ = taie.ruleaza_montaj(['sleep', '20'], (), 'test', limita=1)
     verifica(r45.returncode != 0 and 'limita' in r45.stderr and time.time() - t45 < 10,

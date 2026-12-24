@@ -6,7 +6,6 @@
 # Păzește discul: sub prag nu pornește înregistrări noi și trimite alertă pe Telegram.
 # Mai departe (feliile 2–5), fiecare sesiune trece prin etapele benzii; vezi banda().
 import os, re, shutil, signal, subprocess, sys, threading, time
-from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_banda import Banda  # noqa: E402
@@ -18,7 +17,7 @@ VERSIUNE_CLIPPER = '1.7'
 PAS_BANDA = 10                  # banda (tăieri, postări, starea pentru /acum) merge la 10 s; verificarea live-urilor la 90 s
 AICI = os.path.dirname(os.path.abspath(__file__))
 ALERTA_REPETATA = 6 * 3600
-VERIFICARI_PARALELE = 6          # câte conturi se verifică deodată (un cont durează ~6 s; 39 una după alta = ~4 min)
+WAF_LA_RAND = 5                 # atâtea conturi la rând cu WAF = TikTok a blocat tot IP-ul, nu un cont
 ACTIVE = os.path.join(DATE, 'inregistrari_active.json')   # PID-urile înregistrărilor, ca să le preia supraveghetorul nou
 
 
@@ -58,6 +57,8 @@ def comanda(pid):
 class Clipper(Banda):
     pauza_waf = 0                       # TikTok a blocat IP-ul: câte secunde stau verificările (se dublează cât ține blocarea)
     pauza_pana = 0.0
+    waf_la_rand = 0
+    ultima_verificare = 0.0             # conturile se întreabă pe rând, la distanțe egale
 
     def __init__(self):
         self.c = cfg()
@@ -118,51 +119,50 @@ class Clipper(Banda):
             return cont, False, f'{type(e).__name__}: {str(e)[:160]}'
 
     def verifica_conturile(self):
-        """Toate conturile, câte VERIFICARI_PARALELE deodată (un tur de 39 de conturi: ~40 s în loc de ~4 min);
-        înregistrările pornesc apoi pe rând, în ordinea din config (prioritatea)."""
-        if time.time() < self.pauza_pana:
+        """La fiecare trecere, cel mult un cont: cel verificat cel mai demult, ca toate să fie întrebate o dată pe interval, la
+        distanțe egale (15 conturi în 300 s = unul la 20 s). Până pe 24 dec. le întrebam pe toate deodată: TikTok răspundea
+        primelor ~7, iar cele de la coada listei picau aproape la fiecare tur (1.142 de eșecuri la ultimul, 11 la al doilea),
+        rezerva TikRec lua WAF, iar live-urile lor se pierdeau."""
+        acum = time.time()
+        if acum < self.pauza_pana:
             return                                        # IP blocat de TikTok: fiecare cerere în plus lungește blocarea
-        reusite = 0
-        de_verificat = [c for c in self.c['conturi'] if c not in self.inreg and time.time() - self.esuat.get(c, 0) >= 1800]
-        with ThreadPoolExecutor(max_workers=VERIFICARI_PARALELE) as ex:
-            rezultate = {c: (live, err) for c, live, err in ex.map(self.verifica_unul, de_verificat)}
-        waf = [c for c, (_live, err) in rezultate.items() if 'WAF' in (err or '')]
-        if waf and not any(err is None for _live, err in rezultate.values()):
-            self.pauza_waf = min(self.pauza_waf * 2, 7200) if self.pauza_waf else 900
-            self.pauza_pana = time.time() + self.pauza_waf
-            jurnal(f'TikTok a blocat IP-ul (WAF): opresc verificările {self.pauza_waf // 60} min; înregistrările în curs merg mai departe')
-            if self.alerta('waf'):
-                trimite(f'⚠️ TikTok a blocat temporar IP-ul Mac mini-ului: clipperul nu mai vede live-urile noi.\n'
-                        f'Opresc verificările {self.pauza_waf // 60} min (insistența lungește blocarea), apoi încerc din nou. '
-                        'Înregistrările deja pornite merg mai departe.', sunet=True)
+        interval = self.c['interval_secunde']
+        de_verificat = [c for c in self.c['conturi'] if c not in self.inreg and acum - self.esuat.get(c, 0) >= 1800]
+
+        def vechi(c):
+            return self.conturi.get(c, {}).get('verificat') or 0
+        scadente = sorted((c for c in de_verificat if acum - vechi(c) >= interval), key=vechi)   # la egalitate, ordinea din config
+        if not scadente or acum - self.ultima_verificare < 0.9 * interval / len(de_verificat):
             return
-        for c in waf:                                     # 24 dec.: doar contul ăsta e blocat (Val Biți, Lorenzo), restul
-            self.esuat[c] = time.time()                   # s-au verificat: nu mai oprim totul, îl sărim 30 de minute
-        if any(err is None for _live, err in rezultate.values()):
-            self.pauza_waf = 0
-        for cont in de_verificat:
-            live, err = rezultate[cont]
-            self.conturi[cont] = {'live': live, 'verificat': time.time(), 'eroare': err}
-            if err:
-                jurnal(f'verificarea @{cont} a dat eroare: {err}')
-                continue
-            reusite += 1
-            if live and len(self.inreg) >= int(self.c.get('max_inregistrari') or 6):
-                if self.alerta(f'plin_{cont}'):
-                    jurnal(f'@{cont} e live, dar înregistrez deja {len(self.inreg)} live-uri (limita din config); îl sar')
-            elif live:
-                self.porneste_inregistrarea(cont)
-        de_verificat = [c for c in self.c['conturi'] if c not in self.inreg]
-        if de_verificat and reusite == 0:
-            self.erori_din = self.erori_din or time.time()
-            if time.time() - self.erori_din > 1800 and self.alerta('verificare'):
-                trimite('⚠️ Clipperul TikTok nu mai poate verifica live-urile de peste 30 de minute.\n'
-                        f'Ultima eroare: {next(iter(self.conturi.values()), {}).get("eroare")}', sunet=True)
-        elif reusite:
-            if self.erori_din and time.time() - self.erori_din > 1800:
-                trimite('🟢 Clipperul TikTok verifică din nou live-urile.')
-            self.erori_din = None
-            self.stare.pop('alerta_verificare', None)
+        self.ultima_verificare = acum
+        cont, live, err = self.verifica_unul(scadente[0])
+        self.conturi[cont] = {'live': live, 'verificat': acum, 'eroare': err}
+        if err:
+            jurnal(f'verificarea @{cont} a dat eroare: {err}')
+            self.waf_la_rand = self.waf_la_rand + 1 if 'WAF' in err else 0
+            if 'WAF' in err and (self.pauza_waf or self.waf_la_rand >= min(WAF_LA_RAND, len(de_verificat))):
+                self.pauza_waf = min(self.pauza_waf * 2, 7200) if self.pauza_waf else 900   # nu un cont: tot IP-ul
+                self.pauza_pana = time.time() + self.pauza_waf
+                self.waf_la_rand = 0
+                jurnal(f'TikTok a blocat IP-ul (WAF): opresc verificările {self.pauza_waf // 60} min; înregistrările în curs merg mai departe')
+                if self.alerta('waf'):
+                    trimite(f'⚠️ TikTok a blocat temporar IP-ul Mac mini-ului: clipperul nu mai vede live-urile noi.\n'
+                            f'Opresc verificările {self.pauza_waf // 60} min (insistența lungește blocarea), apoi încerc din nou. '
+                            'Înregistrările deja pornite merg mai departe.', sunet=True)
+            self.erori_din = self.erori_din or acum
+            if acum - self.erori_din > 1800 and self.alerta('verificare'):
+                trimite(f'⚠️ Clipperul TikTok nu mai poate verifica live-urile de peste 30 de minute.\nUltima eroare: {err}', sunet=True)
+            return
+        self.pauza_waf = self.waf_la_rand = 0
+        if self.erori_din and acum - self.erori_din > 1800:
+            trimite('🟢 Clipperul TikTok verifică din nou live-urile.')
+        self.erori_din = None
+        self.stare.pop('alerta_verificare', None)
+        if live and len(self.inreg) >= int(self.c.get('max_inregistrari') or 6):
+            if self.alerta(f'plin_{cont}'):
+                jurnal(f'@{cont} e live, dar înregistrez deja {len(self.inreg)} live-uri (limita din config); îl sar')
+        elif live:
+            self.porneste_inregistrarea(cont)
 
     def alerta(self, fel):
         """True dacă e momentul să trimitem alerta de felul ăsta (prima dată, apoi la 6 ore)."""
@@ -407,8 +407,8 @@ class Clipper(Banda):
     def tura(self, completa=True):
         self.c = cfg()
         self.verifica_inregistrarile()
+        self.verifica_conturile()                         # câte un cont la fiecare trecere, nu toate deodată
         if completa:
-            self.verifica_conturile()
             self.incheie_sesiunile()
         self.banda()
         if completa:

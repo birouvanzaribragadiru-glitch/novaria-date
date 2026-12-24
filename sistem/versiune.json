@@ -1,14 +1,14 @@
 {
- "versiune": "1.86",
- "noutati": "v1.86: un cont blocat de TikTok (WAF) nu mai oprește verificarea live-urilor tuturor",
+ "versiune": "1.87",
+ "noutati": "v1.87: live-urile se verifică pe rând (nu toate deodată), tăierea din live-uri cu ceasul sărit nu mai iese gri",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "120fc9ad81b54ea0e77832064722b3f3a185e10fa758b8402a280b37834c1ec8"
+   "sha256": "ee88b5e1f97d4a84a341e210670b7a2b868c32b2e72dc70c6827c98d95faf67e"
   },
   {
    "nume": "clipper.py",
-   "sha256": "e865db0866c9bcb7b7f589604106658df76d8029df81dbecb2a9894c2b6d87c0"
+   "sha256": "548c3eeb6d0fbfb71c8c53c8cba21746f0e2e413af19373cb878046c6602cc19"
   },
   {
    "nume": "clipper_comun.py",
@@ -32,7 +32,7 @@
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "49a950a0a9c118a70914036a987989997ccf45e47aedfe72d2ac4562aa95bab7"
+   "sha256": "cf8446234c80ccdd1f94b9b08068f57e73cf1efa28c51582eca8711e1dd62498"
   },
   {
    "nume": "clipper_banda.py",
