@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-29",
+  "numere": {
+    "zi": 6,
+    "luna": 4,
+    "an": 1,
+    "maine": 7
+  },
+  "text": {
+    "carlig": "Tomorrow is a six day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the sixth, fifteenth or twenty-fourth? Then this one is about you.",
+    "intro": "Five moves. Number four is the one people skip.",
+    "miscari": [
+      "One. Text a neighbor you haven't checked on.",
+      "Two. Buy fresh flowers for your table.",
+      "Three. Finish one chore you've been postponing.",
+      "Four. Forgive yourself something.",
+      "Five. Hug someone for a full ten seconds."
+    ],
+    "greseala": "But the mistake almost everyone makes on a six?",
+    "exemple": [
+      "lying awake over everyone else's problems,",
+      "checking in on people again and again,",
+      "rehearsing disasters that haven't even happened."
+    ],
+    "umbra": "That's worry, dressed up as love.",
+    "soapta": "Care, then let go of the outcome.",
+    "aplicat": "At work, offer help once. In love, trust more. Single? Treat yourself like family.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December thirtieth is a seven. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "talk",
+        "titlu": [
+          "CHECK ON",
+          "A NEIGHBOR"
+        ],
+        "recap": "CHECK ON SOMEONE"
+      },
+      {
+        "icon": "plant",
+        "titlu": [
+          "FRESH",
+          "FLOWERS"
+        ],
+        "recap": "BUY FLOWERS"
+      },
+      {
+        "icon": "house_fix",
+        "titlu": [
+          "FINISH ONE",
+          "CHORE"
+        ],
+        "recap": "FINISH A CHORE"
+      },
+      {
+        "icon": "heart",
+        "titlu": [
+          "FORGIVE",
+          "YOURSELF"
+        ],
+        "recap": "FORGIVE YOURSELF"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "A TEN-SECOND",
+          "HUG"
+        ],
+        "recap": "HUG SOMEONE"
+      }
+    ],
+    "sare": 4,
+    "exemple": [
+      {
+        "icon": "moon",
+        "titlu": [
+          "LOSING SLEEP",
+          "OVER OTHERS"
+        ],
+        "x": "awake"
+      },
+      {
+        "icon": "magnifier",
+        "titlu": [
+          "CHECKING",
+          "IN AGAIN"
+        ],
+        "x": "again"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "EXPECTING",
+          "THE WORST"
+        ],
+        "x": "disasters"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "WORRY",
+        "DRESSED UP AS",
+        "LOVE"
+      ],
+      "ancore": [
+        "worry",
+        "dressed",
+        "love"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: OFFER HELP",
+        "LOVE: TRUST MORE",
+        "SINGLE: SELF-CARE"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "QUIET",
+        "& THE TRUTH"
+      ]
+    }
+  }
+}
