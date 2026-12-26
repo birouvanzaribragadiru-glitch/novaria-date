@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-28",
+  "numere": {
+    "zi": 5,
+    "luna": 4,
+    "an": 1,
+    "maine": 6
+  },
+  "text": {
+    "carlig": "Tomorrow is a five day in numerology, and one mistake can undo the whole day.",
+    "interactiv": "Born on the fifth, fourteenth or twenty-third? Then this one is about you.",
+    "intro": "Five moves. Number two is the one people skip.",
+    "miscari": [
+      "One. Try new music, something outside your usual genre.",
+      "Two. Finish one thing you abandoned.",
+      "Three. Visit a place you've never seen.",
+      "Four. Dance alone, loudly, for one song.",
+      "Five. Journal one page about freedom."
+    ],
+    "greseala": "But the mistake almost everyone makes on a five?",
+    "exemple": [
+      "ghosting a message because replying feels heavy,",
+      "skipping the hard talk and calling it space,",
+      "starting three projects, finishing none."
+    ],
+    "umbra": "That's avoidance, dressed up as spontaneity.",
+    "soapta": "Finish one thing before starting another.",
+    "aplicat": "At work, close one loop. In love, stay for the talk. Single? Be direct.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twenty-ninth is a six. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "UNDOES THE DAY"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "star",
+        "titlu": [
+          "NEW",
+          "MUSIC"
+        ],
+        "recap": "TRY NEW MUSIC"
+      },
+      {
+        "icon": "bricks",
+        "titlu": [
+          "FINISH",
+          "ONE THING"
+        ],
+        "recap": "FINISH SOMETHING"
+      },
+      {
+        "icon": "door",
+        "titlu": [
+          "VISIT A",
+          "NEW PLACE"
+        ],
+        "recap": "VISIT A NEW PLACE"
+      },
+      {
+        "icon": "heart",
+        "titlu": [
+          "DANCE",
+          "ALONE"
+        ],
+        "recap": "DANCE ALONE"
+      },
+      {
+        "icon": "pen",
+        "titlu": [
+          "JOURNAL",
+          "ONE PAGE"
+        ],
+        "recap": "JOURNAL A PAGE"
+      }
+    ],
+    "sare": 2,
+    "exemple": [
+      {
+        "icon": "phone_off",
+        "titlu": [
+          "GHOSTING",
+          "MESSAGES"
+        ],
+        "x": "heavy"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "AVOIDING",
+          "HARD TALKS"
+        ],
+        "x": "space"
+      },
+      {
+        "icon": "pen",
+        "titlu": [
+          "THREE",
+          "UNFINISHED"
+        ],
+        "x": "none"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "AVOIDANCE",
+        "DRESSED UP AS",
+        "SPONTANEITY"
+      ],
+      "ancore": [
+        "avoidance",
+        "dressed",
+        "spontaneity"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: CLOSE A LOOP",
+        "LOVE: STAY & TALK",
+        "SINGLE: BE DIRECT"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "WHO NEEDS",
+        "YOUR CARE"
+      ]
+    }
+  }
+}

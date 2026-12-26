@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-27",
+  "numere": {
+    "zi": 22,
+    "luna": 4,
+    "an": 1,
+    "maine": 5
+  },
+  "text": {
+    "carlig": "Tomorrow is a twenty-two day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the fourth, thirteenth, twenty-second or thirty-first? Then this one is about you.",
+    "intro": "Five moves. Number three is the one people skip.",
+    "miscari": [
+      "One. Name the result you want in a year.",
+      "Two. Set one deadline, and write it down.",
+      "Three. Tidy your workspace.",
+      "Four. Automate one task you repeat weekly.",
+      "Five. Thank one person who helped you."
+    ],
+    "greseala": "But the mistake almost everyone makes on a twenty-two?",
+    "exemple": [
+      "redoing work because nobody does it right,",
+      "checking every detail twice, then again,",
+      "holding the plan so tightly nobody helps."
+    ],
+    "umbra": "That's control, dressed up as leadership.",
+    "soapta": "Let someone else carry one piece.",
+    "aplicat": "At work, hand off one task. In love, ask instead of managing. Single? Drop the checklist.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December twenty-eighth is a five. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "eye",
+        "titlu": [
+          "NAME THE",
+          "RESULT"
+        ],
+        "recap": "NAME THE RESULT"
+      },
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "SET ONE",
+          "DEADLINE"
+        ],
+        "recap": "SET A DEADLINE"
+      },
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "TIDY YOUR",
+          "WORKSPACE"
+        ],
+        "recap": "TIDY WORKSPACE"
+      },
+      {
+        "icon": "wrench",
+        "titlu": [
+          "AUTOMATE",
+          "ONE TASK"
+        ],
+        "recap": "AUTOMATE A TASK"
+      },
+      {
+        "icon": "heart",
+        "titlu": [
+          "THANK",
+          "SOMEONE"
+        ],
+        "recap": "THANK ONE PERSON"
+      }
+    ],
+    "sare": 3,
+    "exemple": [
+      {
+        "icon": "people",
+        "titlu": [
+          "REDOING",
+          "THEIR WORK"
+        ],
+        "x": "right"
+      },
+      {
+        "icon": "magnifier",
+        "titlu": [
+          "CHECKING",
+          "TWICE"
+        ],
+        "x": "twice"
+      },
+      {
+        "icon": "key",
+        "titlu": [
+          "HOLDING ON",
+          "TOO TIGHT"
+        ],
+        "x": "tightly"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "CONTROL",
+        "DRESSED UP AS",
+        "LEADERSHIP"
+      ],
+      "ancore": [
+        "control",
+        "dressed",
+        "leadership"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: HAND IT OFF",
+        "LOVE: ASK FIRST",
+        "SINGLE: DROP LIST"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "TIME FOR",
+        "A CHANGE"
+      ]
+    }
+  }
+}
