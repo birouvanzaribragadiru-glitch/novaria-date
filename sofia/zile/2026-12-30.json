@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-30",
+  "numere": {
+    "zi": 7,
+    "luna": 4,
+    "an": 1,
+    "maine": 8
+  },
+  "text": {
+    "carlig": "Tomorrow is a seven day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the seventh, sixteenth or twenty-fifth? Then this one is about you.",
+    "intro": "Five moves. Number five is the one people skip.",
+    "miscari": [
+      "One. Sit by a window and just observe.",
+      "Two. Tidy one drawer, slowly, without music.",
+      "Three. Listen to one album, start to finish.",
+      "Four. Ask someone what they think, then listen.",
+      "Five. Turn off notifications tonight."
+    ],
+    "greseala": "But the mistake almost everyone makes on a seven?",
+    "exemple": [
+      "rolling your eyes at simple joy,",
+      "assuming every kind offer has a catch,",
+      "calling everyone naive to feel smarter."
+    ],
+    "umbra": "That's cynicism, dressed up as intelligence.",
+    "soapta": "Stay curious, not suspicious.",
+    "aplicat": "At work, trust your research. In love, stay curious. Single? Try a quiet coffee date.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? December thirty-first is an eight. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "eye",
+        "titlu": [
+          "SIT AND",
+          "OBSERVE"
+        ],
+        "recap": "SIT AND OBSERVE"
+      },
+      {
+        "icon": "house_fix",
+        "titlu": [
+          "TIDY ONE",
+          "DRAWER"
+        ],
+        "recap": "TIDY ONE DRAWER"
+      },
+      {
+        "icon": "star",
+        "titlu": [
+          "ONE FULL",
+          "ALBUM"
+        ],
+        "recap": "LISTEN TO AN ALBUM"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "ASK, THEN",
+          "LISTEN"
+        ],
+        "recap": "ASK, THEN LISTEN"
+      },
+      {
+        "icon": "phone_off",
+        "titlu": [
+          "NOTIFICATIONS",
+          "OFF"
+        ],
+        "recap": "SILENCE YOUR PHONE"
+      }
+    ],
+    "sare": 5,
+    "exemple": [
+      {
+        "icon": "eye",
+        "titlu": [
+          "EYE-ROLLING",
+          "AT JOY"
+        ],
+        "x": "joy"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "DOUBTING",
+          "EVERY OFFER"
+        ],
+        "x": "catch"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "CALLING",
+          "OTHERS NAIVE"
+        ],
+        "x": "smarter"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "CYNICISM",
+        "DRESSED UP AS",
+        "INTELLIGENCE"
+      ],
+      "ancore": [
+        "cynicism",
+        "dressed",
+        "intelligence"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: DO RESEARCH",
+        "LOVE: STAY CURIOUS",
+        "SINGLE: QUIET DATE"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "POWER",
+        "& MONEY"
+      ]
+    }
+  }
+}
