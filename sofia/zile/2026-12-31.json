@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2026-12-31",
+  "numere": {
+    "zi": 8,
+    "luna": 4,
+    "an": 1,
+    "maine": 4
+  },
+  "text": {
+    "carlig": "Tomorrow is an eight day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the eighth, seventeenth or twenty-sixth? Then this one is about you.",
+    "intro": "Five moves. Number two is the one people skip.",
+    "miscari": [
+      "One. Write down this year's three biggest wins.",
+      "Two. Claim your credit, out loud.",
+      "Three. Pick one big goal for January.",
+      "Four. Cancel one thing that drains you.",
+      "Five. Walk into tonight like you earned it."
+    ],
+    "greseala": "But the mistake almost everyone makes on an eight?",
+    "exemple": [
+      "overpromising just to look important,",
+      "talking louder when you feel unseen,",
+      "taking over the room to feel in charge."
+    ],
+    "umbra": "That's ego, dressed up as leadership.",
+    "soapta": "Lead the room, don't own it.",
+    "aplicat": "At work, own your results. In love, plan the year together. Single? Set your standards.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? January first is a four. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "star",
+        "titlu": [
+          "THIS YEAR'S",
+          "THREE WINS"
+        ],
+        "recap": "LIST YOUR 3 WINS"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "CLAIM",
+          "YOUR CREDIT"
+        ],
+        "recap": "CLAIM YOUR CREDIT"
+      },
+      {
+        "icon": "calendar",
+        "titlu": [
+          "ONE BIG",
+          "GOAL"
+        ],
+        "recap": "PICK JANUARY'S GOAL"
+      },
+      {
+        "icon": "door",
+        "titlu": [
+          "CANCEL ONE",
+          "DRAIN"
+        ],
+        "recap": "CANCEL ONE DRAIN"
+      },
+      {
+        "icon": "key",
+        "titlu": [
+          "WALK IN",
+          "EARNED"
+        ],
+        "recap": "WALK IN PROUD"
+      }
+    ],
+    "sare": 2,
+    "exemple": [
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "OVERPROMISE",
+          "TO IMPRESS"
+        ],
+        "x": "overpromising"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "LOUDER",
+          "WHEN UNSEEN"
+        ],
+        "x": "louder"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "TAKING OVER",
+          "THE ROOM"
+        ],
+        "x": "charge"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "EGO",
+        "DRESSED UP AS",
+        "LEADERSHIP"
+      ],
+      "ancore": [
+        "ego",
+        "dressed",
+        "leadership"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: OWN IT",
+        "LOVE: PLAN AHEAD",
+        "SINGLE: STANDARDS"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "FOUNDATIONS",
+        "& FRESH START"
+      ]
+    }
+  }
+}
