@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2027-01-01",
+  "numere": {
+    "zi": 4,
+    "luna": 3,
+    "an": 11,
+    "maine": 5
+  },
+  "text": {
+    "carlig": "Tomorrow is a four day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the fourth, thirteenth, twenty-second or thirty-first? Then this one is about you.",
+    "intro": "Five moves. Number three is the one people skip.",
+    "miscari": [
+      "One. Write today's three priorities on paper.",
+      "Two. Finish the task you've been avoiding.",
+      "Three. Clean your desk, then your inbox.",
+      "Four. Block two hours for deep work.",
+      "Five. Write tomorrow's first step before bed."
+    ],
+    "greseala": "But the mistake almost everyone makes on a four?",
+    "exemple": [
+      "working late to prove you're reliable,",
+      "refusing help because it's faster alone,",
+      "sticking to the plan after it stops working."
+    ],
+    "umbra": "That's rigidity, dressed up as discipline.",
+    "soapta": "Bend the plan, keep the goal.",
+    "aplicat": "At work, ask for input. In love, drop the schedule. Single? Do one unplanned thing.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? January second is a five. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "pen",
+        "titlu": [
+          "WRITE YOUR",
+          "TOP 3"
+        ],
+        "recap": "WRITE 3 PRIORITIES"
+      },
+      {
+        "icon": "wrench",
+        "titlu": [
+          "FINISH THE",
+          "AVOIDED TASK"
+        ],
+        "recap": "FINISH THE TASK"
+      },
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "CLEAN DESK",
+          "& INBOX"
+        ],
+        "recap": "CLEAN YOUR DESK"
+      },
+      {
+        "icon": "calendar",
+        "titlu": [
+          "BLOCK TWO",
+          "DEEP HOURS"
+        ],
+        "recap": "BLOCK DEEP WORK"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "PLAN",
+          "TOMORROW'S STEP"
+        ],
+        "recap": "PLAN TOMORROW"
+      }
+    ],
+    "sare": 3,
+    "exemple": [
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "WORKING",
+          "TOO LATE"
+        ],
+        "x": "late"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "REFUSING",
+          "HELP"
+        ],
+        "x": "alone"
+      },
+      {
+        "icon": "bricks",
+        "titlu": [
+          "STUCK TO",
+          "THE PLAN"
+        ],
+        "x": "stops"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "RIGIDITY",
+        "DRESSED UP AS",
+        "DISCIPLINE"
+      ],
+      "ancore": [
+        "rigidity",
+        "dressed",
+        "discipline"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: ASK INPUT",
+        "LOVE: LOOSEN UP",
+        "SINGLE: WING IT"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "CHANGE",
+        "& FREEDOM"
+      ]
+    }
+  }
+}
