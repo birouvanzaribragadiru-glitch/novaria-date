@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2027-01-02",
+  "numere": {
+    "zi": 5,
+    "luna": 3,
+    "an": 11,
+    "maine": 6
+  },
+  "text": {
+    "carlig": "Tomorrow is a five day in numerology, and one mistake can scatter all of it.",
+    "interactiv": "Born on the fifth, fourteenth or twenty-third? Then this one is about you.",
+    "intro": "Five moves. Number five is the one people skip.",
+    "miscari": [
+      "One. Ask a stranger for a recommendation.",
+      "Two. Sign up for a class you're curious about.",
+      "Three. Message someone you lost touch with.",
+      "Four. Take a walk with no destination.",
+      "Five. Say no once, to something that drains you."
+    ],
+    "greseala": "But the mistake almost everyone makes on a five?",
+    "exemple": [
+      "booking a flight at midnight, then cancelling,",
+      "quitting the group chat in a mood,",
+      "buying it today, returning it tomorrow."
+    ],
+    "umbra": "That's impulse, dressed up as courage.",
+    "soapta": "Pause once before you jump.",
+    "aplicat": "At work, take the new project. In love, suggest something spontaneous. Single? Say hello first.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? January third is a six. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "SCATTERS IT"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "talk",
+        "titlu": [
+          "ASK A",
+          "STRANGER"
+        ],
+        "recap": "ASK A STRANGER"
+      },
+      {
+        "icon": "book",
+        "titlu": [
+          "JOIN A",
+          "NEW CLASS"
+        ],
+        "recap": "SIGN UP FOR A CLASS"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "REACH OUT",
+          "TO SOMEONE"
+        ],
+        "recap": "REACH OUT"
+      },
+      {
+        "icon": "sun",
+        "titlu": [
+          "WALK, NO",
+          "DESTINATION"
+        ],
+        "recap": "WALK WITHOUT A PLAN"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "SAY NO",
+          "ONCE"
+        ],
+        "recap": "SAY NO ONCE"
+      }
+    ],
+    "sare": 5,
+    "exemple": [
+      {
+        "icon": "calendar",
+        "titlu": [
+          "MIDNIGHT",
+          "FLIGHTS"
+        ],
+        "x": "cancelling"
+      },
+      {
+        "icon": "door",
+        "titlu": [
+          "QUITTING",
+          "IN A MOOD"
+        ],
+        "x": "mood"
+      },
+      {
+        "icon": "coins",
+        "titlu": [
+          "BUY, THEN",
+          "RETURN"
+        ],
+        "x": "returning"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "IMPULSE",
+        "DRESSED UP AS",
+        "COURAGE"
+      ],
+      "ancore": [
+        "impulse",
+        "dressed",
+        "courage"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: NEW PROJECT",
+        "LOVE: SURPRISE",
+        "SINGLE: SAY HELLO"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "CARE &",
+        "COMMITMENT"
+      ]
+    }
+  }
+}
