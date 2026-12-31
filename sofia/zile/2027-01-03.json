@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2027-01-03",
+  "numere": {
+    "zi": 6,
+    "luna": 3,
+    "an": 11,
+    "maine": 7
+  },
+  "text": {
+    "carlig": "Tomorrow is a six day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the sixth, fifteenth or twenty-fourth? Then this one is about you.",
+    "intro": "Five moves. Number three is the one people skip.",
+    "miscari": [
+      "One. Write a short note to someone close.",
+      "Two. Put fresh sheets on your bed.",
+      "Three. Name one need out loud.",
+      "Four. Invite someone over for tea.",
+      "Five. Take a slow, warm bath tonight."
+    ],
+    "greseala": "But the mistake almost everyone makes on a six?",
+    "exemple": [
+      "saying yes just to avoid conflict,",
+      "hosting when you're completely exhausted,",
+      "apologizing for having needs."
+    ],
+    "umbra": "That's fear, dressed up as kindness.",
+    "soapta": "Your needs matter too, not just theirs.",
+    "aplicat": "At work, speak up. In love, plan a quiet night. Single? Invite a friend over.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? January fourth is a seven. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "pen",
+        "titlu": [
+          "WRITE A",
+          "SHORT NOTE"
+        ],
+        "recap": "WRITE A NOTE"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "FRESH SHEETS",
+          "TONIGHT"
+        ],
+        "recap": "FRESH SHEETS"
+      },
+      {
+        "icon": "talk",
+        "titlu": [
+          "NAME ONE",
+          "NEED"
+        ],
+        "recap": "NAME ONE NEED"
+      },
+      {
+        "icon": "people",
+        "titlu": [
+          "INVITE",
+          "SOMEONE OVER"
+        ],
+        "recap": "INVITE SOMEONE"
+      },
+      {
+        "icon": "candle",
+        "titlu": [
+          "A SLOW",
+          "WARM BATH"
+        ],
+        "recap": "TAKE A SLOW BATH"
+      }
+    ],
+    "sare": 3,
+    "exemple": [
+      {
+        "icon": "yes",
+        "titlu": [
+          "YES TO",
+          "AVOID FIGHTS"
+        ],
+        "x": "avoid"
+      },
+      {
+        "icon": "bowl",
+        "titlu": [
+          "HOSTING",
+          "EXHAUSTED"
+        ],
+        "x": "exhausted"
+      },
+      {
+        "icon": "heart",
+        "titlu": [
+          "SORRY FOR",
+          "NEEDS"
+        ],
+        "x": "needs"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "FEAR",
+        "DRESSED UP AS",
+        "KINDNESS"
+      ],
+      "ancore": [
+        "fear",
+        "dressed",
+        "kindness"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: SPEAK UP",
+        "LOVE: QUIET NIGHT",
+        "SINGLE: INVITE ONE"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "QUIET",
+        "& TRUTH"
+      ]
+    }
+  }
+}
