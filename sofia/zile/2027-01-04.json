@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2027-01-04",
+  "numere": {
+    "zi": 7,
+    "luna": 3,
+    "an": 11,
+    "maine": 8
+  },
+  "text": {
+    "carlig": "Tomorrow is a seven day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the seventh, sixteenth or twenty-fifth? Then this one is about you.",
+    "intro": "Five moves. Number two is the one people skip.",
+    "miscari": [
+      "One. Leave your phone in another room for an hour.",
+      "Two. Question one assumption you hold.",
+      "Three. Go deep on one topic for twenty minutes.",
+      "Four. Cook one slow meal from scratch.",
+      "Five. Before bed, write one true sentence."
+    ],
+    "greseala": "But the mistake almost everyone makes on a seven?",
+    "exemple": [
+      "canceling plans again and again,",
+      "refusing help when it's offered,",
+      "keeping every feeling to yourself."
+    ],
+    "umbra": "That's isolation, dressed up as independence.",
+    "soapta": "Ask for help once today.",
+    "aplicat": "At work, do the research first. In love, put the phone away. Single? Call one friend.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? January fifth is an eight. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "phone_off",
+        "titlu": [
+          "PHONE IN",
+          "ANOTHER ROOM"
+        ],
+        "recap": "PHONE AWAY, ONE HOUR"
+      },
+      {
+        "icon": "magnifier",
+        "titlu": [
+          "QUESTION",
+          "ONE ASSUMPTION"
+        ],
+        "recap": "TEST ONE ASSUMPTION"
+      },
+      {
+        "icon": "book",
+        "titlu": [
+          "GO DEEP",
+          "ON ONE TOPIC"
+        ],
+        "recap": "GO DEEP, 20 MINUTES"
+      },
+      {
+        "icon": "bowl",
+        "titlu": [
+          "COOK ONE",
+          "SLOW MEAL"
+        ],
+        "recap": "COOK FROM SCRATCH"
+      },
+      {
+        "icon": "pen",
+        "titlu": [
+          "ONE TRUE",
+          "SENTENCE"
+        ],
+        "recap": "WRITE ONE TRUE LINE"
+      }
+    ],
+    "sare": 2,
+    "exemple": [
+      {
+        "icon": "calendar",
+        "titlu": [
+          "CANCELING",
+          "PLANS"
+        ],
+        "x": "canceling"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "REFUSING",
+          "HELP"
+        ],
+        "x": "refusing"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "KEEPING",
+          "IT IN"
+        ],
+        "x": "yourself"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "ISOLATION",
+        "DRESSED UP AS",
+        "INDEPENDENCE"
+      ],
+      "ancore": [
+        "isolation",
+        "dressed",
+        "independence"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: RESEARCH",
+        "LOVE: PHONE AWAY",
+        "SINGLE: A FRIEND"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "POWER",
+        "& AUTHORITY"
+      ]
+    }
+  }
+}
