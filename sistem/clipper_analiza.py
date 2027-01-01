@@ -17,6 +17,7 @@
 import difflib, json, os, re, sys, time, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clipper_dans  # noqa: E402
 from clipper_comun import cfg, citeste_json, creator_al, durata, scrie_json  # noqa: E402
 
 PARTE = re.compile(r'^TK_.+_(\d{4})\.(\d\d)\.(\d\d)_(\d\d)-(\d\d)-(\d\d)(_flv)?\.mp4$')
@@ -190,6 +191,12 @@ def momente_limita(s, folder):
     return MOMENTE_PRIORITAR if prioritar(folder) else momente_max(s)
 
 
+def momente_ramase(s, folder, L):
+    """(momente obișnuite, momente care se văd) încă permise la live-ul ăsta; `momente` din live_stare le numără pe toate."""
+    vazute = L.get('vazute', 0)
+    return (max(0, momente_limita(s, folder) - (L.get('momente', 0) - vazute)), max(0, clipper_dans.limita(s, folder) - vazute))
+
+
 def ce_cauta_lucian(folder):
     """Ce urmărește Lucian la un live prioritar (textul din fișierul `prioritar`, după primul rând), pus în cererea de analiză."""
     try:
@@ -320,7 +327,7 @@ def deja_live(folder):
     de_la = L.get('gata_pana_la', 0.0) if intact and not prioritar(folder) else 0.0   # prioritar: se recitește tot
     linii = [f'- Ep. {a.get("episod") or "?"}: {a.get("prenume") or "?"} (secundele {a["start"]:.0f}–{a["end"]:.0f})'
              for a in L.get('apeluri', [])]
-    return de_la, linii, max(0, momente_limita(s, folder) - L.get('momente', 0))
+    return de_la, linii, momente_ramase(s, folder, L)[0]
 
 
 def pregateste(folder):
@@ -340,6 +347,7 @@ def pregateste(folder):
                   f'Momente scurte: cel mult {momente} (restul s-au tăiat deja).', ''] + facute + ['']
     linii += ['Transcriere automată (Whisper, română; are greșeli de auz). Fiecare rând: secunda de început | text.', '']
     linii += linii_transcriere(folder, s, tr.get('segmente', []), de_la, 1e12)
+    linii += clipper_dans.cerere(folder, s, 1e12, momente_ramase(s, folder, citeste_json(os.path.join(folder, 'live_stare.json')))[1], final=True)
     chat = [] if doar_momente(s) else chat_pe_minut(folder, s, max(0.0, de_la - 60))
     if chat:
         linii += ['', '# Chat și cadouri pe minut (date, nu apar pe imagine)', '',
@@ -438,9 +446,10 @@ def segmente_ok(seg, durata):
     return lipite or None
 
 
-def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0, prag=None):
+def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0, prag=None, vazute_max=0):
     """Verifică o analiză față de transcriere: (clipuri, probleme). Numerotarea apelurilor începe la nr_apel;
-    apelurile care încep înainte de `de_la` (deja tăiate în timpul live-ului) se lasă deoparte."""
+    apelurile care încep înainte de `de_la` (deja tăiate în timpul live-ului) se lasă deoparte. `vazute_max`: câte momente alese
+    pe imagine (dans, atmosferă, acțiune) se taie, pe lângă cele `momente_max` obișnuite."""
     durata = tr.get('durata', 0)
     lista = cuvinte(tr)
     probleme, clipuri = [], []
@@ -476,7 +485,10 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                         'hook': hook, 'dezvaluire': a.get('dezvaluire'), 'replici': a.get('replici', []),
                         'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar, 'descriere': a.get('descriere', ''),
                         'hashtaguri': a.get('hashtaguri', []), 'varf': a.get('varf'), 'sunete': a.get('sunete') or []})
-    for j, m in enumerate(momente[:momente_max], nr_moment):
+    if vazute_max:
+        vazute = [m for m in momente if m.get('tip') in clipper_dans.TIPURI]
+        momente = [m for m in momente if m not in vazute][:momente_max] + vazute[:vazute_max]
+    for j, m in enumerate(momente[:momente_max + vazute_max], nr_moment):
         seg = segmente_ok(m.get('segmente'), durata)
         if seg:                                       # episod montat din bucăți (Biți): de la prima la ultima bucată
             m = dict(m, start=seg[0][0], end=seg[-1][1])
@@ -501,6 +513,8 @@ def planifica(tr, an, nr_apel=1, nr_moment=1, momente_max=MOMENTE_MAX, de_la=0.0
                         'titlu': m.get('titlu', ''), 'hook': None, 'bipuri': sorted(bipuri), 'sari': None, 'avertisment': sar,
                         'descriere': m.get('descriere', ''), 'hashtaguri': m.get('hashtaguri', []), 'varf': m.get('varf'),
                         'sunete': m.get('sunete') or [], 'segmente': seg})
+        if m.get('tip') in clipper_dans.TIPURI:       # se vede, nu se aude: fără zoom și efecte peste muzica din live
+            clipuri[-1].update(varf=None, sunete=[], ce_se_vede=str(m.get('ce_se_vede') or '')[:160])
     return clipuri, probleme
 
 
@@ -510,9 +524,10 @@ def plan(folder):
     an = citeste_json(os.path.join(folder, 'analiza.json'))
     L = citeste_json(os.path.join(folder, 'live_stare.json'))
     de_la, _f, momente = deja_live(folder)
+    vazute = momente_ramase(citeste_json(os.path.join(folder, 'sesiune.json')), folder, L)[1]
     pr = prioritar(folder)
     clipuri, probleme = planifica(tr, an, len(L.get('apeluri', [])) + 1, L.get('momente', 0) + 1, momente, de_la,
-                                  prag=SCOR_PRIORITAR if pr else None)
+                                  prag=SCOR_PRIORITAR if pr else None, vazute_max=vazute)
     for c in clipuri if pr else []:
         c['prioritar'] = True
     p = {'clipuri': clipuri, 'probleme': probleme}
@@ -598,7 +613,7 @@ def pregateste_live(folder, minim=None):
              f'Pune în `apeluri` DOAR apelurile care s-au încheiat sigur înainte de secunda {pana:.0f} (după ele urmează vorbă cu '
              'chatul sau alt apel). Un apel care încă merge la final NU intră: îl primești întreg data viitoare.',
              f'`gata_pana_la` = secunda până la care ai terminat: începutul apelului neterminat de la final, altfel ~{pana:.0f}.',
-             f'Momente scurte (`momente`, cu `scor` 1–10 și `tip`): doar cele foarte tari, cel mult {max(0, momente_limita(s, folder) - L.get("momente", 0))}.']
+             f'Momente scurte (`momente`, cu `scor` 1–10 și `tip`): doar cele foarte tari, cel mult {momente_ramase(s, folder, L)[0]}.']
     if prioritar(folder):
         linii += [f'**Lucian: live-ul ăsta e foarte bun și trebuie postat — atenție sporită:** ia toate apelurile încheiate cu o reacție '
                   f'sau o replică bună (scor ≥ {SCOR_PRIORITAR}). La momente, Lucian vrea cât mai multe (le aprobă el, pe rând): ia orice '
@@ -611,7 +626,9 @@ def pregateste_live(folder, minim=None):
     noi = linii_transcriere(folder, s, cr['segmente'], de_la, pana, {'parti': cr['parti']})
     linii += noi
     n = len([x for x in noi if not x.startswith('---')])
-    if not n:
+    vazute = clipper_dans.cerere(folder, s, pana, momente_ramase(s, folder, L)[1])
+    linii += vazute
+    if not n and not vazute:
         L['gata_pana_la'] = pana                          # doar liniște: nu deranjăm analiza
         scrie_json(cale_L, L)
         return None
@@ -657,9 +674,10 @@ def plan_live(folder):
         prag = SCOR_PRIORITAR
     momente = sorted([m for m in an.get('momente', []) if (m.get('scor') or 0) >= prag
                       and isinstance(m.get('end'), (int, float)) and m['end'] <= gata + 1], key=lambda m: -(m.get('scor') or 0))
+    raman, raman_vazute = momente_ramase(s, folder, L)
     clipuri, probleme = planifica(tr, {'apeluri': apeluri, 'momente': momente}, len(L.get('apeluri', [])) + 1,
-                                  L.get('momente', 0) + 1, max(0, momente_limita(s, folder) - L.get('momente', 0)),
-                                  de_la, prag=SCOR_PRIORITAR if prioritar(folder) else None)
+                                  L.get('momente', 0) + 1, raman, de_la, prag=SCOR_PRIORITAR if prioritar(folder) else None,
+                                  vazute_max=raman_vazute)
     for c in clipuri if prioritar(folder) else []:
         c['prioritar'] = True
     for c in clipuri:
@@ -673,6 +691,7 @@ def plan_live(folder):
     L['apeluri'] += [{'nr': c['nr'], 'prenume': c.get('prenume', ''), 'start': c['start'], 'end': c['end']}
                      for c in clipuri if c['fel'] == 'apel']
     L['momente'] = L.get('momente', 0) + sum(1 for c in clipuri if c['fel'] == 'moment')
+    L['vazute'] = L.get('vazute', 0) + sum(1 for c in clipuri if clipper_dans.limita(s, folder) and c.get('tip') in clipper_dans.TIPURI)
     L.update(gata_pana_la=round(max(de_la, gata), 1), cerere=None, runde=nr, nr_parti=len(cr['parti']))
     scrie_json(cale_L, L)
     if not clipuri:

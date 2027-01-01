@@ -8,6 +8,7 @@
 import os, re, shutil, signal, subprocess, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clipper_dans  # noqa: E402
 from clipper_banda import Banda  # noqa: E402
 from clipper_comun import (ACASA, DATE, DECIZII, FFMPEG, LIVE, PYTHON, RECORDER, STARE,  # noqa: E402
                            cfg, citeste_json, creator_al, durata, este_flv, eveniment, flv_cu_parametri, gb_liberi, jurnal,
@@ -427,6 +428,10 @@ class Clipper(Banda):
                 s.update({'etapa': 'pauza', 'oprit': time.time()})
                 scrie_json(s_cale, s)
         self.reia_intrerupte()
+        try:
+            clipper_dans.porneste()                       # o singură dată (1 ian. 2027)
+        except Exception as e:
+            jurnal(f'pornirea căutării dansului a dat eroare: {type(e).__name__}: {e}')
         ultima_completa = 0.0
         while True:
             completa = time.time() - ultima_completa >= self.c['interval_secunde']

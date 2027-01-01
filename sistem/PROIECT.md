@@ -15,6 +15,7 @@
 **Clipperul TikTok (din 30 nov. 2026):** pândește live-urile unui creator (cu acordul lui), le înregistrează curat (fluxul video, nu ecranul), transcrie local, taie un clip pe apel + 1–3 momente, 9:16 cu subtitrări și bip pe datele private, și le trimite pe Telegram cu „Postează / Aruncă”. Postează doar ce aprobă Lucian, pe un cont nou de clipuri.
 - Local, în afara depozitului: `~/ClipperTikTok` (Python 3.12 instalat cu uv, ffmpeg 9 din imageio-ffmpeg, recorderul open-source în `vendor/`, modelul Whisper în `modele/`, `config.json` cu conturile urmărite și setările, `episoade.json` = contorul de episoade), `~/Movies/ClipperTikTok` (înregistrările, clipurile, coada de postare; se șterg singure).
 - Etapele unei sesiuni: înregistrare → transcriere → analiză (sarcina Claude, o dată pe oră, după `clipper_sarcina.md`) → tăiere → Telegram → decizie → postare prin vidIQ.
+- `clipper_dans.py`: momentele care se văd, nu se aud (dans, atmosferă, acțiune, montajul POV de Revelion), doar la creatorii cu `dans: true` în profil.
 - Testare: `python3 teste/test_clipper.py` (21 de verificări, fără ffmpeg). Pe Mac mini: `~/ClipperTikTok/test_banda.py` rulează banda cap-coadă pe o mostră reală.
 
 **Cum se instalează:** o singură dată, pe Mac mini, în Terminal: `bash ` + trage `Instalare.command` + Enter. La reinstalare, Enter păstrează botul; lista de verificări se refă singură din joburile launchd găsite.

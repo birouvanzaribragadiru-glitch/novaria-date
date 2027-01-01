@@ -14,6 +14,7 @@
 # Fără bază de date cu oamenii: registrul ține doar folderul și clipul, iar transcrierile pleacă odată cu înregistrarea.
 import datetime, glob, json, os, re, shutil, subprocess, threading, time
 
+import clipper_dans
 from clipper_analiza import cronologie_live, plan, plan_live, pregateste, pregateste_live
 from clipper_comun import (ACASA, DATE, DECIZII, LIVE, PYTHON, cfg, citeste_json, creator_al, creatori, durata, eveniment, permite_fisiere_din_cloud, retrage_mesaj, verifica_fisier,
                            jos_prioritate, jurnal, ore_minute, scoate_din_fundal, scrie_json, trimite, trimite_video)
@@ -399,7 +400,7 @@ class Banda:
             return
         if g['fel'] == 'transcriere':
             tr = citeste_json(os.path.join(folder, 'transcriere.json'))
-            if cod != 0 or not tr.get('segmente'):
+            if cod != 0 or not (tr.get('segmente') or clipper_dans.stare(folder)['candidati']):   # dans pe muzică: fără nicio vorbă
                 self.seteaza(folder, etapa='eroare', eroare='transcrierea a eșuat')
                 trimite(f'⚠️ Transcrierea live-ului @{s.get("cont")} ({f}) a eșuat: {self.ultima_linie(folder, "transcriere")}', sunet=True)
                 return
@@ -471,7 +472,8 @@ class Banda:
         cr = self.creator(folder)
         if cr.get('livrare') == 'drive':                  # Biți: clipurile sunt pentru el, nu le postăm noi
             return self.pune_pe_drive(folder, clip, cid, r, ident, cr)
-        if clip['fel'] == 'moment' and cr.get('acord') and not clip.get('prioritar'):   # live prioritar: le judecă Lucian
+        if clip['fel'] == 'moment' and cr.get('acord') and not clip.get('prioritar') and clip.get('tip') not in clipper_dans.TIPURI:
+            # un live prioritar îl judecă Lucian; dansul a fost ales deja pe imagine, iar regula „creatorul în cadru” ar opri adversarul
             oprit = self.poarta_imagine(folder, clip, cid, r, ident, cr, eticheta)
             if oprit:
                 return 'vizual' if oprit == 'vizual' else False
@@ -488,6 +490,8 @@ class Banda:
             detalii += f"\n👁 Pe imagine: {v.get('scor', '?')}/10 · {v.get('motiv') or ''}"
         elif v:
             detalii += '\n👁 Neverificat pe imagine (sarcina n-a răspuns în 3 ore)'
+        if clip.get('ce_se_vede'):
+            detalii += f"\n💃 Ce se vede: {clip['ce_se_vede']}"
         if clip.get('avertisment'):
             cap += f"\n⚠️ De verificat înainte să postezi: {clip['avertisment']}"
         text_tiktok = text_postare(clip, nr if clip['fel'] == 'apel' else None, cr.get('marca') or cr.get('nume'), r.get('parte'))
@@ -1106,7 +1110,8 @@ class Banda:
         """Cu postarea automată „hibrid”: pleacă singure doar momentele sigure (fără avertisment, scor ≥ 8, nu de test,
         de la un creator cu acord); apelurile, testele și clipurile cu ceva de verificat așteaptă butonul tău."""
         mod = self.c.get('postare_automata')
-        if not mod or clip.get('avertisment') or not cr.get('acord') or clip.get('prioritar'):   # prioritar: le aprobă Lucian
+        if (not mod or clip.get('avertisment') or not cr.get('acord') or clip.get('prioritar')   # prioritar: le aprobă Lucian
+                or clip.get('tip') in clipper_dans.TIPURI):   # dans: apar și alți oameni (adversari, invitați), deci hotărăște el
             return False
         if mod == 'hibrid':
             return clip.get('fel') == 'moment' and (clip.get('scor') or 0) >= 8 and not clip.get('test')

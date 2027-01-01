@@ -13,6 +13,7 @@ import json, math, os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipper_analiza import cronologie_live, cuvinte, norm  # noqa: E402
+from clipper_dans import TIPURI as SE_VAD  # noqa: E402
 from clipper_comun import (ACASA, FFMPEG, PROGRES_FFMPEG, cfg, citeste_json, creator_al, durata, este_flv, flv_cu_parametri,  # noqa: E402
                            gb_liberi, jurnal, progres, scrie_json, verifica_fisier)
 
@@ -486,6 +487,8 @@ def bucati_clip(clip, lista, protejat=()):
     clipului fără tăcerile lungi."""
     if clip.get('segmente'):
         return [[float(a), float(b)] for a, b in clip['segmente']]
+    if clip.get('tip') in SE_VAD:                         # dans: muzica n-are cuvinte, iar „tăcerile” ar fi tocmai dansul
+        return [[float(clip['start']), float(clip['end'])]]
     return intervale_pastrate(lista, clip['start'], clip['end'], protejat)
 
 
@@ -520,17 +523,36 @@ def monteaza_simplu(clip, brut, ds, out_dir, nume):
     return {'fisier': final, 'telegram': final, 'coperta': None, 'durata': round(lung, 1), 'secunda_coperta': 1.0, 'parte': None}
 
 
-def randeaza(folder, clip, *args, **kw):
+def randeaza_montaj(folder, clip, brut, ds, marca):
+    """Un montaj din bucăți scurte (POV-ul de Revelion): întâi bucățile lipite repede, fără să decodeze tot live-ul, apoi clipul
+    paginii, obișnuit, din fișierul lipit. Bipurile se mută pe secundele lui."""
+    out_dir = os.path.join(folder, 'clipuri')
+    m = monteaza_simplu(clip, brut, ds, out_dir, f"{clip['fel']}{clip['nr']:02d}_bucati")
+    bipuri, t = [], 0.0
+    for a, b in clip['segmente']:
+        bipuri += [[t + max(a, x) - a, t + min(b, y) - a] for x, y in clip.get('bipuri', []) if x < b and y > a]
+        t += b - a
+    try:
+        return _randeaza(folder, dict(clip, segmente=None, start=0.0, end=m['durata'], bipuri=bipuri, _felie=[m['fisier'], 0.0]),
+                         subtitrari=False, lista=[], marca=marca)
+    finally:
+        os.remove(m['fisier'])
+
+
+def randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=None, *args, **kw):
     """Tăierea unui clip. Dintr-o bucată FLV a live-ului în curs se taie dintr-o felie cu parametrii video buni."""
     brut, ds = sursa_video(folder, clip)
     if clip.get('_felie') or not este_flv(brut):
-        return _randeaza(folder, clip, *args, **kw)
+        if clip.get('tip') == 'pov' and clip.get('segmente'):
+            os.makedirs(os.path.join(folder, 'clipuri'), exist_ok=True)
+            return randeaza_montaj(folder, clip, brut, ds, marca)
+        return _randeaza(folder, clip, nr_episod, subtitrari, lista, marca, *args, **kw)
     out_dir = os.path.join(folder, 'clipuri')
     os.makedirs(out_dir, exist_ok=True)
     a, b = capetele(clip)
     felie, ds2 = sursa_curata(brut, ds, a - 3, b + 3, out_dir, f"{clip['fel']}{clip['nr']:02d}")
     try:
-        return _randeaza(folder, dict(clip, _felie=[felie, ds2]), *args, **kw)
+        return randeaza(folder, dict(clip, _felie=[felie, ds2]), nr_episod, subtitrari, lista, marca, *args, **kw)
     finally:
         if felie != brut and os.path.exists(felie):
             os.remove(felie)
@@ -586,12 +608,14 @@ def _randeaza(folder, clip, nr_episod=None, subtitrari=True, lista=None, marca=N
 
     titlu_png = os.path.join(out_dir, nume + '_titlu.png')
     eticheta = f'EP. {nr_episod}' if (clip['fel'] == 'apel' and nr_episod) else ('MOMENTUL' if clip['fel'] == 'moment' else '')
-    if simplu:                                            # Biți: titlul spune singur episodul
+    if simplu or clip.get('tip') == 'pov':                # Biți: titlul spune singur episodul; POV-ul, la fel
         eticheta = ''
     if parte:
         eticheta = (eticheta + ' · ' if eticheta else '') + f'PARTEA {parte[0]}/{parte[1]}'
     deseneaza_titlu(clip.get('titlu') or clip.get('prenume') or '', eticheta, titlu_png)
     durata_titlu = max(2.8, lung_hook + 0.4) if hook else 2.8
+    if clip.get('tip') == 'pov':                          # la POV, textul e gluma: rămâne pe ecran tot clipul
+        durata_titlu = total
 
     ass = os.path.join(out_dir, nume + '.ass')
     if subtitrari:

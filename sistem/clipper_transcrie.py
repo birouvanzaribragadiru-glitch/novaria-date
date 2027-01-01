@@ -14,6 +14,7 @@
 import os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clipper_dans  # noqa: E402
 from clipper_comun import FFMPEG, citeste_json, durata, eveniment, jurnal, progres, scrie_json  # noqa: E402
 
 MODEL = 'mlx-community/whisper-large-v3-turbo'
@@ -227,6 +228,7 @@ def main():
         inainte = sum(p['pana_la'] for p in (citeste_json(os.path.join(sys.argv[2], 'transcriere_live.json')).get('parti') or {}).values())
         try:
             stare = transcrie_live(sys.argv[2])
+            clipper_dans.fara_sa_cada(clipper_dans.cauta_live, sys.argv[2])
         finally:
             progres(banda="audio")
         gata = sum(p['pana_la'] for p in stare['parti'].values())
@@ -238,6 +240,7 @@ def main():
     model = sys.argv[2] if len(sys.argv) > 2 else MODEL
     if os.path.isdir(tinta):
         rez, iesire, video = transcrie_sesiune(tinta, model), os.path.join(tinta, 'transcriere.json'), os.path.join(tinta, 'brut.mp4')
+        clipper_dans.fara_sa_cada(clipper_dans.cauta_final, tinta)
     else:
         segmente, _ = transcrie_interval(tinta, 0.0, durata(tinta) or 0, model)
         rez = {'model': model, 'durata': durata(tinta) or 0, 'din_live': 0, 'segmente': segmente}

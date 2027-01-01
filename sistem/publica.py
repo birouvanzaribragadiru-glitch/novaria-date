@@ -5,7 +5,7 @@ import hashlib, json, os, re, sys
 AICI = os.path.dirname(os.path.abspath(__file__))
 FISIERE = ['sistem.py',                                  # doar ce ia Mac mini-ul singur; lansatorul nu se actualizează
            'clipper.py', 'clipper_comun.py', 'clipper_inregistreaza.py', 'clipper_chat.py', 'clipper_transcrie.py',
-           'clipper_analiza.py', 'clipper_taie.py', 'clipper_banda.py', 'clipper_panou.py', 'clipper_evaluare.py', 'clipper_juriu.py',
+           'clipper_analiza.py', 'clipper_dans.py', 'clipper_taie.py', 'clipper_banda.py', 'clipper_panou.py', 'clipper_evaluare.py', 'clipper_juriu.py',
            'clipper_sarcina.md',
            'sofia.py', 'postare.py', 'claude_api.py', 'clipper_api.py']
 cod = open(os.path.join(AICI, 'sistem.py'), encoding='utf-8').read()

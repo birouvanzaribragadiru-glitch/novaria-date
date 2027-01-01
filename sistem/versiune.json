@@ -1,14 +1,14 @@
 {
- "versiune": "1.87",
- "noutati": "v1.87: live-urile se verifică pe rând (nu toate deodată), tăierea din live-uri cu ceasul sărit nu mai iese gri",
+ "versiune": "1.88",
+ "noutati": "v1.88: la Claudiu Kis iau și momente care se văd (dans, atmosferă, acțiune, meciuri cu alții care dansează) și clipurile de Revelion 2027, cu montajul POV",
  "fisiere": [
   {
    "nume": "sistem.py",
-   "sha256": "ee88b5e1f97d4a84a341e210670b7a2b868c32b2e72dc70c6827c98d95faf67e"
+   "sha256": "ce680e1b7fb8e84620c787c2a118e656ad3fb61b9860d097fa63bad06b41eee8"
   },
   {
    "nume": "clipper.py",
-   "sha256": "548c3eeb6d0fbfb71c8c53c8cba21746f0e2e413af19373cb878046c6602cc19"
+   "sha256": "d382ba155f91bfc115d0042ac05eaaa869891c7b8a7b30881bee1b9bcfa9366f"
   },
   {
    "nume": "clipper_comun.py",
@@ -24,19 +24,23 @@
   },
   {
    "nume": "clipper_transcrie.py",
-   "sha256": "bbdd3cc006a64f9736572dceb432934f0387d44751048606b8760ff1cc977f43"
+   "sha256": "58648efc1a1790cd74c81d8357025f35e69bdc16580ace83988de3347183946e"
   },
   {
    "nume": "clipper_analiza.py",
-   "sha256": "629bcf82da70bb6dbd629b838ba4beea259a9efbc222bd15e7ea69f26879b6fd"
+   "sha256": "05f051bf9f81f6bbd3075894b5f6b8492d736566bd3592da309beddc2b84bae7"
+  },
+  {
+   "nume": "clipper_dans.py",
+   "sha256": "5224db52f807ee30a3f9a4977dc3bcea433097b2663153f6eecd4263efd596ae"
   },
   {
    "nume": "clipper_taie.py",
-   "sha256": "cf8446234c80ccdd1f94b9b08068f57e73cf1efa28c51582eca8711e1dd62498"
+   "sha256": "eb484a019d6a48ff882d4804d3c3e2c8038374d667083eb8d301cb97e056cc63"
   },
   {
    "nume": "clipper_banda.py",
-   "sha256": "3bd4a96bfcca55fa523707bec8b944b073762c26d358ee9f9dd5d69edcda5fde"
+   "sha256": "a09cd2f9adf3937768e4cee2d13a100ee27e54d33faba66547df0242f56987d8"
   },
   {
    "nume": "clipper_panou.py",
@@ -68,7 +72,7 @@
   },
   {
    "nume": "clipper_api.py",
-   "sha256": "3618575161e3d9e9d3e8f5dfb727396e7c5bf41c7858b972f948c23d7c59f1a3"
+   "sha256": "9c2d3f6432766f6316a7e4f9a461a6394b3c2198190b3c102665c7bc1e3109e1"
   }
  ]
 }

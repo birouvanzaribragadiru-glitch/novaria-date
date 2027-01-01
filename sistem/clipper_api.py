@@ -9,6 +9,7 @@
 import glob, json, os, re, time
 
 import claude_api
+import clipper_dans
 from clipper_comun import ACASA, DATE, LIVE, cfg, citeste_json, creator_al, jurnal, scrie_json, trimite
 
 AICI = os.path.dirname(os.path.abspath(__file__))
@@ -111,7 +112,7 @@ def analizeaza_cererea(cerere, iesire):
     t0 = time.time()
     try:
         text = open(cerere, encoding='utf-8').read()
-        analiza, uz = analizeaza(text, MODEL, efort_pentru(cerere))
+        analiza, uz = analizeaza(text, MODEL, efort_pentru(cerere), clipper_dans.planse(os.path.dirname(cerere), text))
     except (OSError, RuntimeError, ValueError) as e:
         esuat(cale_m, cerere, m, e)
         return False
@@ -190,9 +191,13 @@ def efort_pentru(cerere):
     return p.get('efort_api') if p.get('efort_api') and cont in [a.lower() for a in p.get('conturi', [])] else EFORT
 
 
-def analizeaza(cerere, model, efort=EFORT):
-    """Analiza unei cereri cu un model. Întoarce (analiza, uz)."""
-    text, uz = claude_api.intreaba(model, cerere, sistem=instructiuni(cerere), max_tokens=32000, timeout=600, efort=efort)
+def analizeaza(cerere, model, efort=EFORT, planse=()):
+    """Analiza unei cereri cu un model, cu planșele ei de cadre, [(numărul, calea)]. Întoarce (analiza, uz)."""
+    continut = cerere
+    if planse:
+        continut = [b for k, cale in planse for b in ({'type': 'text', 'text': f'Planșa {k}:'}, claude_api.imagine(cale))]
+        continut.append({'type': 'text', 'text': cerere})
+    text, uz = claude_api.intreaba(model, continut, sistem=instructiuni(cerere), max_tokens=32000, timeout=600, efort=efort)
     analiza = raspuns_json(text)
     if not isinstance(analiza.get('momente', []), list) or not isinstance(analiza.get('apeluri', []), list):
         raise ValueError('lipsesc listele `momente` / `apeluri`')

@@ -1555,4 +1555,147 @@ verifica(sorted(os.listdir(os.path.join(rad46, 'Mioara Show'))) == ['2026-12-20'
          'clipurile Mioarei se șterg de pe Drive după 3 zile; folderul „Păstrate - nu se șterg” rămâne mereu')
 banda.radacina_drive = _rad46
 
+# 47. (1 ian. 2027) Lucian: la Claudiu, și momente care se văd: dans, atmosferă incendiară, acțiune, meciuri cu alții care dansează
+import clipper_api as capi  # noqa: E402
+import clipper_dans as dans  # noqa: E402
+import numpy as _np  # noqa: E402
+_m47 = _np.full((120, 2), 0.8); _m47[30:75, 1] = 9.0; _m47[100, :] = 40.0      # vorbă, adversarul dansează 45 s, o tresărire
+w47 = dans.ferestre(_m47, lambda i: 0.5, lambda i: False)
+verifica(len(w47) == 1 and 25 <= w47[0]['i'] <= 50 and w47[0]['dreapta'] > 5 > w47[0]['stanga'],
+         'mișcarea care ține (și doar într-o jumătate a ecranului, la un meci) e găsită; vorba și o singură tresărire nu')
+rev47 = time.mktime((2026, 12, 31, 22, 10, 0, 0, 0, -1))
+verifica(dans.ocazie({'creat': rev47}) == dans.ocazie({'creat': rev47 + 12 * 3600}) == 'Revelion 2027'
+         and dans.ocazie({'creat': rev47 - 86400}) is None and dans.ocazie({'creat': rev47 + 3 * 86400}) is None,
+         'un live din noaptea de 31 dec. sau din 1 ian. e „Revelion 2027”; cele dinainte și de după, nu')
+cfg47 = {'postare_automata': 'hibrid', 'creatori': [
+    {'id': 'claudiu47', 'nume': 'Claudiu Kis', 'conturi': ['claudiukis47', 'claudiukisb'], 'cont_postare': 'pagina', 'acord': True, 'tip': 'momente', 'dans': True},
+    {'id': 'alt47', 'nume': 'Alt', 'conturi': ['alt47'], 'cont_postare': 'pagina', 'acord': True, 'tip': 'momente'}]}
+comun.scrie_json(cale_cfg, cfg47); ba.c = comun.cfg()
+
+
+def live47(nume, cont, creator, creat, etapa='inregistrare'):
+    """Un live în curs, de 20 de minute, fără nicio vorbă transcrisă (muzică), cu 2 ferestre vii găsite pe imagine."""
+    fo = os.path.join(comun.LIVE, nume); os.makedirs(os.path.join(fo, 'dans'))
+    stem = 'TK_' + cont + time.strftime('_%Y.%m.%d_%H-%M-%S', time.localtime(creat))
+    open(os.path.join(fo, stem + '_flv.mp4'), 'wb').write(b'x')
+    comun.scrie_json(os.path.join(fo, 'sesiune.json'), {'cont': cont, 'creator': creator, 'creat': creat, 'etapa': etapa})
+    comun.scrie_json(os.path.join(fo, 'transcriere_live.json'), {'parti': {stem: {'pana_la': 1200.0, 'segmente': []}}})
+    cand = [{'start': s, 'end': s + 30.0, 'scor': sc, 'miscare': 9.0, 'ritm': 0.6, 'stanga': 8.0, 'dreapta': 9.0, 'chat': True,
+             'plansa': f'dans/{int(s):06d}.jpg'} for s, sc in ((300.0, 12.0), (700.0, 15.0))]
+    for x in cand:
+        open(os.path.join(fo, x['plansa']), 'wb').write(b'JPG' + x['plansa'].encode())
+    comun.scrie_json(os.path.join(fo, 'dans.json'), {'pana_la': 1200.0, 'candidati': cand})
+    return fo
+
+
+f47 = live47('2026-12-31_22-10_claudiukis47', 'claudiukis47', 'claudiu47', rev47)
+t47 = open(an.pregateste_live(f47), encoding='utf-8').read()
+verifica('Planșa 1: `dans/000300.jpg`' in t47 and 'Planșa 2: `dans/000700.jpg`' in t47 and 'Revelion 2027' in t47 and '#revelion2027' in t47
+         and 'cel mult 4, peste limita' in t47, 'live doar cu muzică: cererea pleacă oricum, cu planșele și cu „Revelion 2027”')
+falt = live47('2026-12-31_22-10_alt47', 'alt47', 'alt47', rev47)
+verifica(an.pregateste_live(falt) is None, 'la creatorii fără `dans` în profil nu se schimbă nimic')
+cerut47 = []
+_intr47, capi.claude_api.intreaba = capi.claude_api.intreaba, lambda model, continut, **k: cerut47.append(continut) or (json.dumps(
+    {'apeluri': [], 'gata_pana_la': 1200, 'momente': [
+        {'start': 702, 'end': 728, 'tip': 'dans', 'scor': 9, 'titlu': 'Dansează amândoi de Revelion 2027 🔥', 'varf': 710, 'sunete': [{'t': 711, 'fel': 'ras'}],
+         'ce_se_vede': 'Claudiu și adversara lui dansează în același timp', 'descriere': 'd', 'hashtaguri': ['#revelion2027']},
+        {'start': 300, 'end': 325, 'tip': 'dans', 'scor': 6, 'titlu': 'Se plimbă', 'descriere': 'd', 'hashtaguri': []}]}), {})
+capi.analizeaza_cererea(os.path.join(f47, 'cerere_live.md'), os.path.join(f47, 'analiza_live.json'))
+capi.claude_api.intreaba = _intr47
+bl47 = cerut47[0]
+verifica([b['type'] for b in bl47] == ['text', 'image', 'text', 'image', 'text'] and bl47[2]['text'] == 'Planșa 2:' and bl47[4]['text'] == t47,
+         'analiza primește planșele ca imagini, numerotate, odată cu cererea')
+_c47, cl47, _p47 = an.plan_live(f47)
+lis47 = an.cuvinte(tr((703.0, 'hai toată lumea'), (724.0, 'la mulți ani')))      # între ele, 20 s doar cu muzică
+verifica([c['titlu'] for c in cl47] == ['Dansează amândoi de Revelion 2027 🔥'] and cl47[0]['varf'] is None and cl47[0]['sunete'] == []
+         and taie.bucati_clip(cl47[0], lis47) == [[702.0, 728.0]] and len(taie.bucati_clip(dict(cl47[0], tip='amuzant'), lis47)) > 1,
+         'dansul bun se taie dintr-o bucată (fără scos „tăcerile” din muzică), fără zoom și efecte; cel slab nu se taie')
+L47 = comun.citeste_json(os.path.join(f47, 'live_stare.json'))
+s47 = comun.citeste_json(os.path.join(f47, 'sesiune.json'))
+verifica(an.momente_ramase(s47, f47, L47) == (an.momente_max(s47), 3), 'dansul are locurile lui (4 pe live), nu le ia pe ale momentelor obișnuite')
+verifica(dans.cerere(f47, s47, 1e12, 3) == [], 'o planșă deja judecată nu se mai trimite')
+comun.scrie_json(os.path.join(f47, 'live_stare.json'), dict(L47, runde=0))
+verifica(len(dans.planse(f47, '\n'.join(dans.cerere(f47, s47, 1e12, 3)))) == 2, 'o cerere rămasă fără răspuns: planșele ei intră și în următoarea')
+comun.scrie_json(os.path.join(f47, 'live_stare.json'), L47)
+c47 = os.path.join(f47, 'clip47.mp4'); open(c47, 'wb').write(b'v')
+video.clear()
+ok47 = ba.livreaza(f47, s47, cl47[0], 'moment01', {'fisier': c47, 'telegram': c47, 'durata': 26.0, 'clip': cl47[0]}, [], [])
+id47 = banda.id_clip(f47, 'moment01')
+verifica(ok47 is True and len(video) == 1 and 'Ce se vede: Claudiu și adversara' in str(video[0]) and comun.citeste_json(banda.REGISTRU)[id47]['stare'] == 'trimis'
+         and not os.path.exists(os.path.join(banda.VIZUAL, id47 + '.json')) and not ba.postez_singur(comun.creator_al(ident='claudiu47'), cl47[0]),
+         'dansul vine pe Telegram cu „ce se vede” și așteaptă butonul lui Lucian, chiar și cu postarea hibridă pornită')
+
+# 47a. montajul „POV: tot TikTok-ul de Revelion” (Lucian, 1 ian.): doar la finalul live-ului, din bucăți scurte
+verifica('POV: tot TikTok-ul' not in t47 and 'empatizează' in t47, 'în timpul live-ului nu se cere montajul (live-ul nu e întreg), doar tonul')
+open(os.path.join(f47, 'prioritar'), 'w', encoding='utf-8').write('x\nRevelion\n')
+fin47 = '\n'.join(dans.cerere(f47, s47, 1e12, 10, final=True))
+verifica('POV: tot TikTok-ul de Revelion 2027' in fin47 and len(dans.planse(f47, fin47)) == 2,
+         'după live, cererea are montajul POV și toate planșele din nou, ca montajul să poată lua din toată noaptea')
+pov47, _ = an.planifica(tr((10.0, 'la mulți ani')), {'momente': [{'start': 10, 'end': 500, 'tip': 'pov', 'scor': 9, 'titlu': 'POV: tot TikTok-ul de Revelion 2027 😂',
+                        'segmente': [[10, 14], [300, 305], [495, 500]]}]}, prag=8, vazute_max=4)
+pov47[0]['bipuri'] = [[301.0, 302.0]]
+fac47, _ms, _rn = [], taie.monteaza_simplu, taie._randeaza
+mont47 = os.path.join(f47, 'clipuri', 'mont.mp4'); os.makedirs(os.path.dirname(mont47), exist_ok=True); open(mont47, 'wb').write(b'm')
+open(os.path.join(f47, 'brut.mp4'), 'wb').write(b'nu e flv')
+taie.monteaza_simplu = lambda clip, *a: fac47.append(clip['segmente']) or {'fisier': mont47, 'durata': 14.0}
+taie._randeaza = lambda folder, clip, *a, **k: fac47.append((clip, k)) or {'fisier': 'x'}
+taie.randeaza(f47, pov47[0], None, True, [], 'Claudiu Kis')
+taie.monteaza_simplu, taie._randeaza = _ms, _rn
+verifica(fac47[0] == [[10.0, 14.0], [300.0, 305.0], [495.0, 500.0]] and (fac47[1][0]['start'], fac47[1][0]['end']) == (0.0, 14.0)
+         and fac47[1][0]['bipuri'] == [[5.0, 6.0]] and fac47[1][1]['marca'] == 'Claudiu Kis' and not os.path.exists(mont47),
+         'montajul POV: bucățile se lipesc întâi, apoi clipul paginii se face din ele, cu bipurile mutate la locul lor')
+
+# 47b. pornirea, o singură dată: profilul lui Claudiu și live-ul de Revelion încă pe Mini
+for x in (f47, falt):
+    _shu.rmtree(x)
+del cfg47['creatori'][0]['dans']; comun.scrie_json(cale_cfg, cfg47)
+g47 = live47('2026-12-31_23-00_claudiukis47', 'claudiukis47', 'claudiu47', rev47, etapa='trimis')
+os.rename(glob.glob(os.path.join(g47, 'TK_*'))[0], os.path.join(g47, 'brut.mp4'))
+open(os.path.join(g47, 'analiza.json'), 'w').write('{}'); open(os.path.join(g47, 'cerere_analiza.md'), 'w').write('x')
+comun.scrie_json(os.path.join(g47, 'clipuri.json'), {'moment03': {'clip': {'fel': 'moment', 'nr': 3, 'start': 50, 'end': 80}}})
+a47 = live47('2026-12-30_20-00_claudiukis47', 'claudiukis47', 'claudiu47', rev47 - 90000, etapa='trimis')
+_tr47, mes47 = dans.trimite, []; dans.trimite = lambda t, **k: mes47.append(t)
+dans.porneste()
+cf47 = comun.citeste_json(cale_cfg)
+verifica(cf47['creatori'][0]['dans'] is True and 'dans' not in cf47['creatori'][1] and cf47['postare_automata'] == 'hibrid'
+         and glob.glob(cale_cfg + '.inainte-de-dans*'), 'pornirea pune `dans` doar la Claudiu și păstrează o copie a configurației')
+Lg47 = comun.citeste_json(os.path.join(g47, 'live_stare.json'))
+verifica(comun.citeste_json(os.path.join(g47, 'sesiune.json'))['etapa'] == 'inregistrat' and Lg47['momente'] == 3 and an.prioritar(g47)
+         and 'secundele 50–80' in an.ce_cauta_lucian(g47)[0] and not os.path.exists(os.path.join(g47, 'analiza.json'))
+         and comun.citeste_json(os.path.join(a47, 'sesiune.json'))['etapa'] == 'trimis' and '31.12, ora 23:00' in mes47[0],
+         'live-ul de Revelion încă pe Mini se reia cu căutarea pe imagine (clipurile noi primesc numere noi); celelalte rămân cum sunt')
+mes47.clear(); dans.porneste()
+verifica(mes47 == [], 'pornirea rulează o singură dată')
+os.remove(dans.PORNIT); _shu.rmtree(g47)
+comun.jurnal('2026-12-31_23-00_claudiukis47: sesiune încheiată, 3 h 05 min, 2.1 GB', cale=dans.JURNAL)
+dans.porneste()
+verifica('nu mai e pe Mac mini' in mes47[0] and '31.12, ora 23:00 (3 h 05 min)' in mes47[0] and 'LIVE recordings' in mes47[0],
+         'dacă înregistrarea de Revelion s-a șters deja, Lucian află asta și ce poate cere de la Claudiu')
+dans.trimite = _tr47
+_shu.rmtree(a47)
+
+# 47c. cu ffmpeg adevărat: dintr-un live în curs (FLV), partea în care se mișcă cineva e găsită și primește planșă
+if _shu.which('ffmpeg'):
+    import clipper_transcrie as ct47  # noqa: E402
+    cfg47['creatori'][0]['dans'] = True; comun.scrie_json(cale_cfg, cfg47)
+    _ff47 = (dans.FFMPEG, ct47.FFMPEG); dans.FFMPEG = ct47.FFMPEG = _shu.which('ffmpeg')
+    f48 = os.path.join(comun.LIVE, '2027-01-01_00-30_claudiukis47'); os.makedirs(f48)
+    start48 = time.time() - 120
+    sursa48 = os.path.join(f48, 'TK_claudiukis47' + time.strftime('_%Y.%m.%d_%H-%M-%S', time.localtime(start48)) + '_flv.mp4')
+    _sp.run([dans.FFMPEG, '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=gray:s=144x256:r=15:d=100', '-f', 'lavfi', '-i', 'color=white:s=50x120:r=15:d=100',
+             '-f', 'lavfi', '-i', "aevalsrc='0.6*sin(2*PI*60*t)*exp(-9*mod(t,0.5))':s=16000:d=100", '-filter_complex',
+             "[0:v][1:v]overlay=x='47+if(between(t,50,90),40*sin(2*PI*t),0)':y='90+if(between(t,50,90),25*abs(sin(4*PI*t)),0)'[v]",
+             '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '30', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-f', 'flv', sursa48], check=True)
+    comun.scrie_json(os.path.join(f48, 'sesiune.json'), {'cont': 'claudiukis47', 'creator': 'claudiu47', 'creat': start48, 'etapa': 'inregistrare'})
+    _min47, dans.BUCATA_LIVE_MIN = dans.BUCATA_LIVE_MIN, 60
+    dans.cauta_live(f48)
+    D48 = dans.stare(f48)
+    verifica(len(D48['candidati']) == 1 and 45 <= D48['candidati'][0]['start'] <= 60 and D48['candidati'][0]['ritm'] > 0.5
+             and os.path.getsize(os.path.join(f48, D48['candidati'][0]['plansa'])) > 1000 and not os.path.exists(os.path.join(f48, 'dans', 'felie.flv')),
+             'ffmpeg adevărat: din live-ul în curs iese doar fereastra în care se dansează, cu planșa ei')
+    nr48 = len(D48['candidati']); dans.cauta_live(f48)
+    verifica(len(dans.stare(f48)['candidati']) == nr48, 'ce a fost căutat o dată nu se mai caută')
+    dans.BUCATA_LIVE_MIN = _min47; dans.FFMPEG, ct47.FFMPEG = _ff47
+    _shu.rmtree(f48)
+
 print(f'\n{reusite} verificări trecute')
