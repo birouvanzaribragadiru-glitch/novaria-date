@@ -1,0 +1,140 @@
+{
+  "format": 4,
+  "data": "2027-01-05",
+  "numere": {
+    "zi": 8,
+    "luna": 3,
+    "an": 11,
+    "maine": 9
+  },
+  "text": {
+    "carlig": "Tomorrow is an eight day in numerology, and one mistake can waste all of it.",
+    "interactiv": "Born on the eighth, seventeenth or twenty-sixth? Then this one is about you.",
+    "intro": "Five moves. Number four is the one people skip.",
+    "miscari": [
+      "One. Make the call you've been avoiding.",
+      "Two. Fix the one thing that looks sloppy.",
+      "Three. Own one result, good or bad.",
+      "Four. Rest, then decide.",
+      "Five. Spend one hour on your long game."
+    ],
+    "greseala": "But the mistake almost everyone makes on an eight?",
+    "exemple": [
+      "checking every detail so nobody else can,",
+      "refusing to rest until you've won,",
+      "calling your anxiety a work ethic."
+    ],
+    "umbra": "That's fear, dressed up as control.",
+    "soapta": "Rest is part of the result.",
+    "aplicat": "At work, finish what you promised. In love, listen first. Single? Say what you want.",
+    "cta": "Which move are you doing first? Comment the number.",
+    "teaser": "And tomorrow? January sixth is a nine. Follow, so it finds you first."
+  },
+  "ecran": {
+    "carlig": {
+      "titlu": [
+        "ONE MISTAKE",
+        "WASTES IT ALL"
+      ]
+    },
+    "miscari": [
+      {
+        "icon": "talk",
+        "titlu": [
+          "MAKE THE",
+          "CALL"
+        ],
+        "recap": "MAKE THE CALL"
+      },
+      {
+        "icon": "wrench",
+        "titlu": [
+          "FIX THE",
+          "SLOPPY THING"
+        ],
+        "recap": "FIX ONE THING"
+      },
+      {
+        "icon": "shield",
+        "titlu": [
+          "OWN ONE",
+          "RESULT"
+        ],
+        "recap": "OWN A RESULT"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "REST,",
+          "THEN DECIDE"
+        ],
+        "recap": "REST, THEN DECIDE"
+      },
+      {
+        "icon": "hourglass",
+        "titlu": [
+          "ONE HOUR",
+          "LONG GAME"
+        ],
+        "recap": "ONE HOUR, LONG GAME"
+      }
+    ],
+    "sare": 4,
+    "exemple": [
+      {
+        "icon": "magnifier",
+        "titlu": [
+          "CHECKING",
+          "EVERY DETAIL"
+        ],
+        "x": "detail"
+      },
+      {
+        "icon": "moon",
+        "titlu": [
+          "NEVER",
+          "RESTING"
+        ],
+        "x": "rest"
+      },
+      {
+        "icon": "briefcase",
+        "titlu": [
+          "ANXIETY AS",
+          "WORK ETHIC"
+        ],
+        "x": "anxiety"
+      }
+    ],
+    "umbra": {
+      "cuvinte": [
+        "FEAR",
+        "DRESSED UP AS",
+        "CONTROL"
+      ],
+      "ancore": [
+        "fear",
+        "dressed",
+        "control"
+      ]
+    },
+    "aplicat": {
+      "randuri": [
+        "WORK: FINISH IT",
+        "LOVE: LISTEN FIRST",
+        "SINGLE: BE CLEAR"
+      ],
+      "ancore": [
+        "work",
+        "love",
+        "single"
+      ]
+    },
+    "teaser": {
+      "titlu": [
+        "LETTING GO",
+        "& ENDINGS"
+      ]
+    }
+  }
+}
